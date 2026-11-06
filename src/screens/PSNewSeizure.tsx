@@ -153,6 +153,11 @@ const EMPTY_FORM: SeizureForm = {
   confirmAccuracy: false,
 }
 
+// Mock registry of vehicles already in the system (for duplicate detection)
+const MOCK_EXISTING_ENTRIES = new Set([
+  'TS09AB1234', 'TS09CD5678', 'TS09EF9012', 'TS09GH3456', 'TS09IJ7890',
+])
+
 const INITIAL_DOCS: DocFile[] = [
   { key: 'seizureMemo', label: 'Seizure Memo', required: true, status: 'uploaded', fileName: 'seizure_memo_BH2025.pdf' },
   { key: 'rcCopy', label: 'RC Copy', required: true, status: 'uploaded', fileName: 'rc_TS09EA1234.pdf' },
@@ -234,9 +239,10 @@ interface Step1Props {
   set: (patch: Partial<SeizureForm>) => void
   onVahanFetch: () => void
   fetching: boolean
+  onRegNoBlur: () => void
 }
 
-const Step1 = ({ form, set, onVahanFetch, fetching }: Step1Props) => (
+const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) => (
   <div className="space-y-5">
     <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
       <TruckIcon size={16} className="text-police-green" strokeWidth={2} />
@@ -252,6 +258,7 @@ const Step1 = ({ form, set, onVahanFetch, fetching }: Step1Props) => (
           placeholder="TS09EA1234"
           value={form.registrationNumber}
           onChange={(e) => set({ registrationNumber: e.target.value })}
+          onBlur={onRegNoBlur}
           className="flex-1"
         />
         <Button
@@ -845,6 +852,48 @@ const Step6 = ({ form, set }: Step6Props) => (
 )
 
 // ---------------------------------------------------------------------------
+// Duplicate-entry warning modal
+// ---------------------------------------------------------------------------
+
+interface DuplicateModalProps {
+  regNo: string
+  onEdit: () => void
+  onCreateNew: () => void
+  onClose: () => void
+}
+
+const DuplicateModal = ({ regNo, onEdit, onCreateNew, onClose }: DuplicateModalProps) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+          <AlertCircleIcon size={20} className="text-amber-600" strokeWidth={2} />
+        </div>
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Duplicate Entry Detected</h2>
+          <p className="text-xs text-slate-500 mt-0.5">Vehicle {regNo} is already in the system</p>
+        </div>
+      </div>
+      <p className="text-sm text-slate-600">
+        A seizure record for <span className="font-semibold text-slate-800">{regNo}</span> already exists.
+        Would you like to view and edit the existing entry, or continue creating a new record?
+      </p>
+      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+        <Button variant="primary" onClick={onEdit} className="flex-1">
+          View / Edit Existing
+        </Button>
+        <Button variant="secondary" onClick={onCreateNew} className="flex-1">
+          Create New Anyway
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onClose} className="sm:w-auto px-3 border border-slate-200">
+          <X size={14} strokeWidth={2} />
+        </Button>
+      </div>
+    </div>
+  </div>
+)
+
+// ---------------------------------------------------------------------------
 // Main Screen
 // ---------------------------------------------------------------------------
 
@@ -860,13 +909,26 @@ export const PSNewSeizure = () => {
   const [submitting, setSubmitting] = useState(false)
   const [fetchingVahan, setFetchingVahan] = useState(false)
   const [ownerFetched, setOwnerFetched] = useState(false)
+  const [duplicateWarning, setDuplicateWarning] = useState(false)
+  const [duplicateRegNo, setDuplicateRegNo] = useState('')
 
   const patchForm = (patch: Partial<SeizureForm>) => setForm((prev) => ({ ...prev, ...patch }))
+
+  const checkForDuplicate = (regNo: string) => {
+    const normalized = regNo.trim().toUpperCase()
+    if (normalized && MOCK_EXISTING_ENTRIES.has(normalized)) {
+      setDuplicateRegNo(normalized)
+      setDuplicateWarning(true)
+      return true
+    }
+    return false
+  }
 
   const currentStep = STEPS[activeStep]
   const isLastStep = activeStep === STEPS.length - 1
 
   const handleVahanFetch = () => {
+    if (checkForDuplicate(form.registrationNumber)) return
     setFetchingVahan(true)
     // Simulate VAHAN API call with sample data
     setTimeout(() => {
@@ -927,6 +989,17 @@ export const PSNewSeizure = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {duplicateWarning && (
+        <DuplicateModal
+          regNo={duplicateRegNo}
+          onEdit={() => {
+            setDuplicateWarning(false)
+            navigate(`/ps-vehicle-detail/${duplicateRegNo}`)
+          }}
+          onCreateNew={() => setDuplicateWarning(false)}
+          onClose={() => setDuplicateWarning(false)}
+        />
+      )}
       {/* Breadcrumb */}
       <nav className="mx-auto max-w-5xl px-6 py-3">
         <ol className="flex items-center gap-1 text-xs text-slate-400">
@@ -967,7 +1040,13 @@ export const PSNewSeizure = () => {
         <Card padding="none" className="overflow-hidden">
           <div className="p-6">
             {currentStep.id === 'vehicle' && (
-              <Step1 form={form} set={patchForm} onVahanFetch={handleVahanFetch} fetching={fetchingVahan} />
+              <Step1
+                form={form}
+                set={patchForm}
+                onVahanFetch={handleVahanFetch}
+                fetching={fetchingVahan}
+                onRegNoBlur={() => checkForDuplicate(form.registrationNumber)}
+              />
             )}
             {currentStep.id === 'seizure' && (
               <Step2 form={form} set={patchForm} />

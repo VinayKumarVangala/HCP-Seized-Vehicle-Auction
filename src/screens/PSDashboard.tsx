@@ -16,6 +16,7 @@ import {
   Card,
   Badge,
   Button,
+  Input,
 } from '../shared/ui';
 import {
   LayoutDashboard,
@@ -35,10 +36,31 @@ import {
   Menu,
   BarChart3,
   Activity,
+  Search,
+  ChevronDown,
 } from 'lucide-react';
 
 // -------------------------------------------------------------------
-// Mock data matching the redesign spec
+// Helpers
+// -------------------------------------------------------------------
+
+function getEligibility(notices: readonly boolean[]): string {
+  return notices.filter((n) => n).length === 3 ? 'Eligible' : 'Pending';
+}
+
+// Derive ticket number from registration number + PS code + sequential serial
+// Format: {2 digits}{2 alpha}{PS_CODE=BH}{2-digit serial} → 8 chars
+// E.g. TS09AB1234 → "09ABBH01"
+function generateTicketNumber(regNo: string, serial: number): string {
+  const digits = regNo.replace(/[^0-9]/g, '').slice(0, 2).padStart(2, '0');
+  const alpha = regNo.replace(/[^A-Za-z]/g, '').replace(/^TS/i, '').slice(0, 2).toUpperCase();
+  const psCode = 'BH';
+  const seq = String(serial).padStart(2, '0');
+  return `${digits}${alpha}${psCode}${seq}`;
+}
+
+// -------------------------------------------------------------------
+// Mock data
 // -------------------------------------------------------------------
 
 const COMPLIANCE_BREAKDOWN = [
@@ -61,53 +83,22 @@ const ALERTS = [
   { type: 'success', title: 'Auction Clearances', count: 4, icon: Truck, iconColor: 'text-green-600' },
 ] as const;
 
-const RECENT_SEIZURES = [
-  {
-    regNo: 'TS09AB1234',
-    model: 'Maruti Swift Dzire',
-    category: '4-Wheeler',
-    seizureDate: '01 Mar 2026',
-    firNo: 'FIR-2026-0101',
-    notices: [true, true, false],
-    eligibility: 'Eligible',
-  },
-  {
-    regNo: 'TS09CD5678',
-    model: 'Hero Splendor Plus',
-    category: '2-Wheeler',
-    seizureDate: '28 Feb 2026',
-    firNo: 'FIR-2026-0102',
-    notices: [true, false, false],
-    eligibility: 'Pending',
-  },
-  {
-    regNo: 'TS09EF9012',
-    model: 'Tata Ace',
-    category: 'Commercial',
-    seizureDate: '25 Feb 2026',
-    firNo: 'FIR-2026-0103',
-    notices: [false, false, false],
-    eligibility: 'Blocked',
-  },
-  {
-    regNo: 'TS09GH3456',
-    model: 'Hyundai i20',
-    category: '4-Wheeler',
-    seizureDate: '22 Feb 2026',
-    firNo: 'FIR-2026-0104',
-    notices: [true, true, true],
-    eligibility: 'Eligible',
-  },
-  {
-    regNo: 'TS09IJ7890',
-    model: 'Honda Activa 6G',
-    category: '2-Wheeler',
-    seizureDate: '20 Feb 2026',
-    firNo: 'FIR-2026-0105',
-    notices: [true, false, false],
-    eligibility: 'Pending',
-  },
-] as const;
+// Eligibility auto-computed from notices; ticket numbers derived from regNo + serial
+const RECENT_SEIZURES_RAW = [
+  { regNo: 'TS09AB1234', model: 'Maruti Swift Dzire',   category: '4-Wheeler',  seizureDate: '01 Mar 2026', firNo: 'FIR-2026-0101', notices: [true, true, false]  as const },
+  { regNo: 'TS09CD5678', model: 'Hero Splendor Plus',   category: '2-Wheeler',  seizureDate: '28 Feb 2026', firNo: 'FIR-2026-0102', notices: [true, false, false] as const },
+  { regNo: 'TS09EF9012', model: 'Tata Ace',             category: 'Commercial', seizureDate: '25 Feb 2026', firNo: 'FIR-2026-0103', notices: [false, false, false] as const },
+  { regNo: 'TS09GH3456', model: 'Hyundai i20',          category: '4-Wheeler',  seizureDate: '22 Feb 2026', firNo: 'FIR-2026-0104', notices: [true, true, true]  as const },
+  { regNo: 'TS09IJ7890', model: 'Honda Activa 6G',      category: '2-Wheeler',  seizureDate: '20 Feb 2026', firNo: 'FIR-2026-0105', notices: [true, false, false] as const },
+];
+
+const RECENT_SEIZURES = RECENT_SEIZURES_RAW.map((s, idx) => ({
+  ...s,
+  ticketNumber: generateTicketNumber(s.regNo, idx + 1),
+  eligibility: getEligibility(s.notices),
+}));
+
+type SeizureRow = (typeof RECENT_SEIZURES)[number];
 
 // -------------------------------------------------------------------
 // Sub-components
@@ -264,6 +255,7 @@ const AlertItem = ({ alert }: AlertItemProps) => (
   </div>
 );
 
+// Fix 3: filters placed on a second row to avoid header overflow
 const AlertsTicker = () => {
   const [collapsed, setCollapsed] = useState(false);
   type AlertFilter = 'all' | 'danger' | 'warning' | 'info' | 'success';
@@ -276,40 +268,43 @@ const AlertsTicker = () => {
 
   return (
     <Card padding="none">
-      <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+      {/* Row 1: title + collapse toggle */}
+      <div className="px-4 pt-4 pb-2 border-b border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Bell size={16} strokeWidth={2} className="text-police-green" />
           <h3 className="text-sm font-bold text-slate-900">Alerts &amp; Flags</h3>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
-            {(['all', 'danger', 'warning', 'info', 'success'] as const).map((f) => (
-              <Button
-                key={f}
-                variant="ghost"
-                size="sm"
-                onClick={() => setFilter(f)}
-                className={`px-2 py-1 h-auto text-xs rounded-md transition-colors ${
-                  filter === f
-                    ? 'bg-police-green text-white hover:bg-police-green'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
-              </Button>
-            ))}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setCollapsed((c) => !c)}
-            className="p-1.5 h-auto text-slate-400 hover:text-slate-600"
-            aria-label="Collapse alerts"
-          >
-            {collapsed ? <ChevronRight size={14} strokeWidth={2} /> : <X size={14} strokeWidth={2} />}
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setCollapsed((c) => !c)}
+          className="p-1.5 h-auto text-slate-400 hover:text-slate-600"
+          aria-label="Collapse alerts"
+        >
+          {collapsed ? <ChevronRight size={14} strokeWidth={2} /> : <X size={14} strokeWidth={2} />}
+        </Button>
       </div>
+
+      {/* Row 2: filter chips (only when expanded) */}
+      {!collapsed && (
+        <div className="px-4 py-2 border-b border-slate-100 flex items-center gap-1 flex-wrap">
+          {(['all', 'danger', 'warning', 'info', 'success'] as const).map((f) => (
+            <Button
+              key={f}
+              variant="ghost"
+              size="sm"
+              onClick={() => setFilter(f)}
+              className={`px-2.5 py-1 h-auto text-xs rounded-md transition-colors ${
+                filter === f
+                  ? '!bg-police-green !text-white hover:!bg-police-green'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {f.charAt(0).toUpperCase() + f.slice(1)}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {!collapsed && (
         <div className="p-4 space-y-2">
@@ -354,7 +349,7 @@ const EligibilityBadge = ({ status }: EligibilityBadgeProps) => {
     Blocked: 'bg-red-50 text-red-700 border-red-100',
   };
   return (
-    <Badge variant="default" className={`px-2.5 py-1 text-xs font-medium ${styles[status] || styles.Pending}`}>
+    <Badge variant="default" className={`px-2.5 py-1 text-xs font-medium ${styles[status] ?? styles['Pending']}`}>
       {status}
     </Badge>
   );
@@ -371,32 +366,57 @@ const CategoryPill = ({ category }: CategoryPillProps) => {
     Commercial: 'bg-purple-50 text-purple-700 border-purple-100',
   };
   return (
-    <span className={`px-2.5 py-1 text-xs font-medium border rounded-full ${styles[category] || styles['4-Wheeler']}`}>
+    <span className={`px-2.5 py-1 text-xs font-medium border rounded-full ${styles[category] ?? styles['4-Wheeler']}`}>
       {category}
     </span>
   );
 };
 
-const RecentSeizuresTable = () => {
+type SearchField = 'ticketNo' | 'vehicleNo' | 'firNo';
+
+interface RecentSeizuresTableProps {
+  searchQuery: string;
+  searchField: SearchField;
+}
+
+const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTableProps) => {
   const navigate = useNavigate();
-  type SeizureFilter = 'all' | 'eligible' | 'pending' | 'blocked';
+  type SeizureFilter = 'all' | 'eligible' | 'pending';
   const [selectedView, setSelectedView] = useState<SeizureFilter>('all');
 
-  const filtered = useMemo(() => {
-    if (selectedView === 'all') return RECENT_SEIZURES;
-    return RECENT_SEIZURES.filter((s) => s.eligibility.toLowerCase() === selectedView);
-  }, [selectedView]);
+  const filtered = useMemo<SeizureRow[]>(() => {
+    let rows = RECENT_SEIZURES as SeizureRow[];
+
+    // Apply status filter
+    if (selectedView !== 'all') {
+      rows = rows.filter((s) => s.eligibility.toLowerCase() === selectedView);
+    }
+
+    // Apply search query
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((s) => {
+        if (searchField === 'ticketNo') return s.ticketNumber.toLowerCase().includes(q);
+        if (searchField === 'vehicleNo') return s.regNo.toLowerCase().includes(q);
+        if (searchField === 'firNo') return s.firNo.toLowerCase().includes(q);
+        return true;
+      });
+    }
+
+    return rows;
+  }, [selectedView, searchQuery, searchField]);
 
   return (
     <Card padding="none">
-      <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+      <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <LayoutDashboard size={16} strokeWidth={2} className="text-police-green" />
           <h3 className="text-sm font-bold text-slate-900">Recent Seizures</h3>
         </div>
         <div className="flex items-center gap-2">
+          {/* Fix 2: use !important modifier so active state isn't overridden by ghost bg-transparent */}
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
-            {(['all', 'eligible', 'pending', 'blocked'] as const).map((v) => (
+            {(['all', 'eligible', 'pending'] as const).map((v) => (
               <Button
                 key={v}
                 variant="ghost"
@@ -404,7 +424,7 @@ const RecentSeizuresTable = () => {
                 onClick={() => setSelectedView(v)}
                 className={`px-2.5 py-1 h-auto text-xs rounded-md transition-colors ${
                   selectedView === v
-                    ? 'bg-police-green text-white hover:bg-police-green'
+                    ? '!bg-police-green !text-white hover:!bg-police-green'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -413,7 +433,7 @@ const RecentSeizuresTable = () => {
             ))}
           </div>
           <Link to="/ps-vehicle-list" className="text-xs font-medium text-police-green hover:text-police-green/80 flex items-center gap-1">
-            View All →
+            View All
             <ChevronRight size={12} strokeWidth={2} />
           </Link>
         </div>
@@ -422,7 +442,7 @@ const RecentSeizuresTable = () => {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-200">
-              {['Reg No', 'Make/Model', 'Category', 'Seizure Date', 'FIR No', 'Notices', 'Eligibility', 'Actions'].map(
+              {['#Ticket', 'Reg No', 'Make/Model', 'Category', 'Seizure Date', 'FIR No', 'Notices', 'Eligibility', 'Actions'].map(
                 (col) => (
                   <th
                     key={col}
@@ -442,6 +462,9 @@ const RecentSeizuresTable = () => {
                   idx % 2 === 1 ? 'bg-white' : ''
                 }`}
               >
+                <td className="px-4 py-3.5 text-xs font-mono font-semibold text-police-green">
+                  #{row.ticketNumber}
+                </td>
                 <td className="px-4 py-3.5 text-sm font-medium text-slate-700">
                   {row.regNo}
                 </td>
@@ -477,7 +500,7 @@ const RecentSeizuresTable = () => {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-sm">
+                <td colSpan={9} className="px-4 py-8 text-center text-slate-400 text-sm">
                   No seizures found
                 </td>
               </tr>
@@ -496,29 +519,112 @@ const RecentSeizuresTable = () => {
 export const PSDashboard = () => {
   const navigate = useNavigate();
 
+  // Fix 9: Search Entry state
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchField, setSearchField] = useState<SearchField>('vehicleNo');
+  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
+
+  const FIELD_LABELS: Record<SearchField, string> = {
+    ticketNo: 'Ticket No',
+    vehicleNo: 'Vehicle No',
+    firNo: 'FIR No',
+  };
+
   const handleNewSeizure = () => {
     navigate('/ps-new-seizure');
+  };
+
+  const toggleSearch = () => {
+    setSearchOpen((prev) => {
+      if (prev) {
+        setSearchQuery('');
+      }
+      return !prev;
+    });
   };
 
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <header className="border-b border-slate-200 bg-white sticky top-0 z-20 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between px-6 py-4 gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between px-6 py-4 gap-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <LayoutDashboard size={20} strokeWidth={2} className="text-police-green" />
               <h1 className="text-lg font-bold text-slate-900">Police Station Dashboard</h1>
             </div>
-            <p className="text-sm text-slate-500">Banjara Hills Police Station, Hyderabad</p>
+            <p className="text-sm text-slate-500 hidden md:block">Banjara Hills Police Station, Hyderabad</p>
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Fix 9: Search Entry bar */}
+            {searchOpen && (
+              <div className="relative flex items-center gap-1">
+                {/* Field selector */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setFieldMenuOpen((o) => !o)}
+                    className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+                  >
+                    {FIELD_LABELS[searchField]}
+                    <ChevronDown size={12} strokeWidth={2} />
+                  </button>
+                  {fieldMenuOpen && (
+                    <div className="absolute top-full mt-1 left-0 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[120px]">
+                      {(Object.keys(FIELD_LABELS) as SearchField[]).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setSearchField(key);
+                            setFieldMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
+                            searchField === key ? 'text-police-green font-semibold' : 'text-slate-700'
+                          }`}
+                        >
+                          {FIELD_LABELS[key]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <Input
+                  id="search-entry"
+                  placeholder={`Search by ${FIELD_LABELS[searchField]}…`}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-52 h-9 text-sm"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleSearch}
+                  className="h-9 w-9 p-0 text-slate-400 hover:text-slate-600"
+                >
+                  <X size={15} strokeWidth={2} />
+                </Button>
+              </div>
+            )}
+
+            {/* Search Entry button */}
+            <Button
+              variant="secondary"
+              onClick={toggleSearch}
+              className="flex items-center gap-2 px-4 py-2.5"
+            >
+              <Search size={15} strokeWidth={2} /> Search Entry
+            </Button>
+
+            {/* New Seizure Entry button */}
             <Button
               variant="primary"
               onClick={handleNewSeizure}
               className="flex items-center gap-2 px-4 py-2.5"
             >
-              <Plus size={16} strokeWidth={2} /> + New Seizure Entry
+              <Plus size={16} strokeWidth={2} /> New Seizure Entry
             </Button>
           </div>
         </div>
@@ -532,72 +638,72 @@ export const PSDashboard = () => {
           <span className="text-slate-600">Dashboard</span>
         </nav>
 
-          {/* KPI Row */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <KPICard
-              title="Total Seized"
-              value="142"
-              subtitle="Vehicles in custody"
-              trend="+8 this month"
-              trendColor="text-green-600"
-              Icon={Truck}
-              iconBg="bg-green-50"
-              iconColor="text-green-600"
-            />
-            <KPICard
-              title="Pending Notices"
-              value="34"
-              subtitle="Awaiting delivery"
-              trend="2 overdue"
-              trendColor="text-red-600"
-              Icon={FileText}
-              iconBg="bg-red-50"
-              iconColor="text-red-600"
-            />
-            <KPICard
-              title="Eligible for Auction"
-              value="58"
-              subtitle="Cleared for auction"
-              trend="12 since last week"
-              trendColor="text-blue-600"
-              Icon={ShieldAlert}
-              iconBg="bg-blue-50"
-              iconColor="text-blue-600"
-            />
-            <KPICard
-              title="Auctioned"
-              value="29"
-              subtitle="Sold this cycle"
-              trend="₹38,500 realized"
-              trendColor="text-amber-600"
-              Icon={DollarSign}
-              iconBg="bg-amber-50"
-              iconColor="text-amber-600"
-            />
-          </div>
-
-          {/* Middle Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left: Notice Compliance */}
-            <div className="lg:col-span-4">
-              <ComplianceChart />
-            </div>
-
-            {/* Center: Quick Actions */}
-            <div className="lg:col-span-4">
-              <QuickActions />
-            </div>
-
-            {/* Right: Alerts & Flags */}
-            <div className="lg:col-span-4">
-              <AlertsTicker />
-            </div>
-          </div>
-
-          {/* Data Table */}
-          <RecentSeizuresTable />
+        {/* KPI Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KPICard
+            title="Total Seized"
+            value="142"
+            subtitle="Vehicles in custody"
+            trend="+8 this month"
+            trendColor="text-green-600"
+            Icon={Truck}
+            iconBg="bg-green-50"
+            iconColor="text-green-600"
+          />
+          <KPICard
+            title="Pending Notices"
+            value="34"
+            subtitle="Awaiting delivery"
+            trend="2 overdue"
+            trendColor="text-red-600"
+            Icon={FileText}
+            iconBg="bg-red-50"
+            iconColor="text-red-600"
+          />
+          <KPICard
+            title="Eligible for Auction"
+            value="58"
+            subtitle="Cleared for auction"
+            trend="12 since last week"
+            trendColor="text-blue-600"
+            Icon={ShieldAlert}
+            iconBg="bg-blue-50"
+            iconColor="text-blue-600"
+          />
+          <KPICard
+            title="Auctioned"
+            value="29"
+            subtitle="Sold this cycle"
+            trend="₹38,500 realized"
+            trendColor="text-amber-600"
+            Icon={DollarSign}
+            iconBg="bg-amber-50"
+            iconColor="text-amber-600"
+          />
         </div>
+
+        {/* Middle Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left: Notice Compliance */}
+          <div className="lg:col-span-4">
+            <ComplianceChart />
+          </div>
+
+          {/* Center: Quick Actions */}
+          <div className="lg:col-span-4">
+            <QuickActions />
+          </div>
+
+          {/* Right: Alerts & Flags */}
+          <div className="lg:col-span-4">
+            <AlertsTicker />
+          </div>
+        </div>
+
+        {/* Data Table */}
+        <RecentSeizuresTable searchQuery={searchQuery} searchField={searchField} />
       </div>
+    </div>
   );
 };
 
