@@ -45,6 +45,7 @@ export {
   type NoticeStage,
   Spinner,
   type SpinnerProps,
+  ErrorBoundary,
   Table,
   type TableProps,
   type TableColumn,

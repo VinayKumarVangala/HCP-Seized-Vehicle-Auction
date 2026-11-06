@@ -7,6 +7,8 @@ import { useState, useEffect } from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./contexts/AuthContext"
 import { AppShell } from "./components/AppShell"
+import { NavProvider } from "./nav"
+import { ErrorBoundary } from "./shared/ui"
 import { LoginScreen } from "./screens/LoginScreen"
 import {
   PSDashboard,
@@ -120,36 +122,40 @@ export const App = () => {
   if (!mounted) return null
 
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public routes */}
-          {PUBLIC_ROUTES.map((r) => (
-            <Route key={r.path} path={r.path} element={r.element} />
-          ))}
-          {/* Protected routes */}
-          {PROTECTED_ROUTES.map((r) => (
-            <Route
-              key={r.path}
-              path={r.path}
-              element={
-                <RequireAuth>
-                  <AppShell>
-                    {r.roles ? (
-                      <RouteGuard roles={r.roles}>{r.element}</RouteGuard>
-                    ) : (
-                      r.element
-                    )}
-                  </AppShell>
-                </RequireAuth>
-              }
-            />
-          ))}
-          <Route path="/" element={<DefaultRoute />} />
-          <Route path="*" element={<DefaultRoute />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes */}
+            {PUBLIC_ROUTES.map((r) => (
+              <Route key={r.path} path={r.path} element={r.element} />
+            ))}
+            {/* Protected routes */}
+            {PROTECTED_ROUTES.map((r) => (
+              <Route
+                key={r.path}
+                path={r.path}
+                element={
+                  <RequireAuth>
+                    <NavProvider>
+                      <AppShell>
+                        {r.roles ? (
+                          <RouteGuard roles={r.roles}>{r.element}</RouteGuard>
+                        ) : (
+                          r.element
+                        )}
+                      </AppShell>
+                    </NavProvider>
+                  </RequireAuth>
+                }
+              />
+            ))}
+            <Route path="/" element={<DefaultRoute />} />
+            <Route path="*" element={<DefaultRoute />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
   )
 }
 
