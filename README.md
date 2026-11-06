@@ -100,6 +100,69 @@
 
 ---
 
+## 🔄 End-to-End Workflow
+
+SVAMS implements a fully governed lifecycle from physical vehicle seizure through legal clearance to auction and payment. Each stage is gated by role-specific actions.
+
+```
+PS Officer                 SHO                  Legal Officer        Auction Cell         Bidder / Finance
+    │                       │                        │                    │                    │
+    ▼                       │                        │                    │                    │
+[1] Seize vehicle           │                        │                    │                    │
+    Enter 6-step wizard     │                        │                    │                    │
+    (VAHAN fetch, docs,     │                        │                    │                    │
+     valuation)             │                        │                    │                    │
+    ──────────────────────► │                        │                    │                    │
+                        [2] Review seizure           │                    │                    │
+                            Approve / Reject         │                    │                    │
+                            + SHO sign-off           │                    │                    │
+                            ──────────────────────── ► │                    │                    │
+                                                 [3] Legal clearance      │                    │
+                                                     Check court stays,   │                    │
+                                                     ownership claims,    │                    │
+                                                     clear for auction    │                    │
+    ◄──────────────────────                          │                    │                    │
+[4] Record 3 notices                                 │                    │                    │
+    (Notice 1 → 30 days →                            │                    │                    │
+     Notice 2 → 30 days →                            │                    │                    │
+     Notice 3 → 15 days)                             │                    │                    │
+    Auto-eligible when                               │                    │                    │
+    all 3 notices complete ──────────────────────────────────────────► │                    │
+                                                                      [5] Create Lot          │
+                                                                          Group vehicles,      │
+                                                                          set reserve price,   │
+                                                                          schedule date,       │
+                                                                          publish              │
+                                                                          ────────────────────► │
+                                                                                           [6] Browse & Bid
+                                                                                               EMD deposit,
+                                                                                               live bidding,
+                                                                                               auto-bid
+                                                                      ◄──────────────────────  │
+                                                                      [7] Close auction         │
+                                                                          Confirm H1 winner,    │
+                                                                          issue sale cert        │
+                                                                                           [8] Payment
+                                                                                               Winner pays,
+                                                                                               non-winners
+                                                                                               EMD refunded
+```
+
+### Workflow Stage Details
+
+| Stage | Actor | Action | System Event |
+|-------|-------|--------|--------------|
+| **1 — Seizure Entry** | PS Officer | 6-step wizard: Vehicle → Seizure → Owner → Docs → Valuation → Review | Ticket # generated; SHO notified via WebSocket |
+| **2 — SHO Approval** | SHO | Review seizure details; Approve with sign-off or Reject with reason | PS notified; record locked if approved |
+| **3 — Legal Clearance** | Legal Officer | Confirm no court stay / ownership claim; mark legally cleared | Record unlocked for notice phase |
+| **4 — Notice Compliance** | PS Officer | Record each of 3 notices; upload proof (SMS/registered post) | Auto-eligibility computed when all 3 sent |
+| **5 — Lot Creation** | Auction Cell | Group eligible vehicles into a lot; set reserve, schedule, terms | Lot published; Bidders notified |
+| **6 — Live Bidding** | Bidder | Browse lots, deposit EMD, place bids in real-time | H1 updated via WebSocket; timer auto-extends 10 min on late bid |
+| **7 — Sale Close** | Auction Cell | Confirm H1 winner; issue sale certificate (e-Sign) | Finance alerted; non-winner EMDs queued for refund |
+| **8 — Payment & Reconciliation** | Finance | Collect full sale amount from winner; process EMD refunds | Revenue entry created; audit log closed |
+
+---
+
 ## 👥 Roles & Permissions
 
 | Role | Code | Dashboard | Primary Screens | Key Permissions |
@@ -111,6 +174,107 @@
 | **Finance** | `Finance` | `fin-dashboard` | Payments, EMD, Refunds, Reconciliation | Payment processing, revenue reports |
 | **Admin** | `Admin` | `adm-dashboard` | Users, Notice Rules, Master Data, Integrations | Full system config, audit logs |
 | **Bidder** | `Bidder` | `bid-dashboard` | Browse Auctions, Lot Detail, Bidding | Place bids, auto-bid, payments |
+
+### Detailed Stakeholder Access
+
+#### 🚔 Police Station Officer (PS)
+
+The PS Officer is the primary data-entry role. They register seized vehicles, track notice compliance, and monitor their station's seizure records.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| PS Dashboard | **Full** | KPIs, search entry, ticket lookup, quick actions, export |
+| New Seizure Entry | **Create** | 6-step wizard with VAHAN auto-fill; duplicate detection |
+| Vehicle List | **Read / Search** | Filter by status, ticket#, reg no, FIR no |
+| Vehicle Detail | **Read + Upload** | 8 tabs; can upload docs and record notices |
+| Notice Tracking | **Read / Create** | Record notice events; upload delivery proof |
+| SHO Screens | **None** | Cannot approve own seizures |
+| Auction / Finance | **None** | — |
+| Export Data | **Self** | Can export their station's seized/eligible data |
+| Search Entry | **Full** | Inline search by Ticket No / Vehicle No / FIR No |
+
+#### 👮 Station House Officer (SHO)
+
+The SHO is the first approval gatekeeper. They review seizure records submitted by PS Officers and either approve or reject them.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| SHO Approval Queue | **Full** | Pending seizures awaiting review |
+| Review Vehicle | **Approve / Reject** | Full record view + decision with reason |
+| PS Vehicle List | **Read-only** | View all station records |
+| Notice Tracking | **Read-only** | Cannot record notices |
+| Auction / Finance | **None** | — |
+| Export Data | **Station** | Can export station-level reports |
+
+#### ⚖️ Legal Officer
+
+The Legal Officer assesses whether seizures have outstanding court orders, ownership disputes, or legal encumbrances before they can proceed to auction.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| Legal Dashboard | **Full** | Case list, court-stay tracker, clearance queue |
+| Case Management | **Read + Decide** | Mark legally cleared or flag with hold reason |
+| Court Stays | **Create / View** | Log new stay orders; set expiry |
+| Seizure Records | **Read-only** | View vehicle details, docs, valuation |
+| Auction / Finance | **None** | — |
+| Export Data | **Legal reports** | Court-stay and clearance data |
+
+#### 🏷️ Auction Cell
+
+The Auction Cell manages the auction pipeline from eligible-vehicle selection through live-auction operation and sale confirmation.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| Auction Dashboard | **Full** | Upcoming lots, active auctions, revenue summary |
+| Eligible Vehicles | **Full** | Filter, group, and add to lots |
+| Create Lot | **Full** | 6-step lot wizard (vehicles, pricing, schedule, terms, docs, publish) |
+| Live Auction | **Operator** | Extend timer, pause/resume, declare H1 winner |
+| Sale Confirmation | **Full** | Confirm winner, generate sale certificate |
+| Bidder Data | **Read-only** | EMD status, registration, bid history |
+| Export Data | **Full** | All data types, all date ranges |
+
+#### 💰 Finance Officer
+
+The Finance Officer handles all money flows: EMD collection, sale amount receipts, refund processing, and revenue reconciliation.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| Finance Dashboard | **Full** | EMD register, pending collections, refund queue |
+| Payments | **Full** | Record inward payments; mark sale amount received |
+| EMD Management | **Full** | View deposits; trigger refunds for non-winners |
+| Refunds | **Full** | Process and track refunds |
+| Revenue Reports | **Full** | Auction-wise P&L, period summaries |
+| Export Data | **Financial** | Payments, EMD, refunds data types |
+| Other Screens | **None** | Cannot view seizure records or auction ops |
+
+#### 🔧 Administrator (Admin)
+
+The Admin has full system access including user management, global configuration, notice rule tuning, and audit log access.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| All Dashboards | **Read** | Cross-role visibility |
+| User Management | **Full CRUD** | Create/edit/deactivate officer accounts; assign roles |
+| Notice Rules | **Full** | Configure notice intervals, counts, escalation rules |
+| Master Data | **Full** | Vehicle categories, court lists, PS registry |
+| Integrations | **Configure** | VAHAN/CCTNS/Payment API keys and status |
+| Audit Logs | **Read** | Full activity log with IP, timestamp, severity |
+| Export Data | **Full** | All data types, all roles |
+| Ticket Generation | **Config** | PS-code mapping for ticket # generation |
+
+#### 🧑‍💼 Bidder (Public)
+
+Bidders are externally registered citizens or dealers who participate in auctions. They operate in a sandboxed view with no access to internal police records.
+
+| Screen / Feature | Access | Notes |
+|------------------|--------|-------|
+| Bidder Dashboard | **Own data** | Active bids, won lots, EMD balance |
+| Browse Auctions | **Public** | View all published lots |
+| Lot Detail | **Public** | Vehicle specs, inspection dates, terms, floor price |
+| Live Bidding | **Full** | Real-time bid placement, auto-bid, timer, bid history |
+| EMD Wallet | **Own** | Deposit, view balance, request refund |
+| Payment | **Own** | Pay sale amount for won lots |
+| Police Records | **None** | Cannot view seizure records, FIR data, officer info |
 
 ---
 
@@ -499,9 +663,9 @@ notificationService.notifyBidPlaced(lotId, lotNumber, amount, bidderId, 'Bidder'
 ### Adding New Screens
 
 1. Create `src/screens/NewScreen.tsx`
-2. Add to `screenMap` in `src/App.tsx`
+2. Add to `ROUTES` in `src/App.tsx` with `roles` guard
 3. Add to `roleMenus` in `src/nav.tsx`
-4. Import UI components from `src/components/ui.tsx`
+4. Import shared UI from `src/shared/ui/` (barrel export via `src/shared/ui/index.ts`)
 
 ### Using API Service
 

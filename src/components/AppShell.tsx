@@ -120,6 +120,29 @@ function daysAgoISO(days: number) {
   return d.toISOString().slice(0, 10)
 }
 
+// Filter CSV rows by vehicle type column; pass empty array to skip filtering.
+const VEHICLE_TYPE_CSV_LABELS: Record<string, string> = {
+  "2W": "2-wheeler",
+  "3W": "3-wheeler",
+  "4W": "4-wheeler",
+  transport: "transport vehicle",
+}
+
+function filterCSVByVehicleTypes(csv: string, vehicleTypes: string[]): string {
+  if (vehicleTypes.length === 0) return csv
+  const wanted = vehicleTypes.map((v) => VEHICLE_TYPE_CSV_LABELS[v] ?? v.toLowerCase())
+  const lines = csv.split("\n")
+  const header = lines[0] ?? ""
+  const cols = header.split(",").map((c) => c.trim().toLowerCase())
+  const vtIdx = cols.findIndex((c) => c === "vehicle type")
+  if (vtIdx === -1) return csv
+  const rows = lines.slice(1).filter((line) => {
+    const cell = (line.split(",")[vtIdx] ?? "").trim().toLowerCase()
+    return wanted.some((w) => cell.includes(w))
+  })
+  return [header, ...rows].join("\n")
+}
+
 const ExportModal = ({
   open,
   onClose,
@@ -154,7 +177,8 @@ const ExportModal = ({
     setExporting(true)
     setTimeout(() => {
       config.dataTypes.forEach((type) => {
-        const data = MOCK_CSV_DATA[type] ?? ""
+        const rawData = MOCK_CSV_DATA[type] ?? ""
+        const data = filterCSVByVehicleTypes(rawData, config.vehicleTypes)
         const label = DATA_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type
         const filename = `svams_${label.toLowerCase().replace(/\s+/g, "_")}_${config.startDate}_to_${config.endDate}.csv`
         downloadCSV(data, filename)
@@ -703,7 +727,7 @@ const UserMenu = ({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${displayName} — account menu`}
-        className="gap-1.5 px-1.5!"
+        className="gap-1.5 px-1.5! border border-slate-200 hover:border-police-green/40 hover:bg-police-light rounded-lg"
         title={displayName}
       >
         {/* Initials avatar */}
@@ -872,7 +896,13 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             to={user ? HOME_ROUTES[user.role] : "/"}
             className="flex min-w-0 items-center gap-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green"
           >
-            {/* HCP Logo */}
+            {/* TG State Logo — leftmost per branding */}
+            <img
+              src="/assets/logos/ts-logo.jpeg"
+              alt="Government of Telangana"
+              className="hidden sm:block h-9 w-auto shrink-0"
+            />
+            {/* HCP Logo — to the right of TG */}
             <img
               src="/assets/logos/hyd-city-police.png"
               alt="Hyderabad City Police"
@@ -880,12 +910,6 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               onError={(e) => {
                 ;(e.target as HTMLImageElement).src = LOGO_FALLBACK
               }}
-            />
-            {/* TS State Logo */}
-            <img
-              src="/assets/logos/ts-logo.jpeg"
-              alt="Government of Telangana"
-              className="hidden sm:block h-9 w-auto shrink-0"
             />
             <span className="flex flex-col leading-tight">
               <span className="text-base font-bold text-police-green">
@@ -912,7 +936,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 ? `Notifications, ${unreadCount} unread`
                 : "Notifications"
             }
-            className="relative px-2!"
+            className="relative px-2! border border-slate-200 hover:border-police-green/40 hover:bg-police-light rounded-lg"
           >
             <Bell size={20} />
             {unreadCount > 0 && (

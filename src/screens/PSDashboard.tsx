@@ -90,6 +90,9 @@ const RECENT_SEIZURES_RAW = [
   { regNo: 'TS09EF9012', model: 'Tata Ace',             category: 'Commercial', seizureDate: '25 Feb 2026', firNo: 'FIR-2026-0103', notices: [false, false, false] as const },
   { regNo: 'TS09GH3456', model: 'Hyundai i20',          category: '4-Wheeler',  seizureDate: '22 Feb 2026', firNo: 'FIR-2026-0104', notices: [true, true, true]  as const },
   { regNo: 'TS09IJ7890', model: 'Honda Activa 6G',      category: '2-Wheeler',  seizureDate: '20 Feb 2026', firNo: 'FIR-2026-0105', notices: [true, false, false] as const },
+  { regNo: 'TS10KL2468', model: 'TVS Apache RTR 160',   category: '2-Wheeler',  seizureDate: '15 Feb 2026', firNo: 'FIR-2026-0106', notices: [true, true, true]  as const },
+  { regNo: 'TS10MN1357', model: 'Ashok Leyland DOST',   category: 'Commercial', seizureDate: '10 Feb 2026', firNo: 'FIR-2026-0107', notices: [true, false, false] as const },
+  { regNo: 'TS10PQ9753', model: 'Maruti Baleno',        category: '4-Wheeler',  seizureDate: '05 Feb 2026', firNo: 'FIR-2026-0108', notices: [true, true, false] as const },
 ];
 
 const RECENT_SEIZURES = RECENT_SEIZURES_RAW.map((s, idx) => ({
@@ -519,8 +522,7 @@ const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTablePr
 export const PSDashboard = () => {
   const navigate = useNavigate();
 
-  // Fix 9: Search Entry state
-  const [searchOpen, setSearchOpen] = useState(false);
+  // Search state — always-visible inline bar
   const [searchQuery, setSearchQuery] = useState('');
   const [searchField, setSearchField] = useState<SearchField>('vehicleNo');
   const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
@@ -533,15 +535,6 @@ export const PSDashboard = () => {
 
   const handleNewSeizure = () => {
     navigate('/ps-new-seizure');
-  };
-
-  const toggleSearch = () => {
-    setSearchOpen((prev) => {
-      if (prev) {
-        setSearchQuery('');
-      }
-      return !prev;
-    });
   };
 
   return (
@@ -558,65 +551,59 @@ export const PSDashboard = () => {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Fix 9: Search Entry bar */}
-            {searchOpen && (
-              <div className="relative flex items-center gap-1">
-                {/* Field selector */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setFieldMenuOpen((o) => !o)}
-                    className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
-                  >
-                    {FIELD_LABELS[searchField]}
-                    <ChevronDown size={12} strokeWidth={2} />
-                  </button>
-                  {fieldMenuOpen && (
-                    <div className="absolute top-full mt-1 left-0 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[120px]">
-                      {(Object.keys(FIELD_LABELS) as SearchField[]).map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => {
-                            setSearchField(key);
-                            setFieldMenuOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
-                            searchField === key ? 'text-police-green font-semibold' : 'text-slate-700'
-                          }`}
-                        >
-                          {FIELD_LABELS[key]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+            {/* Always-visible inline search bar with field dropdown */}
+            <div className="flex items-center gap-1">
+              {/* Field selector */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setFieldMenuOpen((o) => !o)}
+                  className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+                >
+                  {FIELD_LABELS[searchField]}
+                  <ChevronDown size={12} strokeWidth={2} />
+                </button>
+                {fieldMenuOpen && (
+                  <div className="absolute top-full mt-1 left-0 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[120px]">
+                    {(Object.keys(FIELD_LABELS) as SearchField[]).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setSearchField(key);
+                          setFieldMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
+                          searchField === key ? 'text-police-green font-semibold' : 'text-slate-700'
+                        }`}
+                      >
+                        {FIELD_LABELS[key]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* Search input with inline icon and clear button */}
+              <div className="relative">
+                <Search size={14} strokeWidth={2} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 <Input
                   id="search-entry"
                   placeholder={`Search by ${FIELD_LABELS[searchField]}…`}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-52 h-9 text-sm"
+                  className="pl-8 w-52 h-9 text-sm pr-7"
                 />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={toggleSearch}
-                  className="h-9 w-9 p-0 text-slate-400 hover:text-slate-600"
-                >
-                  <X size={15} strokeWidth={2} />
-                </Button>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  >
+                    <X size={13} strokeWidth={2} />
+                  </button>
+                )}
               </div>
-            )}
-
-            {/* Search Entry button */}
-            <Button
-              variant="secondary"
-              onClick={toggleSearch}
-              className="flex items-center gap-2 px-4 py-2.5"
-            >
-              <Search size={15} strokeWidth={2} /> Search Entry
-            </Button>
+            </div>
 
             {/* New Seizure Entry button */}
             <Button
