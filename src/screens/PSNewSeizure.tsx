@@ -149,24 +149,18 @@ export const PSNewSeizure = () => {
 
   const handleSaveDraft = async () => {
     setSavingDraft(true)
-    // Draft persistence would go here
     setTimeout(() => {
       setSavingDraft(false)
-      // eslint-disable-next-line no-console
-      console.log('Draft saved:', form)
     }, 800)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Final submission logic
     navigate('/ps-dashboard')
   }
 
   const handleVahanFetch = () => {
-    // Auto-populate from VAHAN API
-    // eslint-disable-next-line no-console
-    console.log('Fetching from VAHAN for:', form.registrationNumber)
+    // VAHAN integration: auto-populate vehicle details from NIC gateway
   }
 
   return (
@@ -195,17 +189,15 @@ export const PSNewSeizure = () => {
               Register a newly seized vehicle
             </p>
           </div>
-          <a
-            href="/ps-vehicle-list"
-            onClick={(e) => {
-              e.preventDefault()
-              navigate('/ps-vehicle-list')
-            }}
-            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 hover:text-slate-900 transition-colors"
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/ps-vehicle-list')}
+            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 hover:text-slate-900"
           >
             <X size={16} strokeWidth={2} />
             Back to List
-          </a>
+          </Button>
         </div>
       </header>
 

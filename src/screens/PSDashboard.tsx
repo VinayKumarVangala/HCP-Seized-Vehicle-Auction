@@ -266,7 +266,8 @@ const AlertItem = ({ alert }: AlertItemProps) => (
 
 const AlertsTicker = () => {
   const [collapsed, setCollapsed] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'danger' | 'warning' | 'info' | 'success'>('all');
+  type AlertFilter = 'all' | 'danger' | 'warning' | 'info' | 'success';
+  const [filter, setFilter] = useState<AlertFilter>('all');
 
   const filtered = useMemo(() => {
     if (filter === 'all') return ALERTS;
@@ -282,27 +283,31 @@ const AlertsTicker = () => {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
-            {['all', 'danger', 'warning', 'info', 'success'].map((f) => (
-              <button
+            {(['all', 'danger', 'warning', 'info', 'success'] as const).map((f) => (
+              <Button
                 key={f}
-                onClick={() => setFilter(f as any)}
-                className={`px-2 py-1 text-xs rounded-md transition-colors ${
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilter(f)}
+                className={`px-2 py-1 h-auto text-xs rounded-md transition-colors ${
                   filter === f
-                    ? 'bg-police-green text-white'
+                    ? 'bg-police-green text-white hover:bg-police-green'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 {f.charAt(0).toUpperCase() + f.slice(1)}
-              </button>
+              </Button>
             ))}
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setCollapsed((c) => !c)}
-            className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors"
+            className="p-1.5 h-auto text-slate-400 hover:text-slate-600"
             aria-label="Collapse alerts"
           >
             {collapsed ? <ChevronRight size={14} strokeWidth={2} /> : <X size={14} strokeWidth={2} />}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -374,7 +379,8 @@ const CategoryPill = ({ category }: CategoryPillProps) => {
 
 const RecentSeizuresTable = () => {
   const navigate = useNavigate();
-  const [selectedView, setSelectedView] = useState<'all' | 'eligible' | 'pending' | 'blocked'>('all');
+  type SeizureFilter = 'all' | 'eligible' | 'pending' | 'blocked';
+  const [selectedView, setSelectedView] = useState<SeizureFilter>('all');
 
   const filtered = useMemo(() => {
     if (selectedView === 'all') return RECENT_SEIZURES;
@@ -390,18 +396,20 @@ const RecentSeizuresTable = () => {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
-            {['all', 'eligible', 'pending', 'blocked'].map((v) => (
-              <button
+            {(['all', 'eligible', 'pending', 'blocked'] as const).map((v) => (
+              <Button
                 key={v}
-                onClick={() => setSelectedView(v as any)}
-                className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedView(v)}
+                className={`px-2.5 py-1 h-auto text-xs rounded-md transition-colors ${
                   selectedView === v
-                    ? 'bg-police-green text-white'
+                    ? 'bg-police-green text-white hover:bg-police-green'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 {v.charAt(0).toUpperCase() + v.slice(1)}
-              </button>
+              </Button>
             ))}
           </div>
           <Link to="/ps-vehicle-list" className="text-xs font-medium text-police-green hover:text-police-green/80 flex items-center gap-1">
