@@ -1,160 +1,165 @@
 /**
- * SVAMS — Navigation Context
- * Role-based menus, screen map, and active route tracking (RBAC-002).
+ * SVAMS — Navigation
+ * Single source of truth for role menus and home routes (RBAC-002).
+ * Menus follow the case workflow, not the alphabet (FRONTEND_DOC §14.4).
+ * Detail screens (`:id` routes) are never menu items; they highlight their
+ * parent list via `matches`.
  */
 
 import { createContext, useContext, useState, useCallback } from "react"
 import type { RoleCode } from "./api/types"
+import {
+  Car,
+  Calendar,
+  FileText,
+  LayoutDashboard,
+  Package,
+  Search,
+  Settings,
+  Users,
+  Bell,
+  type IconComponent,
+} from "./shared/ui"
 
 export interface NavItem {
   label: string
+  /** Route path without leading slash */
   route: string
-  icon: string
-  roles: RoleCode[]
+  icon: IconComponent
+  /** Group heading in the sidebar; items without a section render at the top */
+  section?: string
+  /** Extra route prefixes that should mark this item active (detail screens) */
+  matches?: string[]
 }
 
-export type ScreenMap = Record<string, React.ComponentType>
+/** Landing route for each role after login, on "/" and on access denied */
+export const HOME_ROUTES: Record<RoleCode, string> = {
+  PS: "/ps-dashboard",
+  SHO: "/sho-approval-queue",
+  Legal: "/legal-dashboard",
+  AuctionCell: "/auc-dashboard",
+  Finance: "/fin-dashboard",
+  Admin: "/adm-dashboard",
+  Bidder: "/bid-dashboard",
+}
 
-const NAV_ITEMS: NavItem[] = [
-  {
-    label: "Dashboard",
-    route: "ps-dashboard",
-    icon: "LayoutDashboard",
-    roles: ["PS"],
-  },
-  {
-    label: "Vehicle List",
-    route: "ps-vehicle-list",
-    icon: "Car",
-    roles: ["PS"],
-  },
-  {
-    label: "New Seizure",
-    route: "ps-new-seizure",
-    icon: "FileText",
-    roles: ["PS"],
-  },
-  {
-    label: "Vehicle Detail",
-    route: "ps-vehicle-detail",
-    icon: "View",
-    roles: ["PS"],
-  },
-  {
-    label: "Notice Tracking",
-    route: "ps-notice-tracking",
-    icon: "Calendar",
-    roles: ["PS"],
-  },
-  {
-    label: "Approval Queue",
-    route: "sho-approval-queue",
-    icon: "Bell",
-    roles: ["SHO"],
-  },
-  {
-    label: "Review Vehicle",
-    route: "sho-review-vehicle",
-    icon: "View",
-    roles: ["SHO"],
-  },
-  {
-    label: "Legal Dashboard",
-    route: "legal-dashboard",
-    icon: "Gavel",
-    roles: ["Legal"],
-  },
-  {
-    label: "Auction Dashboard",
-    route: "auc-dashboard",
-    icon: "LayoutDashboard",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Eligible Vehicles",
-    route: "auc-eligible",
-    icon: "Car",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Create Lot",
-    route: "auc-create-lot",
-    icon: "Package",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Live Auction",
-    route: "auc-live-auction",
-    icon: "Activity",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Sale Confirmation",
-    route: "auc-sale-confirmation",
-    icon: "FileText",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Finance Dashboard",
-    route: "fin-dashboard",
-    icon: "DollarSign",
-    roles: ["Finance"],
-  },
-  {
-    label: "Admin Dashboard",
-    route: "adm-dashboard",
-    icon: "Building2",
-    roles: ["Admin"],
-  },
-  {
-    label: "Notice Rules",
-    route: "adm-notice-rules",
-    icon: "Settings",
-    roles: ["Admin"],
-  },
-  {
-    label: "User Management",
-    route: "adm-users",
-    icon: "Users",
-    roles: ["Admin"],
-  },
-  {
-    label: "Bidder Dashboard",
-    route: "bid-dashboard",
-    icon: "LayoutDashboard",
-    roles: ["Bidder"],
-  },
-  {
-    label: "Browse Auctions",
-    route: "bid-browse",
-    icon: "Search",
-    roles: ["Bidder"],
-  },
-  {
-    label: "Lot Detail",
-    route: "bid-lot-detail",
-    icon: "View",
-    roles: ["Bidder"],
-  },
-  {
-    label: "Bidding",
-    route: "bid-bidding",
-    icon: "DollarSign",
-    roles: ["Bidder"],
-  },
-]
+/** Display names for role codes */
+export const ROLE_LABELS: Record<RoleCode, string> = {
+  PS: "Police Station",
+  SHO: "SHO",
+  Legal: "Legal",
+  AuctionCell: "Auction Cell",
+  Finance: "Finance",
+  Admin: "Admin",
+  Bidder: "Bidder",
+}
+
+const home = (route: string, matches?: string[]): NavItem => ({
+  label: "Home",
+  route,
+  icon: LayoutDashboard,
+  matches,
+})
+
+/** Ordered menus per role — order here is the order shown */
+const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
+  PS: [
+    home("ps-dashboard"),
+    {
+      label: "Vehicles",
+      route: "ps-vehicle-list",
+      icon: Car,
+      section: "Work",
+      matches: ["ps-vehicle-detail"],
+    },
+    {
+      label: "New Seizure",
+      route: "ps-new-seizure",
+      icon: FileText,
+      section: "Work",
+    },
+    {
+      label: "Notices",
+      route: "ps-notice-tracking",
+      icon: Calendar,
+      section: "Work",
+    },
+  ],
+  SHO: [
+    {
+      label: "Approvals",
+      route: "sho-approval-queue",
+      icon: Bell,
+      section: "Work",
+      matches: ["sho-review-vehicle"],
+    },
+  ],
+  Legal: [home("legal-dashboard")],
+  AuctionCell: [
+    home("auc-dashboard", ["auc-live-auction", "auc-sale-confirmation"]),
+    {
+      label: "Eligible Vehicles",
+      route: "auc-eligible",
+      icon: Car,
+      section: "Work",
+    },
+    {
+      label: "Create Lot",
+      route: "auc-create-lot",
+      icon: Package,
+      section: "Work",
+    },
+  ],
+  Finance: [home("fin-dashboard")],
+  Admin: [
+    home("adm-dashboard"),
+    { label: "Users", route: "adm-users", icon: Users, section: "Settings" },
+    {
+      label: "Notice Rules",
+      route: "adm-notice-rules",
+      icon: Settings,
+      section: "Settings",
+    },
+  ],
+  Bidder: [
+    home("bid-dashboard"),
+    {
+      label: "Browse Auctions",
+      route: "bid-browse",
+      icon: Search,
+      section: "Auctions",
+      matches: ["bid-lot-detail", "bid-bidding"],
+    },
+  ],
+}
 
 export const getMenuForRole = (role: RoleCode): NavItem[] =>
-  NAV_ITEMS.filter((item) => item.roles.includes(role)).sort((a, b) =>
-    a.label.localeCompare(b.label),
-  )
+  ROLE_MENUS[role] ?? []
+
+/** True when `pathname` is this item's route or one of its detail routes */
+export const isNavItemActive = (item: NavItem, pathname: string): boolean => {
+  const first = pathname.split("/").filter(Boolean)[0] ?? ""
+  return first === item.route || (item.matches ?? []).includes(first)
+}
+
+/** Group a menu into ordered sections, preserving item order */
+export const groupMenu = (items: NavItem[]): {
+  section?: string
+  items: NavItem[]
+}[] => {
+  const groups: { section?: string; items: NavItem[] }[] = []
+  for (const item of items) {
+    const last = groups[groups.length - 1]
+    if (last && last.section === item.section) last.items.push(item)
+    else groups.push({ section: item.section, items: [item] })
+  }
+  return groups
+}
 
 type NavContextType = {
-  activeScreen: string
-  setActiveScreen: (route: string) => void
   getMenu: (role: RoleCode) => NavItem[]
-  screenMap: ScreenMap
-  registerScreen: (route: string, component: React.ComponentType) => void
+  sidebarCollapsed: boolean
+  setSidebarCollapsed: (collapsed: boolean) => void
 }
 
 const NavContext = createContext<NavContextType | null>(null)
@@ -165,28 +170,33 @@ export const useNav = (): NavContextType => {
   return ctx
 }
 
-export const NavProvider = ({ children }: { children: React.ReactNode }) => {
-  const [activeScreen, setActiveScreen] = useState("")
-  const [screenMap, setScreenMap] = useState<ScreenMap>({})
+const COLLAPSE_KEY = "svams.sidebarCollapsed"
 
-  const registerScreen = useCallback(
-    (route: string, component: React.ComponentType) => {
-      setScreenMap((prev) => ({ ...prev, [route]: component }))
-    },
-    [],
-  )
+const readCollapsed = (): boolean => {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export const NavProvider = ({ children }: { children: React.ReactNode }) => {
+  const [sidebarCollapsed, setCollapsedState] = useState(readCollapsed)
+
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setCollapsedState(collapsed)
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
+    } catch {
+      // storage unavailable (private mode) — preference is session-only
+    }
+  }, [])
 
   const getMenu = useCallback((role: RoleCode) => getMenuForRole(role), [])
 
   return (
     <NavContext.Provider
-      value={{
-        activeScreen,
-        setActiveScreen,
-        getMenu,
-        screenMap,
-        registerScreen,
-      }}
+      value={{ getMenu, sidebarCollapsed, setSidebarCollapsed }}
     >
       {children}
     </NavContext.Provider>

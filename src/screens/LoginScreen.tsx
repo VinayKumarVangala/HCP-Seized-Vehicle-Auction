@@ -4,52 +4,65 @@
  */
 
 import { useState } from "react"
+
 import { useNavigate } from "react-router-dom"
+
 import { useAuth } from "../contexts/AuthContext"
+
 import { Button } from "../shared/ui"
+
 import type { RoleCode } from "../api/types"
+
+import { HOME_ROUTES } from "../nav"
 
 const DEMO_CREDS: Record<RoleCode, { employeeId: string; name: string }> = {
   PS: { employeeId: "TS-PS-0312", name: "Ravi Kumar (PS Officer)" },
+
   SHO: { employeeId: "TS-SHO-0087", name: "Suresh Reddy (SHO)" },
+
   Legal: { employeeId: "TS-LEG-0024", name: "Anita Rao (Legal Officer)" },
+
   AuctionCell: {
     employeeId: "TS-AUC-0011",
+
     name: "Karthik Naidu (Auction Cell)",
   },
+
   Finance: {
     employeeId: "TS-FIN-0033",
+
     name: "Lakshmi Devi (Finance Officer)",
   },
+
   Admin: { employeeId: "TS-ADM-0001", name: "Srinivas IPS (Admin)" },
+
   Bidder: { employeeId: "TS-BID-0247", name: "Mohammed Ismail (Bidder)" },
 }
 
 export const LoginScreen = () => {
   const [role, setRole] = useState<RoleCode>("PS")
+
   const [password, setPassword] = useState("")
+
   const [error, setError] = useState("")
+
   const [loading, setLoading] = useState(false)
+
   const { login } = useAuth()
+
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
     setError("")
+
     setLoading(true)
+
     try {
       await login({ employeeId: DEMO_CREDS[role].employeeId, password, role })
-      // Navigate to role's default dashboard
-      const defaultRoutes: Record<RoleCode, string> = {
-        PS: "/ps-dashboard",
-        SHO: "/sho-approval-queue",
-        Legal: "/legal-dashboard",
-        AuctionCell: "/auc-dashboard",
-        Finance: "/fin-dashboard",
-        Admin: "/adm-dashboard",
-        Bidder: "/bid-dashboard",
-      }
-      navigate(defaultRoutes[role], { replace: true })
+
+      navigate(HOME_ROUTES[role], { replace: true })
     } catch {
       setError(
         "Invalid credentials. Try any password with a valid role in mock mode.",

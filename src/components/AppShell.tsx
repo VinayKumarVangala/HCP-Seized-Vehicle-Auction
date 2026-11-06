@@ -1,332 +1,555 @@
 /**
  * SVAMS — AppShell Layout
- * Sidebar + topbar with logos (README architecture).
+ * Topbar (brand · notifications · user menu) + workflow-ordered sidebar.
+ * Spec: FRONTEND_DOC §14.3.
  */
 
-import { useState } from "react"
-import { Link, useLocation } from "react-router-dom"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
-import { useNav } from "../nav"
 import {
-  MenuIcon,
-  LayoutDashboard,
-  LogOut,
+  useNav,
+  groupMenu,
+  isNavItemActive,
+  HOME_ROUTES,
+  ROLE_LABELS,
+} from "../nav"
+import type { NavItem } from "../nav"
+import type { AccessDeniedState } from "../routes/AppRoutes"
+import { apiService } from "../api/service"
+import type { Notification } from "../api/types"
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Drawer,
+  Spinner,
+  Bell,
+  ChevronDown,
   ChevronLeft,
-  Search,
-  Bell,
-  User,
-  Car,
-  FileText,
-  Calendar,
-  View,
-  Gavel,
-  Package,
-  Activity,
-  Building2,
-  Settings,
-  Users,
-  DollarSign,
+  ChevronRight,
+  Close,
+  LogOut,
+  Menu,
 } from "../shared/ui"
-import type { RoleCode } from "../api/types"
 
-const ICON_MAP: Record<string, React.ComponentType<{
-  size?: number | string
-}>> = {
-  LayoutDashboard,
-  Car,
-  FileText,
-  Calendar,
-  Bell,
-  Gavel,
-  Package,
-  Activity,
-  Building2,
-  Settings,
-  Users,
-  Search,
-  DollarSign,
-  View,
+const LOGO_FALLBACK =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"
+
+const useEscape = (active: boolean, onEscape: () => void) => {
+  useEffect(() => {
+    if (!active) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onEscape()
+    }
+    document.addEventListener("keydown", handler)
+    return () => document.removeEventListener("keydown", handler)
+  }, [active, onEscape])
 }
 
-export const AppShell = ({ children }: { children: React.ReactNode }) => {
-  const { user, logout } = useAuth()
-  const { setActiveScreen } = useNav()
-  const location = useLocation()
-  const role = user?.role as RoleCode
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+/* ------------------------------------------------------------------ */
+/* Sidebar                                                            */
+/* ------------------------------------------------------------------ */
 
-  const menu = role ? getMenuForRole(role) : []
-
-  const isActive = (route: string) => location.pathname.includes(route)
-
-  return (
-    <div className="flex h-screen bg-police-light">
-      {/* Sidebar (collapsible, R-017 responsive) */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-20 w-64 police-panel border-r border-police-border transition-transform duration-300 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } sm:relative sm:translate-x-0 sm:static sm:z-auto sm:border-r sm:border-police-border`}
-      >
-        <div className="flex h-16 items-center justify-between px-4 border-b border-police-border">
-          <div className="flex items-center gap-2">
-            <img
-              src="/assets/logos/hyd-city-police.png"
-              alt="Hyderabad City Police"
-              className="h-8 w-auto"
-              onError={(e) => { (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"; }}
-            />
-            <span className="text-sm font-bold text-police-green hidden sm:inline">
-              SVAMS
-            </span>
-          </div>
-          <button
-            onClick={() => setSidebarOpen((o) => !o)}
-            className="rounded p-1.5 hover:bg-police-light text-police-muted sm:hidden"
-            aria-label="Toggle sidebar"
-          >
-            <MenuIcon size={20} />
-          </button>
-        </div>
-        <nav className="py-4 space-y-1">
-          {menu.map((item) => {
-            const Icon = ICON_MAP[item.icon]
+const SidebarNav = ({
+  menu,
+  collapsed,
+  pathname,
+}: {
+  menu: NavItem[]
+  collapsed: boolean
+  pathname: string
+}) => (
+  <nav aria-label="Main" className="flex-1 overflow-y-auto py-4">
+    {groupMenu(menu).map((group, gi) => (
+      <div key={group.section ?? `top-${gi}`} className="mb-4">
+        {group.section &&
+          (collapsed ? (
+            <div className="mx-4 mb-2 border-t border-police-border" />
+          ) : (
+            <p className="px-5 mb-1 text-[11px] font-semibold uppercase tracking-wider text-police-muted">
+              {group.section}
+            </p>
+          ))}
+        <ul className="space-y-1 px-2">
+          {group.items.map((item) => {
+            const active = isNavItemActive(item, pathname)
+            const Icon = item.icon
             return (
-              <Link
-                key={item.route}
-                to={`/${item.route}`}
-                onClick={() => setActiveScreen(item.route)}
-                className={`flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg transition-colors ${
-                  isActive(item.route)
-                    ? "bg-police-green text-white"
-                    : "text-police-text hover:bg-police-light"
-                }`}
-              >
-                <span className="w-5 text-center">
-                  {Icon ? <Icon size={16} /> : null}
-                </span>
-                <span>{item.label}</span>
-              </Link>
+              <li key={item.route}>
+                <Link
+                  to={`/${item.route}`}
+                  aria-current={active ? "page" : undefined}
+                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  className={`flex items-center gap-3 rounded-lg border-l-4 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
+                    collapsed ? "justify-center px-0" : "px-3"
+                  } ${
+                    active
+                      ? "border-police-gold bg-police-green text-white"
+                      : "border-transparent text-police-text hover:bg-police-light"
+                  }`}
+                >
+                  <Icon size={18} className="shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              </li>
             )
           })}
-          <div className="mt-6 px-4 border-t border-police-border pt-4">
-            <div className="flex items-center gap-2 px-2">
-              <AvatarUser alt={user?.name ?? "User"} />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-police-text truncate">
-                  {user?.name}
-                </p>
-                <p className="text-[10px] text-police-muted truncate uppercase">
-                  {user?.role}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={logout}
-              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-police-danger hover:bg-red-50 rounded-lg transition-colors mt-3"
-            >
-              <LogOut size={16} />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </nav>
-      </aside>
-
-      {/* Main content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Topbar */}
-        <header className="h-16 border-b border-police-border bg-white flex items-center justify-between px-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen((o) => !o)}
-              className="rounded p-1.5 hover:bg-police-light text-police-muted sm:hidden"
-              aria-label="Toggle sidebar"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <div className="hidden sm:flex items-center gap-1">
-              <img
-                src="/assets/logos/hyd-city-police.png"
-                alt="Hyderabad City Police"
-                className="h-7 w-auto"
-                onError={(e) => { (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"; }}
-              />
-              <span className="text-sm font-bold text-police-green">SVAMS</span>
-            </div>
-          </div>
-          <div className="hidden md:flex items-center gap-1 relative">
-            <input
-              type="text"
-              placeholder="Search vehicles, seizures, lots…"
-              className="police-input w-64 pl-9"
-            />
-            <Search
-              size={16}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-police-muted"
-            />
-          </div>
-          <div className="flex items-center gap-3">
-            <Bell size={20} className="relative" />
-            <User size={20} />
-            <span className="text-sm font-medium text-police-text hidden sm:inline">
-              {user?.name}
-            </span>
-          </div>
-        </header>
-
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6 sm:p-8">{children}</main>
+        </ul>
       </div>
+    ))}
+  </nav>
+)
+
+/* ------------------------------------------------------------------ */
+/* Notifications                                                      */
+/* ------------------------------------------------------------------ */
+
+const NotificationsDrawer = ({
+  open,
+  onClose,
+  items,
+  loading,
+  error,
+  onRetry,
+  onRead,
+  onReadAll,
+}: {
+  open: boolean
+  onClose: () => void
+  items: Notification[]
+  loading: boolean
+  error: boolean
+  onRetry: () => void
+  onRead: (id: string) => void
+  onReadAll: () => void
+}) => {
+  const unread = items.filter((n) => !n.read).length
+  return (
+    <Drawer open={open} onClose={onClose} title="Notifications">
+      {loading && items.length === 0 ? (
+        <div className="flex justify-center py-10">
+          <Spinner />
+        </div>
+      ) : error ? (
+        <div className="space-y-3 text-center py-6">
+          <p className="text-sm text-police-muted">
+            Couldn't load notifications.
+          </p>
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            Retry
+          </Button>
+        </div>
+      ) : items.length === 0 ? (
+        <p className="py-10 text-center text-sm text-police-muted">
+          You're all caught up.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-police-muted">
+              {unread} unread of {items.length}
+            </span>
+            {unread > 0 && (
+              <Button variant="ghost" size="sm" onClick={onReadAll}>
+                Mark all read
+              </Button>
+            )}
+          </div>
+          <ul className="space-y-2">
+            {items.map((n) => (
+              <li key={n.id}>
+                <Button
+                  variant="ghost"
+                  onClick={() => onRead(n.id)}
+                  className={`w-full justify-start! text-left border ${
+                    n.read
+                      ? "border-police-border"
+                      : "border-police-green/30 bg-police-light"
+                  }`}
+                >
+                  <span className="flex w-full flex-col gap-1">
+                    <span className="flex items-center gap-2">
+                      {!n.read && (
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full bg-police-green"
+                          aria-label="Unread"
+                        />
+                      )}
+                      <span className="font-semibold text-police-text">
+                        {n.title}
+                      </span>
+                    </span>
+                    <span className="text-xs font-normal text-police-muted">
+                      {n.message}
+                    </span>
+                    <span className="text-[11px] font-normal text-police-muted">
+                      {new Date(n.createdAt).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Drawer>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* User menu                                                          */
+/* ------------------------------------------------------------------ */
+
+const UserMenu = () => {
+  const { user, logout } = useAuth()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const close = useCallback(() => setOpen(false), [])
+  useEscape(open, close)
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) close()
+    }
+    document.addEventListener("mousedown", handler)
+    return () => document.removeEventListener("mousedown", handler)
+  }, [open, close])
+
+  if (!user) return null
+  const displayName = user.name.replace(/\s*\(.*\)$/, "")
+
+  return (
+    <div className="relative" ref={ref}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="gap-2 px-1.5!"
+      >
+        <Avatar alt={displayName} size="md" />
+        <span className="hidden md:flex flex-col items-start leading-tight">
+          <span className="text-sm font-medium text-police-text">
+            {displayName}
+          </span>
+          <span className="text-[11px] font-normal text-police-muted">
+            {ROLE_LABELS[user.role]}
+          </span>
+        </span>
+        <ChevronDown size={16} className="hidden md:block text-police-muted" />
+      </Button>
+      {open && (
+        <div
+          role="menu"
+          className="police-panel absolute right-0 z-40 mt-2 w-64 p-2 shadow-lg"
+        >
+          <div className="px-3 py-2 border-b border-police-border mb-2">
+            <p className="text-sm font-semibold text-police-text truncate">
+              {displayName}
+            </p>
+            <p className="text-xs text-police-muted">{user.employeeId}</p>
+            <div className="mt-2 flex flex-wrap gap-1">
+              <Badge variant="primary">{ROLE_LABELS[user.role]}</Badge>
+              {user.policeStation && (
+                <Badge variant="default">{user.policeStation}</Badge>
+              )}
+            </div>
+          </div>
+          <Button
+            role="menuitem"
+            variant="ghost"
+            onClick={() => {
+              close()
+              logout()
+            }}
+            className="w-full justify-start! gap-2 text-police-danger!"
+          >
+            <LogOut size={16} />
+            Sign out
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
 
-// Role menu resolution (mirrors nav.tsx getMenuForRole) — kept local to avoid circular deps
-const ROLE_MENU_ITEMS: Array<{
-  label: string
-  route: string
-  icon: string
-  roles: RoleCode[]
-}> = [
-  {
-    label: "Dashboard",
-    route: "ps-dashboard",
-    icon: "LayoutDashboard",
-    roles: ["PS"],
-  },
-  {
-    label: "Vehicle List",
-    route: "ps-vehicle-list",
-    icon: "Car",
-    roles: ["PS"],
-  },
-  {
-    label: "New Seizure",
-    route: "ps-new-seizure",
-    icon: "FileText",
-    roles: ["PS"],
-  },
-  {
-    label: "Vehicle Detail",
-    route: "ps-vehicle-detail",
-    icon: "View",
-    roles: ["PS"],
-  },
-  {
-    label: "Notice Tracking",
-    route: "ps-notice-tracking",
-    icon: "Calendar",
-    roles: ["PS"],
-  },
-  {
-    label: "Approval Queue",
-    route: "sho-approval-queue",
-    icon: "Bell",
-    roles: ["SHO"],
-  },
-  {
-    label: "Review Vehicle",
-    route: "sho-review-vehicle",
-    icon: "View",
-    roles: ["SHO"],
-  },
-  {
-    label: "Legal Dashboard",
-    route: "legal-dashboard",
-    icon: "Gavel",
-    roles: ["Legal"],
-  },
-  {
-    label: "Auction Dashboard",
-    route: "auc-dashboard",
-    icon: "LayoutDashboard",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Eligible Vehicles",
-    route: "auc-eligible",
-    icon: "Car",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Create Lot",
-    route: "auc-create-lot",
-    icon: "Package",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Live Auction",
-    route: "auc-live-auction",
-    icon: "Activity",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Sale Confirmation",
-    route: "auc-sale-confirmation",
-    icon: "FileText",
-    roles: ["AuctionCell"],
-  },
-  {
-    label: "Finance Dashboard",
-    route: "fin-dashboard",
-    icon: "DollarSign",
-    roles: ["Finance"],
-  },
-  {
-    label: "Admin Dashboard",
-    route: "adm-dashboard",
-    icon: "Building2",
-    roles: ["Admin"],
-  },
-  {
-    label: "Notice Rules",
-    route: "adm-notice-rules",
-    icon: "Settings",
-    roles: ["Admin"],
-  },
-  {
-    label: "User Management",
-    route: "adm-users",
-    icon: "Users",
-    roles: ["Admin"],
-  },
-  {
-    label: "Bidder Dashboard",
-    route: "bid-dashboard",
-    icon: "LayoutDashboard",
-    roles: ["Bidder"],
-  },
-  {
-    label: "Browse Auctions",
-    route: "bid-browse",
-    icon: "Search",
-    roles: ["Bidder"],
-  },
-  {
-    label: "Lot Detail",
-    route: "bid-lot-detail",
-    icon: "View",
-    roles: ["Bidder"],
-  },
-  {
-    label: "Bidding",
-    route: "bid-bidding",
-    icon: "DollarSign",
-    roles: ["Bidder"],
-  },
-]
+/* ------------------------------------------------------------------ */
+/* Shell                                                              */
+/* ------------------------------------------------------------------ */
 
-const getMenuForRole = (role: RoleCode) =>
-  ROLE_MENU_ITEMS.filter((i) => i.roles.includes(role)).sort((a, b) =>
-    a.label.localeCompare(b.label),
+export const AppShell = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuth()
+  const { getMenu, sidebarCollapsed, setSidebarCollapsed } = useNav()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [notifLoading, setNotifLoading] = useState(false)
+  const [notifError, setNotifError] = useState(false)
+
+  const menu = user ? getMenu(user.role) : []
+  const denied = (location.state as AccessDeniedState | null)?.accessDenied
+
+  const closeMobile = useCallback(() => setMobileOpen(false), [])
+  useEscape(mobileOpen, closeMobile)
+
+  // Close the mobile drawer whenever the route changes
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname])
+
+  const loadNotifications = useCallback(async () => {
+    if (!user) return
+    setNotifLoading(true)
+    setNotifError(false)
+    try {
+      const list = await apiService.getNotifications(user.role)
+      setNotifications(
+        [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      )
+    } catch {
+      setNotifError(true)
+    } finally {
+      setNotifLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    loadNotifications()
+  }, [loadNotifications])
+
+  const markRead = async (id: string) => {
+    setNotifications((list) =>
+      list.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    )
+    try {
+      await apiService.markNotificationRead(id)
+    } catch {
+      loadNotifications()
+    }
+  }
+
+  const markAllRead = async () => {
+    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id)
+    setNotifications((list) => list.map((n) => ({ ...n, read: true })))
+    try {
+      await Promise.all(
+        unreadIds.map((id) => apiService.markNotificationRead(id)),
+      )
+    } catch {
+      loadNotifications()
+    }
+  }
+
+  const unreadCount = notifications.filter((n) => !n.read).length
+
+  return (
+    <div className="flex h-screen flex-col bg-police-light">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:shadow-md"
+      >
+        Skip to content
+      </a>
+
+      {/* Topbar */}
+      <header className="z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-police-border bg-white px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={mobileOpen}
+            className="px-2! lg:hidden"
+          >
+            <Menu size={20} />
+          </Button>
+          <Link
+            to={user ? HOME_ROUTES[user.role] : "/"}
+            className="flex min-w-0 items-center gap-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green"
+          >
+            <img
+              src="/assets/logos/hyd-city-police.png"
+              alt="Hyderabad City Police"
+              className="h-9 w-auto"
+              onError={(e) => {
+                ;(e.target as HTMLImageElement).src = LOGO_FALLBACK
+              }}
+            />
+            <span className="flex flex-col leading-tight">
+              <span className="text-base font-bold text-police-green">
+                SVAMS
+              </span>
+              <span className="hidden sm:block text-[11px] text-police-muted truncate">
+                Seized Vehicle Auction Management
+              </span>
+            </span>
+          </Link>
+        </div>
+
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setBellOpen(true)
+              loadNotifications()
+            }}
+            aria-label={
+              unreadCount
+                ? `Notifications, ${unreadCount} unread`
+                : "Notifications"
+            }
+            className="relative px-2!"
+          >
+            <Bell size={20} />
+            {unreadCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-police-danger px-1 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </Button>
+          <UserMenu />
+          <img
+            src="/assets/logos/ts-logo.jpeg"
+            alt="Government of Telangana"
+            className="hidden lg:block h-9 w-auto ml-2"
+          />
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Desktop sidebar */}
+        <aside
+          className={`hidden lg:flex shrink-0 flex-col border-r border-police-border bg-white transition-[width] duration-200 ${
+            sidebarCollapsed ? "w-[72px]" : "w-64"
+          }`}
+        >
+          <SidebarNav
+            menu={menu}
+            collapsed={sidebarCollapsed}
+            pathname={location.pathname}
+          />
+          <div className="border-t border-police-border p-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              aria-label={
+                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
+              title={sidebarCollapsed ? "Expand sidebar" : undefined}
+              className={`w-full gap-2 text-police-muted ${
+                sidebarCollapsed ? "" : "justify-start!"
+              }`}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={16} />
+              ) : (
+                <>
+                  <ChevronLeft size={16} />
+                  Collapse
+                </>
+              )}
+            </Button>
+          </div>
+        </aside>
+
+        {/* Mobile drawer */}
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <div
+              className="absolute inset-0 bg-black/50"
+              onClick={closeMobile}
+              aria-hidden="true"
+            />
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+              className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-lg"
+            >
+              <div className="flex h-16 items-center justify-between border-b border-police-border px-4">
+                <span className="text-sm font-semibold text-police-text">
+                  Menu
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={closeMobile}
+                  aria-label="Close menu"
+                  className="px-2!"
+                >
+                  <Close size={20} />
+                </Button>
+              </div>
+              <SidebarNav
+                menu={menu}
+                collapsed={false}
+                pathname={location.pathname}
+              />
+            </aside>
+          </div>
+        )}
+
+        {/* Page content */}
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex-1 overflow-y-auto p-4 focus:outline-none sm:p-6 lg:p-8"
+        >
+          <div className="mx-auto max-w-[1440px]">
+            {denied && (
+              <Alert type="warning" className="mb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span>
+                    You don't have access to <code>{denied}</code>. You've been
+                    taken to your home page.
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      navigate(location.pathname, {
+                        replace: true,
+                        state: null,
+                      })
+                    }
+                    aria-label="Dismiss"
+                    className="px-2!"
+                  >
+                    <Close size={16} />
+                  </Button>
+                </div>
+              </Alert>
+            )}
+            {children}
+          </div>
+        </main>
+      </div>
+
+      <NotificationsDrawer
+        open={bellOpen}
+        onClose={() => setBellOpen(false)}
+        items={notifications}
+        loading={notifLoading}
+        error={notifError}
+        onRetry={loadNotifications}
+        onRead={markRead}
+        onReadAll={markAllRead}
+      />
+    </div>
   )
-
-const AvatarUser = ({ alt }: { alt: string }) => (
-  <div className="flex items-center justify-center rounded-full border border-police-border bg-white h-8 w-8 text-xs">
-    {alt
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2)}
-  </div>
-)
+}

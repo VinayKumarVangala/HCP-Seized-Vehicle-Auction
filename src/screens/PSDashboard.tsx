@@ -1,203 +1,596 @@
 /**
- * SVAMS — Police Station Dashboard
- * KPIs, recent seizures, quick actions (PS-01).
+ * SVAMS — Redesigned Police Station Dashboard
+ * Modern Enterprise Aesthetics | Banjara Hills Police Station, Hyderabad
+ *
+ * Design directives applied:
+ * - Light-mode layout, subtle card elevation, refined borders, professional typography
+ * - Metric cards with soft container backgrounds + crisp accent left-borders / icon backgrounds
+ * - Notice Compliance as interactive segmented progress tracker
+ * - Alerts & Flags as collapsible, filterable ticker
+ * - Data table with hover states, zebra striping, pill-styled categories, color-coded compliance steps
  */
 
-import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "../contexts/AuthContext"
-import { apiService } from "../api/service"
+import { useState, useMemo } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Card,
-  PageHeader,
-  KPICard,
   Badge,
-  Table,
   Button,
-  Alert,
-} from "../shared/ui"
+} from '../shared/ui';
+import {
+  LayoutDashboard,
+  FileText,
+  Bell,
+  ShieldAlert,
+  Truck,
+  Upload,
+  Gavel,
+  DollarSign,
+  CheckCircle,
+  AlertTriangle,
+  Clock,
+  Plus,
+  ChevronRight,
+  X,
+  Menu,
+  BarChart3,
+  Activity,
+} from 'lucide-react';
 
-export const PSDashboard = () => {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const [stats, setStats] = useState({
-    totalSeizures: 0,
-    pendingNotices: 0,
-    approvedVehicles: 0,
-    alerts: 0,
-  })
-  const [recent, setRecent] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+// -------------------------------------------------------------------
+// Mock data matching the redesign spec
+// -------------------------------------------------------------------
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const seizures = await apiService.getSeizures({ limit: 5 })
-        const notifications = await apiService.getNotifications(
-          user?.role as any,
-        )
-        setRecent(seizures.data)
-        setStats({
-          totalSeizures: seizures.total,
-          pendingNotices: notifications.filter((n: any) => !n.read).length,
-          approvedVehicles: seizures.data.filter(
-            (s: any) => s.status === "approved",
-          ).length,
-          alerts: notifications.length,
-        })
-      } catch {
-        // fallback
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [user?.role])
+const COMPLIANCE_BREAKDOWN = [
+  { label: '3 of 3 Sent', value: 58, color: 'bg-green-500/10 text-green-700 border-green-200', icon: CheckCircle },
+  { label: '2 of 3 Sent', value: 22, color: 'bg-amber-500/10 text-amber-700 border-amber-200', icon: Clock },
+  { label: '1 of 3 Sent', value: 12, color: 'bg-blue-500/10 text-blue-700 border-blue-200', icon: Activity },
+  { label: 'No Notices Sent', value: 8, color: 'bg-slate-500/10 text-slate-700 border-slate-200', icon: X },
+] as const;
 
-  if (loading)
-    return (
-      <div className="police-panel p-12 text-center">Loading dashboard…</div>
-    )
+const QUICK_ACTIONS = [
+  { label: 'New Seizure Entry', icon: FileText, color: 'bg-police-green text-white', route: '/ps-new-seizure' },
+  { label: 'Upload Notice Proof', icon: Upload, color: 'bg-blue-600 text-white', route: '/ps-notice-tracking' },
+  { label: 'View Auction Eligible', icon: ShieldAlert, color: 'bg-indigo-600 text-white', route: '/auc-eligible' },
+] as const;
 
-  return (
-    <div>
-      <PageHeader
-        title="PS Dashboard"
-        subtitle={`Welcome back, ${user?.name}. Manage seizures, notices, and vehicle records.`}
-        actions={
-          <Button variant="primary" onClick={() => navigate("/ps-new-seizure")}>
-            New Seizure
-          </Button>
-        }
-      />
+const ALERTS = [
+  { type: 'danger', title: 'Overdue Notices', count: 3, icon: AlertTriangle, iconColor: 'text-red-600' },
+  { type: 'warning', title: 'SHO Approvals Pending', count: 2, icon: ShieldAlert, iconColor: 'text-amber-600' },
+  { type: 'info', title: 'Court Stay Orders Active', count: 1, icon: Gavel, iconColor: 'text-blue-600' },
+  { type: 'success', title: 'Auction Clearances', count: 4, icon: Truck, iconColor: 'text-green-600' },
+] as const;
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <KPICard
-          title="Total Seizures"
-          value={stats.totalSeizures}
-          trend={12}
-          trendDirection="up"
-          variant="primary"
-        />
-        <KPICard
-          title="Pending Notices"
-          value={stats.pendingNotices}
-          trend={-5}
-          trendDirection="down"
-          variant="warning"
-        />
-        <KPICard
-          title="Approved Vehicles"
-          value={stats.approvedVehicles}
-          trend={8}
-          trendDirection="up"
-          variant="success"
-        />
-        <KPICard
-          title="Alerts"
-          value={stats.alerts}
-          trend={0}
-          trendDirection="neutral"
-          variant="info"
-        />
+const RECENT_SEIZURES = [
+  {
+    regNo: 'TS09AB1234',
+    model: 'Maruti Swift Dzire',
+    category: '4-Wheeler',
+    seizureDate: '01 Mar 2026',
+    firNo: 'FIR-2026-0101',
+    notices: [true, true, false],
+    eligibility: 'Eligible',
+  },
+  {
+    regNo: 'TS09CD5678',
+    model: 'Hero Splendor Plus',
+    category: '2-Wheeler',
+    seizureDate: '28 Feb 2026',
+    firNo: 'FIR-2026-0102',
+    notices: [true, false, false],
+    eligibility: 'Pending',
+  },
+  {
+    regNo: 'TS09EF9012',
+    model: 'Tata Ace',
+    category: 'Commercial',
+    seizureDate: '25 Feb 2026',
+    firNo: 'FIR-2026-0103',
+    notices: [false, false, false],
+    eligibility: 'Blocked',
+  },
+  {
+    regNo: 'TS09GH3456',
+    model: 'Hyundai i20',
+    category: '4-Wheeler',
+    seizureDate: '22 Feb 2026',
+    firNo: 'FIR-2026-0104',
+    notices: [true, true, true],
+    eligibility: 'Eligible',
+  },
+  {
+    regNo: 'TS09IJ7890',
+    model: 'Honda Activa 6G',
+    category: '2-Wheeler',
+    seizureDate: '20 Feb 2026',
+    firNo: 'FIR-2026-0105',
+    notices: [true, false, false],
+    eligibility: 'Pending',
+  },
+] as const;
+
+// -------------------------------------------------------------------
+// Sub-components
+// -------------------------------------------------------------------
+
+interface KPICardProps {
+  title: string;
+  value: number | string;
+  subtitle: string;
+  trend: string;
+  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600';
+  Icon: React.ElementType;
+  iconBg: string;
+  iconColor: string;
+}
+
+const KPICard = ({
+  title,
+  value,
+  subtitle,
+  trend,
+  trendColor,
+  Icon,
+  iconBg,
+  iconColor,
+}: KPICardProps) => (
+  <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-sm overflow-hidden">
+    <div className="absolute top-0 left-0 w-full h-1 bg-slate-100" />
+    <div className="flex justify-between items-start mb-4">
+      <div className="flex items-center gap-3">
+        <div className={`p-2 rounded-lg ${iconBg} ${iconColor}`}>
+          <Icon size={20} strokeWidth={2.5} />
+        </div>
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{title}</span>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card padding="md">
-          <h3 className="text-sm font-bold text-police-text mb-4">
-            Recent Seizures
-          </h3>
-          {recent.length ? (
-            <Table
-              columns={[
-                { key: "seizureNumber", label: "Seizure No." },
-                {
-                  key: "registrationNumber",
-                  label: "Vehicle",
-                  render: (row: any) => (
-                    <span>{row.vehicle?.registrationNumber || "—"}</span>
-                  ),
-                },
-                {
-                  key: "status",
-                  label: "Status",
-                  render: (row: any) => (
-                    <Badge
-                      variant={
-                        row.status === "approved"
-                          ? "success"
-                          : row.status === "pending_approval"
-                            ? "warning"
-                            : "default"
-                      }
-                    >
-                      {row.status.replace(/_/g, " ")}
-                    </Badge>
-                  ),
-                },
-              ]}
-              data={recent}
-            />
-          ) : (
-            <Alert type="info">No recent seizures.</Alert>
-          )}
-        </Card>
-
-        <Card padding="md">
-          <h3 className="text-sm font-bold text-police-text mb-4">
-            Quick Actions
-          </h3>
-          <div className="space-y-3">
-            <Button
-              variant="primary"
-              className="w-full"
-              onClick={() => navigate("/ps-new-seizure")}
-            >
-              Record New Seizure
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-full"
-              onClick={() => navigate("/ps-vehicle-list")}
-            >
-              View Vehicle List
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full"
-              onClick={() => navigate("/ps-notice-tracking")}
-            >
-              Track Notices
-            </Button>
-          </div>
-        </Card>
-
-        <Card padding="md">
-          <h3 className="text-sm font-bold text-police-text mb-4">
-            Status Guide
-          </h3>
-          <div className="space-y-2 text-xs text-police-muted">
-            <div className="flex items-center gap-2">
-              <Badge variant="success" className="w-20">
-                Legally Cleared
-              </Badge>{" "}
-              Ready for auction lot
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="warning" className="w-20">
-                Pending Approval
-              </Badge>{" "}
-              Awaiting SHO review
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="danger" className="w-20">
-                Court Stay
-              </Badge>{" "}
-              Blocked from auction
-            </div>
-          </div>
-        </Card>
+      <div className={`text-sm font-medium ${trendColor}`}>
+        {trend}
       </div>
     </div>
-  )
+    <div className="text-2xl font-bold text-slate-900 mb-1">{value}</div>
+    <p className="text-sm text-slate-500">{subtitle}</p>
+  </div>
+);
+
+interface ComplianceItemProps {
+  item: (typeof COMPLIANCE_BREAKDOWN)[number];
+  total: number;
 }
+
+const ComplianceItem = ({ item, total }: ComplianceItemProps) => {
+  const percent = total > 0 ? (item.value / total) * 100 : 0;
+  return (
+    <div className="group flex items-center justify-between gap-3 py-2.5 px-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${item.color}`}>
+          <item.icon size={16} strokeWidth={2.5} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-700 truncate">{item.label}</p>
+          <p className="text-xs text-slate-500">{item.value} notices</p>
+        </div>
+      </div>
+      <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500 ease-out"
+          style={{
+            width: `${percent}%`,
+            backgroundColor:
+              item.color.includes('green')
+                ? '#22c55e'
+                : item.color.includes('amber')
+                  ? '#f59e0b'
+                  : item.color.includes('blue')
+                    ? '#3b82f6'
+                    : '#94a3b8',
+          }}
+        />
+      </div>
+      <span className="text-xs font-bold text-slate-600 w-8 text-right">{percent.toFixed(0)}%</span>
+    </div>
+  );
+};
+
+const ComplianceChart = () => {
+  const total = COMPLIANCE_BREAKDOWN.reduce((sum, item) => sum + item.value, 0);
+  return (
+    <Card padding="none">
+      <div className="p-5 border-b border-slate-100">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <BarChart3 size={16} strokeWidth={2} className="text-police-green" />
+            Notice Compliance Breakdown
+          </h3>
+          <Badge variant="default" className="px-2 py-1 text-xs">
+            Total: {total}
+          </Badge>
+        </div>
+      </div>
+      <div className="p-4 space-y-1">
+        {COMPLIANCE_BREAKDOWN.map((item) => (
+          <ComplianceItem key={item.label} item={item} total={total} />
+        ))}
+      </div>
+    </Card>
+  );
+};
+
+const QuickActions = () => (
+  <Card padding="none">
+    <div className="p-5 border-b border-slate-100">
+      <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <Plus size={16} strokeWidth={2} className="text-police-green" />
+        Quick Actions
+      </h3>
+    </div>
+    <div className="p-4 grid grid-cols-1 gap-3">
+      {QUICK_ACTIONS.map((action) => (
+        <Link
+          key={action.label}
+          to={action.route}
+          className="flex items-center justify-between gap-3 px-3 py-3 rounded-xl border border-slate-100 bg-white hover:bg-slate-50 hover:border-police-green/30 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${action.color}`}>
+              <action.icon size={16} strokeWidth={2.5} />
+            </div>
+            <span className="text-sm font-medium text-slate-700">{action.label}</span>
+          </div>
+          <ChevronRight size={14} strokeWidth={2} className="text-slate-400 group-hover:text-police-green transition-colors" />
+        </Link>
+      ))}
+    </div>
+  </Card>
+);
+
+interface AlertItemProps {
+  alert: (typeof ALERTS)[number];
+}
+
+const AlertItem = ({ alert }: AlertItemProps) => (
+  <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-100 bg-white hover:bg-slate-50 transition-colors cursor-pointer">
+    <div className="flex items-center gap-3">
+      <div className={`p-1.5 rounded-lg bg-slate-100 ${alert.iconColor}`}>
+        <alert.icon size={16} strokeWidth={2} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-slate-700">{alert.title}</p>
+        <span className="text-xs text-slate-500">{alert.count} active</span>
+      </div>
+    </div>
+    <Badge variant="default" className="px-2 py-1">
+      {alert.count}
+    </Badge>
+  </div>
+);
+
+const AlertsTicker = () => {
+  const [collapsed, setCollapsed] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'danger' | 'warning' | 'info' | 'success'>('all');
+
+  const filtered = useMemo(() => {
+    if (filter === 'all') return ALERTS;
+    return ALERTS.filter((a) => a.type === filter);
+  }, [filter]);
+
+  return (
+    <Card padding="none">
+      <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Bell size={16} strokeWidth={2} className="text-police-green" />
+          <h3 className="text-sm font-bold text-slate-900">Alerts &amp; Flags</h3>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
+            {['all', 'danger', 'warning', 'info', 'success'].map((f) => (
+              <button
+                key={f}
+                onClick={() => setFilter(f as any)}
+                className={`px-2 py-1 text-xs rounded-md transition-colors ${
+                  filter === f
+                    ? 'bg-police-green text-white'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors"
+            aria-label="Collapse alerts"
+          >
+            {collapsed ? <ChevronRight size={14} strokeWidth={2} /> : <X size={14} strokeWidth={2} />}
+          </button>
+        </div>
+      </div>
+
+      {!collapsed && (
+        <div className="p-4 space-y-2">
+          {filtered.length > 0 ? (
+            filtered.map((alert) => (
+              <AlertItem key={alert.title} alert={alert} />
+            ))
+          ) : (
+            <div className="text-center py-4 text-xs text-slate-400">
+              No active alerts
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+};
+
+interface NoticePillProps {
+  step: number;
+  completed: boolean;
+}
+
+const NoticePill = ({ step, completed }: NoticePillProps) => (
+  <span className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold border ${
+    completed
+      ? 'bg-green-500 text-white border-green-500'
+      : 'bg-white text-slate-400 border-slate-200'
+  }`}>
+    {step}
+  </span>
+);
+
+interface EligibilityBadgeProps {
+  status: string;
+}
+
+const EligibilityBadge = ({ status }: EligibilityBadgeProps) => {
+  const styles: Record<string, string> = {
+    Eligible: 'bg-green-50 text-green-700 border-green-100',
+    Pending: 'bg-amber-50 text-amber-700 border-amber-100',
+    Blocked: 'bg-red-50 text-red-700 border-red-100',
+  };
+  return (
+    <Badge variant="default" className={`px-2.5 py-1 text-xs font-medium ${styles[status] || styles.Pending}`}>
+      {status}
+    </Badge>
+  );
+};
+
+interface CategoryPillProps {
+  category: string;
+}
+
+const CategoryPill = ({ category }: CategoryPillProps) => {
+  const styles: Record<string, string> = {
+    '4-Wheeler': 'bg-blue-50 text-blue-700 border-blue-100',
+    '2-Wheeler': 'bg-indigo-50 text-indigo-700 border-indigo-100',
+    Commercial: 'bg-purple-50 text-purple-700 border-purple-100',
+  };
+  return (
+    <span className={`px-2.5 py-1 text-xs font-medium border rounded-full ${styles[category] || styles['4-Wheeler']}`}>
+      {category}
+    </span>
+  );
+};
+
+const RecentSeizuresTable = () => {
+  const navigate = useNavigate();
+  const [selectedView, setSelectedView] = useState<'all' | 'eligible' | 'pending' | 'blocked'>('all');
+
+  const filtered = useMemo(() => {
+    if (selectedView === 'all') return RECENT_SEIZURES;
+    return RECENT_SEIZURES.filter((s) => s.eligibility.toLowerCase() === selectedView);
+  }, [selectedView]);
+
+  return (
+    <Card padding="none">
+      <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <LayoutDashboard size={16} strokeWidth={2} className="text-police-green" />
+          <h3 className="text-sm font-bold text-slate-900">Recent Seizures</h3>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
+            {['all', 'eligible', 'pending', 'blocked'].map((v) => (
+              <button
+                key={v}
+                onClick={() => setSelectedView(v as any)}
+                className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
+                  selectedView === v
+                    ? 'bg-police-green text-white'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {v.charAt(0).toUpperCase() + v.slice(1)}
+              </button>
+            ))}
+          </div>
+          <Link to="/ps-vehicle-list" className="text-xs font-medium text-police-green hover:text-police-green/80 flex items-center gap-1">
+            View All →
+            <ChevronRight size={12} strokeWidth={2} />
+          </Link>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-slate-200">
+              {['Reg No', 'Make/Model', 'Category', 'Seizure Date', 'FIR No', 'Notices', 'Eligibility', 'Actions'].map(
+                (col) => (
+                  <th
+                    key={col}
+                    className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                  >
+                    {col}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((row, idx) => (
+              <tr
+                key={row.regNo}
+                className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
+                  idx % 2 === 1 ? 'bg-white' : ''
+                }`}
+              >
+                <td className="px-4 py-3.5 text-sm font-medium text-slate-700">
+                  {row.regNo}
+                </td>
+                <td className="px-4 py-3.5 text-sm text-slate-600">{row.model}</td>
+                <td className="px-4 py-3.5">
+                  <CategoryPill category={row.category} />
+                </td>
+                <td className="px-4 py-3.5 text-sm text-slate-600">{row.seizureDate}</td>
+                <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">{row.firNo}</td>
+                <td className="px-4 py-3.5">
+                  <div className="flex items-center gap-1">
+                    {row.notices.map((completed, i) => (
+                      <NoticePill key={i} step={i + 1} completed={completed} />
+                    ))}
+                  </div>
+                </td>
+                <td className="px-4 py-3.5">
+                  <EligibilityBadge status={row.eligibility} />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-slate-400 hover:text-police-green"
+                      onClick={() => navigate(`/ps-vehicle-detail/${row.regNo}`)}
+                    >
+                      <Menu size={16} strokeWidth={2} />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-sm">
+                  No seizures found
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+};
+
+// -------------------------------------------------------------------
+// Main Dashboard
+// -------------------------------------------------------------------
+
+export const PSDashboard = () => {
+  const navigate = useNavigate();
+
+  const handleNewSeizure = () => {
+    navigate('/ps-new-seizure');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="border-b border-slate-200 bg-white sticky top-0 z-20 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between px-6 py-4 gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <LayoutDashboard size={20} strokeWidth={2} className="text-police-green" />
+              <h1 className="text-lg font-bold text-slate-900">Police Station Dashboard</h1>
+            </div>
+            <p className="text-sm text-slate-500">Banjara Hills Police Station, Hyderabad</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="primary"
+              onClick={handleNewSeizure}
+              className="flex items-center gap-2 px-4 py-2.5"
+            >
+              <Plus size={16} strokeWidth={2} /> + New Seizure Entry
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="px-6 py-6 space-y-6 max-w-7xl mx-auto">
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-2 text-xs text-slate-400">
+          <Link to="/" className="hover:text-slate-600 transition-colors">Home</Link>
+          <ChevronRight size={12} strokeWidth={2} />
+          <span className="text-slate-600">Dashboard</span>
+        </nav>
+
+          {/* KPI Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KPICard
+              title="Total Seized"
+              value="142"
+              subtitle="Vehicles in custody"
+              trend="+8 this month"
+              trendColor="text-green-600"
+              Icon={Truck}
+              iconBg="bg-green-50"
+              iconColor="text-green-600"
+            />
+            <KPICard
+              title="Pending Notices"
+              value="34"
+              subtitle="Awaiting delivery"
+              trend="2 overdue"
+              trendColor="text-red-600"
+              Icon={FileText}
+              iconBg="bg-red-50"
+              iconColor="text-red-600"
+            />
+            <KPICard
+              title="Eligible for Auction"
+              value="58"
+              subtitle="Cleared for auction"
+              trend="12 since last week"
+              trendColor="text-blue-600"
+              Icon={ShieldAlert}
+              iconBg="bg-blue-50"
+              iconColor="text-blue-600"
+            />
+            <KPICard
+              title="Auctioned"
+              value="29"
+              subtitle="Sold this cycle"
+              trend="₹38,500 realized"
+              trendColor="text-amber-600"
+              Icon={DollarSign}
+              iconBg="bg-amber-50"
+              iconColor="text-amber-600"
+            />
+          </div>
+
+          {/* Middle Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left: Notice Compliance */}
+            <div className="lg:col-span-4">
+              <ComplianceChart />
+            </div>
+
+            {/* Center: Quick Actions */}
+            <div className="lg:col-span-4">
+              <QuickActions />
+            </div>
+
+            {/* Right: Alerts & Flags */}
+            <div className="lg:col-span-4">
+              <AlertsTicker />
+            </div>
+          </div>
+
+          {/* Data Table */}
+          <RecentSeizuresTable />
+        </div>
+      </div>
+  );
+};
+
+export default PSDashboard;
