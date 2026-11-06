@@ -1,70 +1,337 @@
 /**
- * SVAMS — BIDLotDetail
- * Vehicle specs, inspection, terms (BID-02).
+ * SVAMS — Bidder Lot Detail (Redesigned)
+ * Modern Enterprise Aesthetics | Lot Detail & Vehicle Specs
+ *
+ * Redesign directives applied:
+ * - Clean card-based layout with dual-column grids
+ * - Vehicle specs with label/value pairs
+ * - Auction details: reserve price, starting bid, current bid, terms
+ * - EMD info alert
+ * - Prominent Place Bid action + Back button
+ * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useParams } from "react-router-dom"
-import { Card, PageHeader, Badge, Button, Alert } from "../shared/ui"
-import { useNavigate } from "react-router-dom"
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import { Card, Button, Badge, Alert } from '../shared/ui'
+import { apiService } from '../api/service'
+import {
+  FileText,
+  Truck,
+  ChevronRight,
+  Search,
+  DollarSign,
+  Building2,
+  Info,
+  X,
+} from 'lucide-react'
+
+interface LotDetail {
+  id: string
+  lotNumber: string
+  title: string
+  description: string
+  status: 'draft' | 'published' | 'live' | 'paused' | 'closed' | 'sold' | 'cancelled'
+  reservePrice: number
+  startingBid: number
+  currentBid: number
+  bidIncrement: number
+  vehicleCount: number
+  vehicles: Array<{
+    id: string
+    registrationNumber: string
+    make: string
+    model: string
+    year: number
+    color: string
+    fuelType: string
+    vehicleType: string
+  }>
+  startDate: string
+  endDate: string
+  autoExtendMinutes: number
+  terms: string
+  location: string
+  emdAmount: number
+}
+
+const LOT_STATUS_STYLES: Record<string, string> = {
+  draft: 'bg-slate-50 text-slate-700 border-slate-100',
+  published: 'bg-blue-50 text-blue-700 border-blue-100',
+  live: 'bg-green-50 text-green-700 border-green-100',
+  paused: 'bg-amber-50 text-amber-700 border-amber-100',
+  closed: 'bg-slate-50 text-slate-700 border-slate-100',
+  sold: 'bg-purple-50 text-purple-700 border-purple-100',
+  cancelled: 'bg-red-50 text-red-700 border-red-100',
+}
+
+const MOCK_LOT: LotDetail = {
+  id: 'lot1',
+  lotNumber: 'LOT-2026-001',
+  title: 'Seized Vehicles Auction Lot 1',
+  description: 'Mixed lot of seized vehicles including 4W and 2W.',
+  status: 'live',
+  reservePrice: 400000,
+  startingBid: 350000,
+  currentBid: 380000,
+  bidIncrement: 5000,
+  vehicleCount: 2,
+  vehicles: [
+    {
+      id: 'v1',
+      registrationNumber: 'TS09AB1234',
+      make: 'Maruti Suzuki',
+      model: 'Swift Dzire',
+      year: 2019,
+      color: 'White',
+      fuelType: 'Petrol',
+      vehicleType: '4-Wheeler',
+    },
+    {
+      id: 'v3',
+      registrationNumber: 'TS09EF9012',
+      make: 'Tata',
+      model: 'Ace',
+      year: 2018,
+      color: 'Blue',
+      fuelType: 'Diesel',
+      vehicleType: 'Commercial',
+    },
+  ],
+  startDate: '01 Mar 2026 10:00',
+  endDate: '01 Mar 2026 12:00',
+  autoExtendMinutes: 10,
+  terms: 'As-is where-is basis. EMD required before bidding. Payment due within 7 days of winning.',
+  location: 'Hyderabad Auction Yard',
+  emdAmount: 20000,
+}
+
+// -------------------------------------------------------------------
+// Info Row
+// -------------------------------------------------------------------
+
+const InfoRow = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
+    <span className="w-24 text-xs font-semibold text-slate-500 uppercase tracking-wider flex-shrink-0">
+      {label}
+    </span>
+    <span className="text-sm text-slate-700">{value}</span>
+  </div>
+)
+
+// -------------------------------------------------------------------
+// Main Screen
+// -------------------------------------------------------------------
 
 export const BIDLotDetail = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [lot, setLot] = useState<LotDetail | null>(null)
+
+  useEffect(() => {
+    const load = async () => {
+      if (id) {
+        try {
+          const res = await apiService.getLot(id)
+          setLot(res as LotDetail)
+        } catch {
+          setLot(MOCK_LOT)
+        }
+      } else {
+        setLot(MOCK_LOT)
+      }
+    }
+    load()
+  }, [id])
+
+  const placeBid = () => {
+    navigate(`/bid-bidding/${lot?.id || id}`)
+  }
+
+  const goBack = () => {
+    navigate('/bid-browse')
+  }
+
+  if (!lot) {
+    return (
+      <div className="flex h-[calc(100vh-160px)] items-center justify-center">
+        <div className="w-10 h-10 rounded-full border-4 border-slate-200 border-t-police-green animate-spin" />
+      </div>
+    )
+  }
 
   return (
-    <div>
-      <PageHeader
-        title="Lot Detail"
-        subtitle={`Lot ${id} — Vehicle specs, inspection, terms`}
-      />
-      <Card padding="md">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="min-h-screen bg-slate-50">
+      {/* Breadcrumb */}
+      <nav className="mx-auto max-w-5xl px-6 py-3">
+        <ol className="flex items-center gap-2 text-xs text-slate-400">
+          <Link to="/" className="hover:text-slate-600 transition-colors">
+            Home
+          </Link>
+          <ChevronRight size={14} strokeWidth={2} />
+          <Link to="/bid-browse" className="hover:text-slate-600 transition-colors">
+            Browse Auctions
+          </Link>
+          <ChevronRight size={14} strokeWidth={2} />
+          <span className="text-slate-600 font-medium">Lot Detail</span>
+        </ol>
+      </nav>
+
+      {/* Page Header */}
+      <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h3 className="text-sm font-bold text-police-text mb-3">
-              Vehicle Details
-            </h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-police-muted">Registration</span>
-                <span className="font-medium">TS09AB1234</span>
+            <h1 className="text-xl font-bold text-slate-900">Lot Detail</h1>
+            <p className="text-sm text-slate-500">
+              {lot.lotNumber} — Vehicle specs, inspection, terms
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={goBack}>
+              <Search size={16} strokeWidth={2} className="mr-2" />
+              Back to Browse
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 pb-24">
+        {/* Lot Header */}
+        <Card className="overflow-hidden mb-6">
+          <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center lg:justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-police-green/10 text-police-green">
+                <Truck size={20} strokeWidth={2} />
               </div>
-              <div className="flex justify-between">
-                <span className="text-police-muted">Make / Model</span>
-                <span className="font-medium">Maruti Suzuki Swift Dzire</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-police-muted">Year</span>
-                <span className="font-medium">2019</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-police-muted">Condition</span>
-                <span className="font-medium">As-is where-is</span>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1">
+                  {lot.lotNumber}
+                  <Badge
+                    variant="default"
+                    className={`px-2 py-0.5 text-xs ml-2 ${LOT_STATUS_STYLES[lot.status]}`}
+                  >
+                    {lot.status.charAt(0).toUpperCase() + lot.status.slice(1)}
+                  </Badge>
+                </h2>
+                <p className="text-sm text-slate-500">{lot.title}</p>
               </div>
             </div>
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <div className="text-sm font-medium text-slate-700">
+                  ₹{lot.currentBid.toLocaleString()}
+                </div>
+                <div className="text-xs text-slate-500">Current Bid</div>
+              </div>
+              <div className="text-right">
+                <div className="text-sm font-medium text-slate-700">
+                  ₹{lot.reservePrice.toLocaleString()}
+                </div>
+                <div className="text-xs text-slate-500">Reserve Price</div>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={placeBid}
+                className="whitespace-nowrap"
+              >
+                <DollarSign size={16} strokeWidth={2} className="mr-2" />
+                Place Bid
+              </Button>
+            </div>
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-police-text mb-3">Terms</h3>
-            <Alert type="info">
-              EMD of ₹20,000 required before bidding. Payment due within 7 days
-              of winning.
-            </Alert>
-            <Badge variant="primary" className="mb-2">
-              Reserve Price: ₹400,000
-            </Badge>
-          </div>
+        </Card>
+
+        {/* Vehicle Details + Auction Details */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Vehicle Details */}
+          <Card className="overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+              <Building2 size={16} strokeWidth={2} className="text-police-green" />
+              <h3 className="text-sm font-bold text-slate-900">Vehicle Details</h3>
+            </div>
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {lot.vehicles.map((v) => (
+                <div key={v.id} className="p-4 rounded-lg border border-slate-100 bg-white">
+                  <div className="flex items-start gap-2 mb-2">
+                    <InfoRow label="Registration" value={v.registrationNumber} />
+                    <InfoRow label="Make / Model" value={`${v.make} ${v.model}`} />
+                    <InfoRow label="Year" value={String(v.year)} />
+                    <InfoRow label="Color" value={v.color} />
+                    <InfoRow label="Fuel Type" value={v.fuelType} />
+                    <InfoRow label="Vehicle Type" value={v.vehicleType} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Auction Details */}
+          <Card className="overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+              <DollarSign size={16} strokeWidth={2} className="text-police-green" />
+              <h3 className="text-sm font-bold text-slate-900">Auction Details</h3>
+            </div>
+            <div className="p-4">
+              <InfoRow label="Starting Bid" value={`₹${lot.startingBid.toLocaleString()}`} />
+              <InfoRow label="Bid Increment" value={`₹${lot.bidIncrement.toLocaleString()}`} />
+              <InfoRow label="EMD Required" value={`₹${lot.emdAmount.toLocaleString()}`} />
+              <InfoRow label="Location" value={lot.location} />
+              <InfoRow label="Starts" value={lot.startDate} />
+              <InfoRow label="Ends" value={lot.endDate} />
+              <InfoRow label="Auto-Extend" value={`${lot.autoExtendMinutes} min`} />
+            </div>
+          </Card>
         </div>
-        <div className="mt-6 flex gap-2">
+
+        {/* Terms & EMD */}
+        <Card className="overflow-hidden mb-6">
+          <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+            <FileText size={16} strokeWidth={2} className="text-police-green" />
+            <h3 className="text-sm font-bold text-slate-900">Terms & Conditions</h3>
+          </div>
+          <div className="p-4">
+            <Alert type="info">
+              <div className="flex items-start gap-3">
+                <Info size={18} strokeWidth={2} className="mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-sm text-slate-700 font-medium">
+                    EMD of ₹{lot.emdAmount.toLocaleString()} required before bidding.
+                  </p>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Payment due within 7 days of winning. As-is where-is basis.
+                  </p>
+                </div>
+              </div>
+            </Alert>
+            <div className="mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                Lot Terms
+              </p>
+              <p className="text-sm text-slate-600 italic">{lot.terms}</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Action Bar */}
+        <div className="flex items-center gap-3">
           <Button
             variant="primary"
-            onClick={() => navigate(`/bid-bidding/${id}`)}
+            size="lg"
+            onClick={placeBid}
+            className="flex-1"
           >
+            <DollarSign size={18} strokeWidth={2} className="mr-2" />
             Place Bid
           </Button>
-          <Button variant="ghost" onClick={() => navigate("/bid-browse")}>
-            Back
+          <Button variant="ghost" size="lg" onClick={goBack} className="flex-1">
+            <X size={18} strokeWidth={2} className="mr-2" />
+            Back to Browse
           </Button>
         </div>
-      </Card>
+      </main>
     </div>
   )
 }
+
+export default BIDLotDetail
