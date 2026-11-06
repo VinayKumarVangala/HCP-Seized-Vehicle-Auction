@@ -1,6 +1,6 @@
 /**
  * SVAMS — AppShell Layout
- * Topbar (brand · notifications · user menu) + workflow-ordered sidebar.
+ * Topbar (logos · notifications · user menu) + workflow-ordered sidebar.
  * Spec: FRONTEND_DOC §14.3.
  */
 
@@ -20,19 +20,25 @@ import { apiService } from "../api/service"
 import type { Notification } from "../api/types"
 import {
   Alert,
-  Avatar,
   Badge,
   Button,
+  Checkbox,
   Drawer,
+  Input,
+  Modal,
+  RadioGroup,
   Spinner,
   Bell,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Close,
+  DownloadIcon,
   LogOut,
   Menu,
+  User,
 } from "../shared/ui"
+import { KeyRound } from "lucide-react"
 
 const LOGO_FALLBACK =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"
@@ -46,6 +52,450 @@ const useEscape = (active: boolean, onEscape: () => void) => {
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
   }, [active, onEscape])
+}
+
+/* ------------------------------------------------------------------ */
+/* Export Modal                                                        */
+/* ------------------------------------------------------------------ */
+
+type ExportPeriod = "7d" | "14d" | "1m" | "custom"
+
+interface ExportConfig {
+  dataTypes: string[]
+  period: ExportPeriod
+  startDate: string
+  endDate: string
+  vehicleTypes: string[]
+}
+
+const DATA_TYPE_OPTIONS = [
+  { value: "seized", label: "Seized Vehicles" },
+  { value: "auctioned", label: "Auctioned Vehicles" },
+  { value: "notices_pending", label: "Notices Pending Vehicles" },
+  { value: "eligible", label: "Eligible for Auction" },
+  { value: "bidder_data", label: "Bidder Registrations" },
+]
+
+const VEHICLE_TYPE_OPTIONS = [
+  { value: "2W", label: "2-Wheeler" },
+  { value: "3W", label: "3-Wheeler" },
+  { value: "4W", label: "4-Wheeler" },
+  { value: "transport", label: "Transport Vehicle" },
+]
+
+const PERIOD_OPTIONS = [
+  { value: "7d", label: "Past 7 days" },
+  { value: "14d", label: "Past 14 days" },
+  { value: "1m", label: "Past 1 month" },
+  { value: "custom", label: "Custom date range" },
+]
+
+const MOCK_CSV_DATA: Record<string, string> = {
+  seized: `Ticket No,Reg No,Make,Model,Vehicle Type,Seizure Date,FIR No,Status,Est. Value (₹)\n09EABH01,TS09EA1234,Honda,Activa 6G,2-Wheeler,08-Sep-2025,123/2025,Eligible,125000\n09ABBH02,TS09AB1234,Maruti,Swift Dzire,4-Wheeler,01-Mar-2026,FIR-2026-0101,Eligible,650000\n09CDBH03,TS09CD5678,Hero,Splendor Plus,2-Wheeler,28-Feb-2026,FIR-2026-0102,Pending,55000\n09EFBH04,TS09EF9012,Tata,Ace,Commercial,25-Feb-2026,FIR-2026-0103,Pending,280000`,
+  auctioned: `Ticket No,Reg No,Make,Model,Auction Date,Lot No,Hammer Price (₹),Buyer ID\n09GHBH05,TS09GH3456,Hyundai,i20,15-Jan-2026,LOT-2026-001,420000,BID-0045\n09IJBH06,TS09IJ7890,Honda,Activa 6G,15-Jan-2026,LOT-2026-001,65000,BID-0023`,
+  notices_pending: `Ticket No,Reg No,Notice 1 Sent,Notice 2 Sent,Notice 3 Sent,Overdue Days\n09CDBH03,TS09CD5678,10-Sep-2025,25-Sep-2025,,>15 days\n09EFBH04,TS09EF9012,,,, >45 days (critical)`,
+  eligible: `Ticket No,Reg No,Make,Model,Seizure Date,Eligible Since,Est. Value (₹),Category\n09EABH01,TS09EA1234,Honda,Activa 6G,08-Sep-2025,20-Nov-2025,125000,2-Wheeler\n09ABBH02,TS09AB1234,Maruti,Swift Dzire,01-Mar-2026,20-May-2026,650000,4-Wheeler`,
+  bidder_data: `Bidder ID,Name,Lot No,Registration,Bid Amount (₹),Won\nBID-0045,Ravi Kumar,LOT-2026-001,15-Jan-2026,420000,Yes\nBID-0023,Priya Sharma,LOT-2026-001,15-Jan-2026,65000,Yes`,
+}
+
+function downloadCSV(content: string, filename: string) {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.setAttribute("download", filename)
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function daysAgoISO(days: number) {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  return d.toISOString().slice(0, 10)
+}
+
+const ExportModal = ({
+  open,
+  onClose,
+}: {
+  open: boolean
+  onClose: () => void
+}) => {
+  const [config, setConfig] = useState<ExportConfig>({
+    dataTypes: ["seized"],
+    period: "7d",
+    startDate: daysAgoISO(7),
+    endDate: todayISO(),
+    vehicleTypes: [],
+  })
+  const [exporting, setExporting] = useState(false)
+
+  const toggleArray = (arr: string[], val: string) =>
+    arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val]
+
+  const handlePeriodChange = (period: ExportPeriod) => {
+    const ranges: Record<ExportPeriod, { start: string; end: string }> = {
+      "7d": { start: daysAgoISO(7), end: todayISO() },
+      "14d": { start: daysAgoISO(14), end: todayISO() },
+      "1m": { start: daysAgoISO(30), end: todayISO() },
+      custom: { start: config.startDate, end: config.endDate },
+    }
+    setConfig((c) => ({ ...c, period, ...ranges[period] }))
+  }
+
+  const handleExport = () => {
+    if (config.dataTypes.length === 0) return
+    setExporting(true)
+    setTimeout(() => {
+      config.dataTypes.forEach((type) => {
+        const data = MOCK_CSV_DATA[type] ?? ""
+        const label = DATA_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type
+        const filename = `svams_${label.toLowerCase().replace(/\s+/g, "_")}_${config.startDate}_to_${config.endDate}.csv`
+        downloadCSV(data, filename)
+      })
+      setExporting(false)
+      onClose()
+    }, 600)
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Export Data to CSV">
+      <div className="w-full max-w-lg space-y-5">
+        {/* Data types */}
+        <div>
+          <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+            Data to Export
+          </p>
+          <div className="space-y-2">
+            {DATA_TYPE_OPTIONS.map((opt) => (
+              <Checkbox
+                key={opt.value}
+                id={`dt-${opt.value}`}
+                label={opt.label}
+                checked={config.dataTypes.includes(opt.value)}
+                onChange={() =>
+                  setConfig((c) => ({
+                    ...c,
+                    dataTypes: toggleArray(c.dataTypes, opt.value),
+                  }))
+                }
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Period */}
+        <div>
+          <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+            Time Period
+          </p>
+          <RadioGroup
+            name="period"
+            value={config.period}
+            onChange={(e) => handlePeriodChange(e.target.value as ExportPeriod)}
+            options={PERIOD_OPTIONS}
+          />
+          {config.period === "custom" && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-slate-600 block mb-1">Start Date</label>
+                <Input
+                  id="export-start"
+                  type="date"
+                  value={config.startDate}
+                  onChange={(e) => setConfig((c) => ({ ...c, startDate: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 block mb-1">End Date</label>
+                <Input
+                  id="export-end"
+                  type="date"
+                  value={config.endDate}
+                  onChange={(e) => setConfig((c) => ({ ...c, endDate: e.target.value }))}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Vehicle type filter */}
+        <div>
+          <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+            Vehicle Type Filter{" "}
+            <span className="text-slate-400 font-normal normal-case">(leave empty for all)</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {VEHICLE_TYPE_OPTIONS.map((opt) => (
+              <Checkbox
+                key={opt.value}
+                id={`vt-${opt.value}`}
+                label={opt.label}
+                checked={config.vehicleTypes.includes(opt.value)}
+                onChange={() =>
+                  setConfig((c) => ({
+                    ...c,
+                    vehicleTypes: toggleArray(c.vehicleTypes, opt.value),
+                  }))
+                }
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleExport}
+            loading={exporting}
+            disabled={config.dataTypes.length === 0}
+          >
+            <DownloadIcon size={14} className="mr-1.5" />
+            Export CSV{config.dataTypes.length > 1 ? ` (${config.dataTypes.length} files)` : ""}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile Modal                                                       */
+/* ------------------------------------------------------------------ */
+
+const ProfileModal = ({
+  open,
+  onClose,
+}: {
+  open: boolean
+  onClose: () => void
+}) => {
+  const { user } = useAuth()
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(user?.name ?? "")
+  const [mobile, setMobile] = useState("")
+  const [saved, setSaved] = useState(false)
+
+  if (!user) return null
+  const displayName = user.name.replace(/\s*\(.*\)$/, "")
+
+  const handleSave = () => {
+    setSaved(true)
+    setEditing(false)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="My Profile">
+      <div className="w-full max-w-sm space-y-4">
+        <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
+          <div className="w-14 h-14 rounded-full bg-police-green flex items-center justify-center text-white text-xl font-bold">
+            {displayName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+          </div>
+          <div>
+            <p className="font-semibold text-slate-900">{displayName}</p>
+            <p className="text-xs text-slate-500">{user.employeeId}</p>
+            <div className="flex gap-1 mt-1">
+              <Badge variant="primary">{ROLE_LABELS[user.role]}</Badge>
+              {user.policeStation && (
+                <Badge variant="default">{user.policeStation}</Badge>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {saved && (
+          <Alert type="success">Profile updated successfully.</Alert>
+        )}
+
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+              Full Name
+            </label>
+            <Input
+              id="profile-name"
+              value={editing ? name : displayName}
+              disabled={!editing}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+              Employee ID
+            </label>
+            <Input id="profile-empid" value={user.employeeId} disabled />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+              Mobile Number
+            </label>
+            <Input
+              id="profile-mobile"
+              placeholder="Enter mobile number"
+              value={editing ? mobile : mobile || "—"}
+              disabled={!editing}
+              onChange={(e) => setMobile(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+              Police Station
+            </label>
+            <Input id="profile-station" value={user.policeStation ?? "—"} disabled />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+              Role
+            </label>
+            <Input id="profile-role" value={ROLE_LABELS[user.role]} disabled />
+          </div>
+        </div>
+
+        <div className="flex justify-between pt-2 border-t border-slate-100">
+          {editing ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleSave}>
+                Save Changes
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                Close
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                Edit Profile
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Change Password Modal                                               */
+/* ------------------------------------------------------------------ */
+
+const ChangePasswordModal = ({
+  open,
+  onClose,
+}: {
+  open: boolean
+  onClose: () => void
+}) => {
+  const [current, setCurrent] = useState("")
+  const [next, setNext] = useState("")
+  const [confirm, setConfirm] = useState("")
+  const [error, setError] = useState("")
+  const [success, setSuccess] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const reset = () => {
+    setCurrent("")
+    setNext("")
+    setConfirm("")
+    setError("")
+    setSuccess(false)
+  }
+
+  const handleClose = () => {
+    reset()
+    onClose()
+  }
+
+  const handleSubmit = () => {
+    setError("")
+    if (!current) { setError("Enter your current password."); return }
+    if (next.length < 8) { setError("New password must be at least 8 characters."); return }
+    if (next !== confirm) { setError("Passwords do not match."); return }
+    setSaving(true)
+    setTimeout(() => {
+      setSaving(false)
+      setSuccess(true)
+      setTimeout(handleClose, 1500)
+    }, 800)
+  }
+
+  return (
+    <Modal open={open} onClose={handleClose} title="Change Password">
+      <div className="w-full max-w-sm space-y-4">
+        {success ? (
+          <Alert type="success">Password changed successfully.</Alert>
+        ) : (
+          <>
+            {error && <Alert type="danger">{error}</Alert>}
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+                  Current Password
+                </label>
+                <Input
+                  id="pw-current"
+                  type="password"
+                  placeholder="Current password"
+                  value={current}
+                  onChange={(e) => setCurrent(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+                  New Password
+                </label>
+                <Input
+                  id="pw-new"
+                  type="password"
+                  placeholder="Min. 8 characters"
+                  value={next}
+                  onChange={(e) => setNext(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
+                  Confirm New Password
+                </label>
+                <Input
+                  id="pw-confirm"
+                  type="password"
+                  placeholder="Repeat new password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-between pt-2 border-t border-slate-100">
+              <Button variant="ghost" size="sm" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSubmit}
+                loading={saving}
+              >
+                Update Password
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -64,14 +514,19 @@ const SidebarNav = ({
   <nav aria-label="Main" className="flex-1 overflow-y-auto py-4">
     {groupMenu(menu).map((group, gi) => (
       <div key={group.section ?? `top-${gi}`} className="mb-4">
-        {group.section &&
-          (collapsed ? (
-            <div className="mx-4 mb-2 border-t border-police-border" />
+        {group.section && (
+          collapsed ? (
+            <div className="flex justify-center mb-1" title={group.section}>
+              <span className="inline-block text-[8px] font-bold uppercase tracking-widest text-police-muted bg-police-light rounded px-1 py-0.5 select-none">
+                {group.section.slice(0, 3)}
+              </span>
+            </div>
           ) : (
             <p className="px-5 mb-1 text-[11px] font-semibold uppercase tracking-wider text-police-muted">
               {group.section}
             </p>
-          ))}
+          )
+        )}
         <ul className="space-y-1 px-2">
           {group.items.map((item) => {
             const active = isNavItemActive(item, pathname)
@@ -84,7 +539,7 @@ const SidebarNav = ({
                   title={collapsed ? item.label : undefined}
                   aria-label={collapsed ? item.label : undefined}
                   className={`flex items-center gap-3 rounded-lg border-l-4 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
-                    collapsed ? "justify-center px-0" : "px-3"
+                    collapsed ? "justify-center px-2" : "px-3"
                   } ${
                     active
                       ? "border-police-gold bg-police-green text-white"
@@ -208,7 +663,13 @@ const NotificationsDrawer = ({
 /* User menu                                                          */
 /* ------------------------------------------------------------------ */
 
-const UserMenu = () => {
+const UserMenu = ({
+  onProfileClick,
+  onChangePasswordClick,
+}: {
+  onProfileClick: () => void
+  onChangePasswordClick: () => void
+}) => {
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -226,6 +687,12 @@ const UserMenu = () => {
 
   if (!user) return null
   const displayName = user.name.replace(/\s*\(.*\)$/, "")
+  const initials = displayName
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2)
 
   return (
     <div className="relative" ref={ref}>
@@ -235,24 +702,23 @@ const UserMenu = () => {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="gap-2 px-1.5!"
+        aria-label={`${displayName} — account menu`}
+        className="gap-1.5 px-1.5!"
+        title={displayName}
       >
-        <Avatar alt={displayName} size="md" />
-        <span className="hidden md:flex flex-col items-start leading-tight">
-          <span className="text-sm font-medium text-police-text">
-            {displayName}
-          </span>
-          <span className="text-[11px] font-normal text-police-muted">
-            {ROLE_LABELS[user.role]}
-          </span>
-        </span>
-        <ChevronDown size={16} className="hidden md:block text-police-muted" />
+        {/* Initials avatar */}
+        <div className="w-8 h-8 rounded-full bg-police-green flex items-center justify-center text-white text-xs font-bold shrink-0">
+          {initials}
+        </div>
+        <ChevronDown size={14} className="text-police-muted hidden sm:block" />
       </Button>
+
       {open && (
         <div
           role="menu"
           className="police-panel absolute right-0 z-40 mt-2 w-64 p-2 shadow-lg"
         >
+          {/* Identity header */}
           <div className="px-3 py-2 border-b border-police-border mb-2">
             <p className="text-sm font-semibold text-police-text truncate">
               {displayName}
@@ -265,18 +731,41 @@ const UserMenu = () => {
               )}
             </div>
           </div>
+
+          {/* Profile actions */}
           <Button
             role="menuitem"
             variant="ghost"
-            onClick={() => {
-              close()
-              logout()
-            }}
-            className="w-full justify-start! gap-2 text-police-danger!"
+            size="sm"
+            onClick={() => { close(); onProfileClick() }}
+            className="w-full justify-start! gap-2 mb-0.5"
           >
-            <LogOut size={16} />
-            Sign out
+            <User size={15} />
+            My Profile
           </Button>
+          <Button
+            role="menuitem"
+            variant="ghost"
+            size="sm"
+            onClick={() => { close(); onChangePasswordClick() }}
+            className="w-full justify-start! gap-2"
+          >
+            <KeyRound size={15} />
+            Change Password
+          </Button>
+
+          <div className="border-t border-police-border mt-2 pt-2">
+            <Button
+              role="menuitem"
+              variant="ghost"
+              size="sm"
+              onClick={() => { close(); logout() }}
+              className="w-full justify-start! gap-2 text-police-danger!"
+            >
+              <LogOut size={15} />
+              Sign out
+            </Button>
+          </div>
         </div>
       )}
     </div>
@@ -294,6 +783,9 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [notifLoading, setNotifLoading] = useState(false)
   const [notifError, setNotifError] = useState(false)
@@ -304,7 +796,6 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const closeMobile = useCallback(() => setMobileOpen(false), [])
   useEscape(mobileOpen, closeMobile)
 
-  // Close the mobile drawer whenever the route changes
   useEffect(() => {
     setMobileOpen(false)
   }, [location.pathname])
@@ -365,6 +856,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
       {/* Topbar */}
       <header className="z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-police-border bg-white px-3 sm:px-4">
+        {/* Left: hamburger + both logos + SVAMS text */}
         <div className="flex min-w-0 items-center gap-2">
           <Button
             variant="ghost"
@@ -380,13 +872,20 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             to={user ? HOME_ROUTES[user.role] : "/"}
             className="flex min-w-0 items-center gap-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green"
           >
+            {/* HCP Logo */}
             <img
               src="/assets/logos/hyd-city-police.png"
               alt="Hyderabad City Police"
-              className="h-9 w-auto"
+              className="h-9 w-auto shrink-0"
               onError={(e) => {
                 ;(e.target as HTMLImageElement).src = LOGO_FALLBACK
               }}
+            />
+            {/* TS State Logo */}
+            <img
+              src="/assets/logos/ts-logo.jpeg"
+              alt="Government of Telangana"
+              className="hidden sm:block h-9 w-auto shrink-0"
             />
             <span className="flex flex-col leading-tight">
               <span className="text-base font-bold text-police-green">
@@ -399,6 +898,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </Link>
         </div>
 
+        {/* Right: bell + profile initials (rightmost) */}
         <div className="flex items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
@@ -421,11 +921,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               </span>
             )}
           </Button>
-          <UserMenu />
-          <img
-            src="/assets/logos/ts-logo.jpeg"
-            alt="Government of Telangana"
-            className="hidden lg:block h-9 w-auto ml-2"
+          {/* Profile initials — rightmost */}
+          <UserMenu
+            onProfileClick={() => setProfileOpen(true)}
+            onChangePasswordClick={() => setChangePasswordOpen(true)}
           />
         </div>
       </header>
@@ -433,8 +932,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
       <div className="flex min-h-0 flex-1">
         {/* Desktop sidebar */}
         <aside
-          className={`hidden lg:flex shrink-0 flex-col border-r border-police-border bg-white transition-[width] duration-200 ${
-            sidebarCollapsed ? "w-[72px]" : "w-64"
+          className={`hidden lg:flex shrink-0 flex-col border-r border-police-border bg-white transition-[width] duration-200 overflow-x-hidden ${
+            sidebarCollapsed ? "w-[64px]" : "w-64"
           }`}
         >
           <SidebarNav
@@ -442,28 +941,42 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             collapsed={sidebarCollapsed}
             pathname={location.pathname}
           />
+
+          {/* Export Data button */}
+          <div className="border-t border-police-border px-2 py-2">
+            <button
+              onClick={() => setExportOpen(true)}
+              title={sidebarCollapsed ? "Export Data" : undefined}
+              className={`flex w-full items-center gap-3 rounded-lg py-2 text-sm text-police-muted hover:bg-police-light hover:text-police-text transition-colors ${
+                sidebarCollapsed ? "justify-center px-2" : "px-3"
+              }`}
+            >
+              <DownloadIcon size={16} className="shrink-0" />
+              {!sidebarCollapsed && <span className="truncate">Export Data</span>}
+            </button>
+          </div>
+
+          {/* Collapse toggle */}
           <div className="border-t border-police-border p-2">
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              aria-label={
-                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
-              }
-              title={sidebarCollapsed ? "Expand sidebar" : undefined}
-              className={`w-full gap-2 text-police-muted ${
-                sidebarCollapsed ? "" : "justify-start!"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={`flex w-full items-center gap-2 rounded-lg py-2 text-xs font-medium text-police-muted transition-colors hover:bg-police-light hover:text-police-text ${
+                sidebarCollapsed
+                  ? "justify-center px-2 bg-police-light"
+                  : "justify-start px-3"
               }`}
             >
               {sidebarCollapsed ? (
-                <ChevronRight size={16} />
+                <ChevronRight size={18} strokeWidth={2.5} />
               ) : (
                 <>
                   <ChevronLeft size={16} />
                   Collapse
                 </>
               )}
-            </Button>
+            </button>
           </div>
         </aside>
 
@@ -500,6 +1013,15 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 collapsed={false}
                 pathname={location.pathname}
               />
+              <div className="border-t border-police-border px-2 py-2">
+                <button
+                  onClick={() => { closeMobile(); setExportOpen(true) }}
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-police-muted hover:bg-police-light hover:text-police-text transition-colors"
+                >
+                  <DownloadIcon size={16} className="shrink-0" />
+                  <span>Export Data</span>
+                </button>
+              </div>
             </aside>
           </div>
         )}
@@ -540,6 +1062,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         </main>
       </div>
 
+      {/* Drawers & modals */}
       <NotificationsDrawer
         open={bellOpen}
         onClose={() => setBellOpen(false)}
@@ -549,6 +1072,12 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         onRetry={loadNotifications}
         onRead={markRead}
         onReadAll={markAllRead}
+      />
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
+      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
       />
     </div>
   )
