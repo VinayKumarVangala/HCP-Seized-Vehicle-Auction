@@ -556,23 +556,38 @@ const SidebarNav = ({
             const active = isNavItemActive(item, pathname)
             const Icon = item.icon
             return (
-              <li key={item.route}>
+              <li key={item.route} className="relative group/nav">
                 <Link
                   to={`/${item.route}`}
                   aria-current={active ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
-                  aria-label={collapsed ? item.label : undefined}
-                  className={`flex items-center gap-3 rounded-lg border-l-4 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
-                    collapsed ? "justify-center px-2" : "px-3"
+                  aria-label={item.label}
+                  className={`flex items-center gap-3 rounded-lg py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
+                    collapsed ? "justify-center px-2" : "border-l-4 px-3"
                   } ${
                     active
-                      ? "border-police-gold bg-police-green text-white"
-                      : "border-transparent text-police-text hover:bg-police-light"
+                      ? collapsed
+                        ? "bg-police-green text-white"
+                        : "border-police-gold bg-police-green text-white"
+                      : collapsed
+                        ? "text-police-text hover:bg-police-light"
+                        : "border-transparent text-police-text hover:bg-police-light"
                   }`}
                 >
                   <Icon size={18} className="shrink-0" />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </Link>
+                {/* Styled tooltip — only shown when sidebar is collapsed */}
+                {collapsed && (
+                  <div
+                    role="tooltip"
+                    className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 z-50 hidden group-hover/nav:block"
+                  >
+                    <div className="relative bg-slate-900 text-white text-xs font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap shadow-lg">
+                      {item.label}
+                      <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
+                    </div>
+                  </div>
+                )}
               </li>
             )
           })}
@@ -797,6 +812,23 @@ const UserMenu = ({
 }
 
 /* ------------------------------------------------------------------ */
+/* Global search                                                      */
+/* ------------------------------------------------------------------ */
+
+type GlobalSearchField = "vehicleReg" | "firNo" | "seizureId" | "ownerName" | "chassisNo"
+
+const GLOBAL_SEARCH_FIELDS: Record<
+  GlobalSearchField,
+  { label: string; placeholder: string }
+> = {
+  vehicleReg: { label: "Vehicle Reg No", placeholder: "e.g. TS09EA1234" },
+  firNo:      { label: "FIR / Crime No", placeholder: "e.g. Cr. No. 124/2026" },
+  seizureId:  { label: "Seizure ID",     placeholder: "e.g. SV-2026-88" },
+  ownerName:  { label: "Owner / Driver", placeholder: "Enter name…" },
+  chassisNo:  { label: "Chassis / Engine No", placeholder: "e.g. MAKEA051…" },
+}
+
+/* ------------------------------------------------------------------ */
 /* Shell                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -811,6 +843,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [profileOpen, setProfileOpen] = useState(false)
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
   const [globalSearch, setGlobalSearch] = useState("")
+  const [globalSearchField, setGlobalSearchField] = useState<GlobalSearchField>("vehicleReg")
+  const [globalSearchDropOpen, setGlobalSearchDropOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [notifLoading, setNotifLoading] = useState(false)
   const [notifError, setNotifError] = useState(false)
@@ -921,20 +955,63 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </Link>
         </div>
 
-        {/* Centre: global vehicle / ticket / FIR search */}
+        {/* Centre: global search with field-parameter dropdown */}
         {user && user.role !== "Bidder" ? (
           <form
             onSubmit={(e) => {
               e.preventDefault()
               const q = globalSearch.trim()
               if (q) {
-                navigate(`/ps-vehicle-list?q=${encodeURIComponent(q)}`)
+                navigate(
+                  `/ps-vehicle-list?q=${encodeURIComponent(q)}&field=${globalSearchField}`,
+                )
                 setGlobalSearch("")
+                setGlobalSearchDropOpen(false)
               }
             }}
-            className="flex-1 mx-2 hidden md:block"
+            className="flex-1 mx-2 hidden md:flex items-center max-w-lg"
           >
-            <div className="relative max-w-md mx-auto">
+            {/* Parameter selector */}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setGlobalSearchDropOpen((o) => !o)}
+                className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-r-0 border-slate-200 rounded-l-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+              >
+                {GLOBAL_SEARCH_FIELDS[globalSearchField].label}
+                <ChevronDown size={11} strokeWidth={2} />
+              </button>
+              {globalSearchDropOpen && (
+                <>
+                  {/* backdrop — closes dropdown on outside click */}
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setGlobalSearchDropOpen(false)}
+                  />
+                  <div className="absolute top-full mt-1 left-0 z-50 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[185px]">
+                    {(Object.keys(GLOBAL_SEARCH_FIELDS) as GlobalSearchField[]).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setGlobalSearchField(key)
+                          setGlobalSearchDropOpen(false)
+                        }}
+                        className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
+                          globalSearchField === key
+                            ? "text-police-green font-semibold"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        {GLOBAL_SEARCH_FIELDS[key].label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            {/* Search input */}
+            <div className="relative flex-1">
               <SearchIcon
                 size={15}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -943,8 +1020,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 type="search"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search vehicles, tickets, FIR numbers…"
-                className="w-full h-9 pl-9 pr-4 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-police-green/30 focus:border-police-green focus:bg-white transition-colors"
+                placeholder={GLOBAL_SEARCH_FIELDS[globalSearchField].placeholder}
+                className="w-full h-9 pl-9 pr-4 text-sm border border-slate-200 rounded-r-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-police-green/30 focus:border-police-green focus:bg-white transition-colors"
               />
             </div>
           </form>
