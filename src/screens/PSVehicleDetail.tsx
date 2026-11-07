@@ -58,23 +58,76 @@ export const PSVehicleDetail = () => {
       <Tabs tabs={tabs} activeId={tab} onChange={setTab} />
       <Card padding="md">
         {tab === "overview" && seizure ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <span className="text-police-muted text-sm block">
-                Registration
-              </span>
-              <span className="font-medium">
-                {seizure.vehicle?.registrationNumber || "—"}
-              </span>
+          <div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <span className="text-police-muted text-sm block">
+                  Registration
+                </span>
+                <span className="font-medium">
+                  {seizure.vehicle?.registrationNumber || "—"}
+                </span>
+              </div>
+              <div>
+                <span className="text-police-muted text-sm block">Status</span>
+                <Badge variant="success">{seizure.status}</Badge>
+              </div>
+              <div>
+                <span className="text-police-muted text-sm block">
+                  Seized By
+                </span>
+                <span className="font-medium">
+                  {seizure.seizedByName || "—"}
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-police-muted text-sm block">Status</span>
-              <Badge variant="success">{seizure.status}</Badge>
-            </div>
-            <div>
-              <span className="text-police-muted text-sm block">Seized By</span>
-              <span className="font-medium">{seizure.seizedByName || "—"}</span>
-            </div>
+            {seizure.conditionRecord && (
+              <div className="mt-6 pt-5 border-t border-slate-100">
+                <h4 className="text-sm font-bold text-police-text mb-3">
+                  Condition &amp; Inventory
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-police-muted text-sm block">
+                      Overall Condition
+                    </span>
+                    <span className="font-medium capitalize">
+                      {seizure.conditionRecord.overallCondition}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-police-muted text-sm block">
+                      Recorded By
+                    </span>
+                    <span className="font-medium">
+                      {seizure.conditionRecord.recordedBy}
+                    </span>
+                  </div>
+                  <div className="md:col-span-2">
+                    <span className="text-police-muted text-sm block">
+                      Parts Present
+                    </span>
+                    <span className="font-medium text-sm">
+                      {seizure.conditionRecord.removablePartsPresent.length > 0
+                        ? seizure.conditionRecord.removablePartsPresent.join(
+                            ", ",
+                          )
+                        : "—"}
+                    </span>
+                  </div>
+                  {seizure.conditionRecord.damageNotes && (
+                    <div className="md:col-span-2">
+                      <span className="text-police-muted text-sm block">
+                        Damage Notes
+                      </span>
+                      <p className="text-sm text-police-text italic">
+                        {seizure.conditionRecord.damageNotes}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <Alert type="info">Seizure not found.</Alert>

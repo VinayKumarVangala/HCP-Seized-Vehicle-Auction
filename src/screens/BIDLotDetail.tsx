@@ -13,8 +13,9 @@
 
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Alert } from '../shared/ui'
+import { Card, Button, Badge, Alert, StarIcon, StarFilledIcon } from '../shared/ui'
 import { apiService } from '../api/service'
+import { useAuth } from '../contexts/AuthContext'
 import {
   FileText,
   Truck,
@@ -24,6 +25,7 @@ import {
   Building2,
   Info,
   X,
+  ClipboardList,
 } from 'lucide-react'
 
 interface LotDetail {
@@ -126,7 +128,10 @@ const InfoRow = ({ label, value }: { label: string; value: string }) => (
 export const BIDLotDetail = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [lot, setLot] = useState<LotDetail | null>(null)
+  const [watchlisted, setWatchlisted] = useState(false)
+  const [watchlistSaving, setWatchlistSaving] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -143,6 +148,31 @@ export const BIDLotDetail = () => {
     }
     load()
   }, [id])
+
+  useEffect(() => {
+    if (!user || !id) return
+    apiService.getWatchlist(user.employeeId).then((items) => {
+      setWatchlisted(items.some((w) => w.lotId === id))
+    }).catch(() => {})
+  }, [id, user])
+
+  const toggleWatchlist = async () => {
+    if (!user || !id) return
+    const prev = watchlisted
+    setWatchlisted(!prev)
+    setWatchlistSaving(true)
+    try {
+      if (prev) {
+        await apiService.removeFromWatchlist(id, user.employeeId)
+      } else {
+        await apiService.addToWatchlist(id, user.employeeId)
+      }
+    } catch {
+      setWatchlisted(prev)
+    } finally {
+      setWatchlistSaving(false)
+    }
+  }
 
   const placeBid = () => {
     navigate(`/bid-bidding/${lot?.id || id}`)
@@ -187,6 +217,17 @@ export const BIDLotDetail = () => {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleWatchlist}
+              disabled={watchlistSaving}
+              className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 transition-colors disabled:opacity-50"
+              title={watchlisted ? 'Remove from watchlist' : 'Add to watchlist'}
+            >
+              {watchlisted
+                ? <StarFilledIcon size={18} className="text-amber-500" />
+                : <StarIcon size={18} className="text-slate-400" />}
+            </button>
             <Button variant="ghost" size="sm" onClick={goBack}>
               <Search size={16} strokeWidth={2} className="mr-2" />
               Back to Browse
@@ -309,6 +350,35 @@ export const BIDLotDetail = () => {
                 Lot Terms
               </p>
               <p className="text-sm text-slate-600 italic">{lot.terms}</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Condition Assessment */}
+        <Card className="overflow-hidden mb-6">
+          <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+            <ClipboardList size={16} strokeWidth={2} className="text-police-green" />
+            <h3 className="text-sm font-bold text-slate-900">Condition Assessment</h3>
+          </div>
+          <div className="p-4">
+            <Alert type="info">
+              <p className="text-sm text-slate-600">
+                Vehicles are sold on an <strong>as-is where-is</strong> basis. Condition reports are filed at the time of seizure and may be inspected at the auction yard.
+              </p>
+            </Alert>
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Overall Condition</p>
+                <p className="font-medium text-slate-700">Fair</p>
+              </div>
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Inspection Date</p>
+                <p className="font-medium text-slate-700">01 Mar 2026</p>
+              </div>
+              <div className="p-3 rounded-lg border border-slate-100 bg-slate-50">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Parts Present</p>
+                <p className="font-medium text-slate-700">Spare tyre, jack</p>
+              </div>
             </div>
           </div>
         </Card>

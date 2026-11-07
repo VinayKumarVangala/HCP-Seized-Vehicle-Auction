@@ -142,6 +142,31 @@ export const ADMNoticeRules = () => {
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null)
   const [editingValue, setEditingValue] = useState('')
+  const [claimPeriodDays, setClaimPeriodDays] = useState<number | null>(null)
+  const [claimPeriodDraft, setClaimPeriodDraft] = useState('')
+  const [savingClaim, setSavingClaim] = useState(false)
+  const [claimSaved, setClaimSaved] = useState(false)
+
+  useEffect(() => {
+    apiService.getSystemConfig().then((cfg) => {
+      setClaimPeriodDays(cfg.claimPeriodDays)
+      setClaimPeriodDraft(String(cfg.claimPeriodDays))
+    }).catch(() => {})
+  }, [])
+
+  const saveClaimPeriod = async () => {
+    const days = Number(claimPeriodDraft)
+    if (!days || days < 1) return
+    setSavingClaim(true)
+    try {
+      await apiService.updateSystemConfig({ claimPeriodDays: days })
+      setClaimPeriodDays(days)
+      setClaimSaved(true)
+      setTimeout(() => setClaimSaved(false), 2000)
+    } finally {
+      setSavingClaim(false)
+    }
+  }
 
   useEffect(() => {
     const load = async () => {
@@ -515,6 +540,47 @@ export const ADMNoticeRules = () => {
               </table>
             </div>
           )}
+        </Card>
+        {/* Claim Period Configuration */}
+        <Card className="overflow-hidden mt-6">
+          <div className="p-5 border-b border-slate-100 flex items-center gap-2">
+            <Clock size={16} strokeWidth={2} className="text-police-green" />
+            <h3 className="text-sm font-bold text-slate-900">
+              Claim Period Configuration (Rule 448-A)
+            </h3>
+          </div>
+          <div className="p-5">
+            <p className="text-sm text-slate-500 mb-4">
+              Set the number of days the registered owner has to claim their vehicle after the final notice. After expiry, the vehicle becomes eligible for auction.
+            </p>
+            <div className="flex items-end gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                  Claim Period (days)
+                </label>
+                <Input
+                  id="claimPeriodDays"
+                  type="number"
+                  value={claimPeriodDraft}
+                  onChange={(e) => setClaimPeriodDraft(e.target.value)}
+                  className="w-32"
+                />
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={saveClaimPeriod}
+                disabled={savingClaim || !claimPeriodDraft}
+              >
+                {savingClaim ? 'Saving…' : claimSaved ? 'Saved ✓' : 'Save'}
+              </Button>
+              {claimPeriodDays !== null && (
+                <p className="text-xs text-slate-400 mb-1">
+                  Current: <strong>{claimPeriodDays} days</strong>
+                </p>
+              )}
+            </div>
+          </div>
         </Card>
       </main>
     </div>

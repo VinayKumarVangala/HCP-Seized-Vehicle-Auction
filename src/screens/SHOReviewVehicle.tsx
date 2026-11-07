@@ -10,6 +10,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Card, Button, Badge, Textarea } from '../shared/ui'
 import { apiService } from '../api/service'
+import type { VehicleConditionRecord } from '../api/types'
 import {
   FileText,
   ChevronRight,
@@ -19,6 +20,7 @@ import {
   Search,
   Truck as TruckIcon,
   Building2,
+  ClipboardList,
 } from 'lucide-react'
 
 interface SeizureDetail {
@@ -66,6 +68,7 @@ interface SeizureDetail {
   complianceNoticeCount: number
   createdAt: string
   seizedByName: string
+  conditionRecord?: VehicleConditionRecord
 }
 
 const MOCK_SEIZURE: SeizureRow = {
@@ -476,6 +479,45 @@ export const SHOReviewVehicle = () => {
             ))}
           </div>
         </Card>
+
+        {/* Condition Assessment (read-only) */}
+        {seizure.conditionRecord && (
+          <Card className="overflow-hidden mb-6">
+            <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+              <ClipboardList size={16} strokeWidth={2} className="text-police-green" />
+              <h3 className="text-sm font-bold text-slate-900">Condition Assessment</h3>
+              <span className="ml-auto text-xs text-slate-400">Read-only</span>
+            </div>
+            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Overall Condition</p>
+                <p className="text-sm font-medium text-slate-700 capitalize">
+                  {seizure.conditionRecord.overallCondition}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Recorded By</p>
+                <p className="text-sm font-medium text-slate-700">
+                  {seizure.conditionRecord.recordedBy}
+                </p>
+              </div>
+              <div className="md:col-span-2">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Parts Present</p>
+                <p className="text-sm text-slate-700">
+                  {seizure.conditionRecord.removablePartsPresent.length > 0
+                    ? seizure.conditionRecord.removablePartsPresent.join(', ')
+                    : '—'}
+                </p>
+              </div>
+              {seizure.conditionRecord.damageNotes && (
+                <div className="md:col-span-2">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Damage Notes</p>
+                  <p className="text-sm text-slate-600 italic">{seizure.conditionRecord.damageNotes}</p>
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
 
         {/* Reject Dialog (inline) */}
         {seizure.status === 'pending_approval' && (

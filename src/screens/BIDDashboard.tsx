@@ -13,7 +13,10 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input } from '../shared/ui'
+import { Card, Button, Badge, Input, StarFilledIcon } from '../shared/ui'
+import { apiService } from '../api/service'
+import { useAuth } from '../contexts/AuthContext'
+import type { WatchlistItem } from '../api/types'
 import {
   FileText,
   DollarSign,
@@ -23,6 +26,7 @@ import {
   Truck,
   Clock,
   Package,
+  AlertTriangle,
 } from 'lucide-react'
 
 interface BidRow {
@@ -115,15 +119,16 @@ const KPICard = ({
 
 export const BIDDashboard = () => {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [bids, setBids] = useState<BidRow[]>([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState<'all' | 'winning' | 'outbid' | 'lost'>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([])
 
   useEffect(() => {
     const load = async () => {
       try {
-        // Bidder data would come from a bids endpoint
         setBids([...MOCK_BIDS])
       } catch {
         setBids([...MOCK_BIDS])
@@ -133,6 +138,11 @@ export const BIDDashboard = () => {
     }
     load()
   }, [])
+
+  useEffect(() => {
+    if (!user) return
+    apiService.getWatchlist(user.employeeId).then(setWatchlist).catch(() => {})
+  }, [user])
 
   const filtered = useMemo(() => {
     return bids.filter((b) => {
@@ -198,7 +208,7 @@ export const BIDDashboard = () => {
 
       {/* KPI Row */}
       <div className="mx-auto max-w-5xl px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <KPICard
             title="Active Lots"
             value={filtered.filter((b) => b.status === 'winning').length}
@@ -238,6 +248,16 @@ export const BIDDashboard = () => {
             Icon={Clock}
             iconBg="bg-amber-50"
             iconColor="text-amber-600"
+          />
+          <KPICard
+            title="Payment Due"
+            value={bids.filter((b) => b.status === 'winning').length > 0 ? '7 days' : '—'}
+            subtitle="Balance payment deadline"
+            trend={bids.filter((b) => b.status === 'winning').length > 0 ? 'Action required' : 'No pending'}
+            trendColor={bids.filter((b) => b.status === 'winning').length > 0 ? 'text-red-600' : 'text-slate-600'}
+            Icon={AlertTriangle}
+            iconBg={bids.filter((b) => b.status === 'winning').length > 0 ? 'bg-red-50' : 'bg-slate-50'}
+            iconColor={bids.filter((b) => b.status === 'winning').length > 0 ? 'text-red-600' : 'text-slate-400'}
           />
         </div>
       </div>
@@ -373,6 +393,58 @@ export const BIDDashboard = () => {
             </div>
           )}
         </Card>
+
+        {/* Watchlist Section */}
+        {watchlist.length > 0 && (
+          <Card className="overflow-hidden mt-6">
+            <div className="p-5 border-b border-slate-100 flex items-center gap-2">
+              <StarFilledIcon size={16} className="text-amber-500" />
+              <h3 className="text-sm font-bold text-slate-900">
+                My Watchlist ({watchlist.length})
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    {['Lot', 'Title', 'Current Bid', 'End Date', ''].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {watchlist.map((item) => (
+                    <tr
+                      key={item.lotId}
+                      className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
+                    >
+                      <td className="px-4 py-3.5 text-sm font-medium text-slate-700 font-mono">
+                        {item.lotId}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-slate-600">—</td>
+                      <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">—</td>
+                      <td className="px-4 py-3.5 text-sm text-slate-600">—</td>
+                      <td className="px-4 py-3.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => navigate(`/bid-lot-detail/${item.lotId}`)}
+                        >
+                          <Search size={14} strokeWidth={2} />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
       </main>
     </div>
   )
