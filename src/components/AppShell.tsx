@@ -17,7 +17,7 @@ import {
 import type { NavItem } from "../nav"
 import type { AccessDeniedState } from "../routes/AppRoutes"
 import { apiService } from "../api/service"
-import type { Notification } from "../api/types"
+import type { Notification, Seizure } from "../api/types"
 import {
   Alert,
   Badge,
@@ -38,7 +38,7 @@ import {
   Menu,
   User,
 } from "../shared/ui"
-import { KeyRound, Languages, Plus, Printer, Search as SearchIcon } from "lucide-react"
+import { FileDown, KeyRound, Languages, PenSquare, Plus, Printer, Search as SearchIcon, Upload } from "lucide-react"
 
 const LOGO_FALLBACK =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"
@@ -112,6 +112,103 @@ function downloadCSV(content: string, filename: string) {
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10)
+}
+
+/* ------------------------------------------------------------------ */
+/* Seizure Import CSV                                                   */
+/* ------------------------------------------------------------------ */
+
+interface ImportedSeizureRow {
+  registrationNumber: string
+  chassisNumber: string
+  engineNumber: string
+  make: string
+  model: string
+  year: string
+  vehicleType: string
+  color: string
+  fuelType: string
+  odometer: string
+  seizureMemoNumber: string
+  seizureDate: string
+  placeOfSeizure: string
+  firNumber: string
+  investigatingOfficer: string
+  policeStation: string
+  district: string
+  vehicleCategory: string
+  custodyLocation: string
+  keysAvailable: string
+  conditionNotes: string
+  ownerName: string
+  mobileNumber: string
+  registeredAddress: string
+  rcStatus: string
+  insuranceValidity: string
+  fitnessCertificate: string
+  hypothecation: string
+  verificationSource: string
+  referenceNumber: string
+  estimatedMarketValue: string
+  valuationOfficer: string
+  valuationDate: string
+  valuationRemarks: string
+}
+
+const IMPORT_CSV_HEADERS = [
+  'Registration_Number', 'Chassis_Number', 'Engine_Number', 'Make', 'Model', 'Year',
+  'Vehicle_Type', 'Color', 'Fuel_Type', 'Odometer_km',
+  'Seizure_Memo_Number', 'Seizure_Date', 'Place_of_Seizure', 'FIR_Number', 'Investigating_Officer',
+  'Police_Station', 'District', 'Vehicle_Category', 'Custody_Location', 'Keys_Available', 'Condition_Notes',
+  'Owner_Name', 'Mobile_Number', 'Registered_Address', 'RC_Status', 'Insurance_Validity',
+  'Fitness_Certificate', 'Hypothecation', 'Verification_Source', 'Reference_Number',
+  'Estimated_Market_Value', 'Valuation_Officer', 'Valuation_Date', 'Valuation_Remarks',
+]
+
+const IMPORT_CSV_EXAMPLE = [
+  'TS09EA1234', 'MAKEA051SK2567890', 'HA10EBK3456789', 'Honda', 'Activa 6G', '2022',
+  '2W', 'Pearl Black', 'petrol', '12450',
+  'BH/PS/2025/0123', '2025-09-08', 'Banjara Hills Road No.12', '123/2025', 'SI T. Venkat Rao',
+  'Banjara Hills PS', 'Hyderabad', 'crime', 'PS Yard - Banjara Hills', 'yes', 'Minor scratches',
+  'Ramesh Kumar Reddy', '9876543210', '4-5-678 Dilsukhnagar Hyderabad 500060', 'active', '2025-12-31',
+  'Valid till 2026-03-08', 'None', 'VAHAN API', 'VAHAN-2025-11234',
+  '125000', 'SI T. Venkat Rao', '2025-09-10', 'As-is condition',
+]
+
+const IMPORT_COL_MAP: Record<string, keyof ImportedSeizureRow> = {
+  Registration_Number: 'registrationNumber', Chassis_Number: 'chassisNumber',
+  Engine_Number: 'engineNumber', Make: 'make', Model: 'model', Year: 'year',
+  Vehicle_Type: 'vehicleType', Color: 'color', Fuel_Type: 'fuelType', Odometer_km: 'odometer',
+  Seizure_Memo_Number: 'seizureMemoNumber', Seizure_Date: 'seizureDate',
+  Place_of_Seizure: 'placeOfSeizure', FIR_Number: 'firNumber',
+  Investigating_Officer: 'investigatingOfficer', Police_Station: 'policeStation',
+  District: 'district', Vehicle_Category: 'vehicleCategory', Custody_Location: 'custodyLocation',
+  Keys_Available: 'keysAvailable', Condition_Notes: 'conditionNotes',
+  Owner_Name: 'ownerName', Mobile_Number: 'mobileNumber', Registered_Address: 'registeredAddress',
+  RC_Status: 'rcStatus', Insurance_Validity: 'insuranceValidity',
+  Fitness_Certificate: 'fitnessCertificate', Hypothecation: 'hypothecation',
+  Verification_Source: 'verificationSource', Reference_Number: 'referenceNumber',
+  Estimated_Market_Value: 'estimatedMarketValue', Valuation_Officer: 'valuationOfficer',
+  Valuation_Date: 'valuationDate', Valuation_Remarks: 'valuationRemarks',
+}
+
+function parseImportCSV(text: string): ImportedSeizureRow[] {
+  const lines = text.trim().split(/\r?\n/)
+  if (lines.length < 2) return []
+  const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''))
+  return lines
+    .slice(1)
+    .filter((l) => l.trim())
+    .map((line) => {
+      const cells = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''))
+      const row: Record<string, string> = {}
+      headers.forEach((h, i) => {
+        const key = IMPORT_COL_MAP[h]
+        if (key) row[key] = cells[i] ?? ''
+      })
+      return row as unknown as ImportedSeizureRow
+    })
+    .filter((r) => r.registrationNumber)
 }
 
 function daysAgoISO(days: number) {
@@ -292,6 +389,84 @@ const ExportModal = ({
     </Modal>
   )
 }
+
+/* ------------------------------------------------------------------ */
+/* Import Seizure Modal                                                */
+/* ------------------------------------------------------------------ */
+
+const ImportSeizureModal = ({
+  open,
+  onClose,
+  rows,
+  onEdit,
+}: {
+  open: boolean
+  onClose: () => void
+  rows: ImportedSeizureRow[]
+  onEdit: (row: ImportedSeizureRow) => void
+}) => (
+  <Modal open={open} onClose={onClose} title={`Import Seizures — ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'} found`}>
+    <div className="w-full max-w-2xl space-y-4">
+      <Alert type="warning">
+        <strong>Documents not imported.</strong> CSV cannot carry file attachments. Click{" "}
+        <strong>Edit &amp; Upload Docs</strong> on each entry to upload its seizure memo, FIR copy, RC copy and vehicle photos.
+      </Alert>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-slate-500 py-4 text-center">No valid rows found in the uploaded file. Check that the headers match the template.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200">
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">#</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">Reg No</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">Owner</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">Seizure Date</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">Est. Value</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">Docs</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={i} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                  <td className="px-3 py-2 text-slate-400">{i + 1}</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">{row.registrationNumber}</td>
+                  <td className="px-3 py-2 text-slate-600">{row.ownerName || '—'}</td>
+                  <td className="px-3 py-2 text-slate-600">{row.seizureDate || '—'}</td>
+                  <td className="px-3 py-2 text-slate-600">
+                    {row.estimatedMarketValue ? `₹${Number(row.estimatedMarketValue).toLocaleString('en-IN')}` : '—'}
+                  </td>
+                  <td className="px-3 py-2">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                      Pending
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => { onClose(); onEdit(row) }}
+                      className="text-xs px-2 gap-1"
+                    >
+                      <PenSquare size={11} strokeWidth={2} />
+                      Edit &amp; Upload Docs
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="flex justify-end pt-1 border-t border-slate-100">
+        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+      </div>
+    </div>
+  </Modal>
+)
 
 /* ------------------------------------------------------------------ */
 /* Profile Modal                                                       */
@@ -848,6 +1023,13 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [notifLoading, setNotifLoading] = useState(false)
   const [notifError, setNotifError] = useState(false)
+  const [importDropOpen, setImportDropOpen] = useState(false)
+  const [importModalOpen, setImportModalOpen] = useState(false)
+  const [importedRows, setImportedRows] = useState<ImportedSeizureRow[]>([])
+  const importFileRef = useRef<HTMLInputElement>(null)
+  const [liveResults, setLiveResults] = useState<Seizure[]>([])
+  const [liveResultsOpen, setLiveResultsOpen] = useState(false)
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   const menu = user ? getMenu(user.role) : []
   const denied = (location.state as AccessDeniedState | null)?.accessDenied
@@ -915,6 +1097,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
       {/* Topbar */}
       <header className="z-30 relative flex h-16 shrink-0 items-center border-b border-police-border bg-white px-3 sm:px-4">
+        <style>{`@keyframes svams-scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}`}</style>
         {/* Left: hamburger + logos + SVAMS with station context */}
         <div className="flex min-w-0 items-center gap-2 shrink-0">
           <Button
@@ -953,6 +1136,16 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               </span>
             </span>
           </Link>
+        </div>
+
+        {/* Marquee between logo and search — xl screens only */}
+        <div className="hidden xl:flex flex-1 items-center overflow-hidden min-w-0 mx-4" aria-hidden="true">
+          <div
+            className="whitespace-nowrap text-[11px] font-bold text-police-green/60 tracking-widest uppercase inline-block"
+            style={{ animation: 'svams-scroll 28s linear infinite' }}
+          >
+            Seized Vehicle Auction Management System &nbsp;&nbsp;•&nbsp;&nbsp; Hyderabad City Police &nbsp;&nbsp;•&nbsp;&nbsp; Seized Vehicle Auction Management System &nbsp;&nbsp;•&nbsp;&nbsp; Hyderabad City Police &nbsp;&nbsp;•&nbsp;&nbsp;
+          </div>
         </div>
 
         {/* Centre: global search — absolutely centred regardless of left/right widths */}
@@ -1020,10 +1213,80 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               <input
                 type="search"
                 value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
+                onChange={(e) => {
+                  const q = e.target.value
+                  setGlobalSearch(q)
+                  clearTimeout(searchTimerRef.current)
+                  if (q.trim().length >= 2) {
+                    searchTimerRef.current = setTimeout(() => {
+                      apiService.getSeizures({ search: q.trim(), limit: 6 })
+                        .then((res) => {
+                          setLiveResults(res.data)
+                          setLiveResultsOpen(res.data.length > 0)
+                        })
+                        .catch(() => setLiveResults([]))
+                    }, 300)
+                  } else {
+                    setLiveResults([])
+                    setLiveResultsOpen(false)
+                  }
+                }}
+                onFocus={() => { if (liveResults.length > 0) setLiveResultsOpen(true) }}
                 placeholder={GLOBAL_SEARCH_FIELDS[globalSearchField].placeholder}
                 className="w-full h-9 pl-9 pr-4 text-sm border border-slate-200 rounded-r-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-police-green/30 focus:border-police-green focus:bg-white transition-colors"
               />
+
+              {/* Live search results dropdown */}
+              {liveResultsOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setLiveResultsOpen(false)} />
+                  <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden">
+                    <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                      <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{liveResults.length} result{liveResults.length !== 1 ? 's' : ''}</span>
+                      <button type="button" className="text-[10px] text-police-green hover:underline" onClick={() => { setLiveResultsOpen(false); if (globalSearch.trim()) navigate(`/ps-vehicle-list?q=${encodeURIComponent(globalSearch.trim())}&field=${globalSearchField}`) }}>
+                        View all →
+                      </button>
+                    </div>
+                    {liveResults.map((s) => (
+                      <div key={s.id} className="flex items-center justify-between px-3 py-2 hover:bg-police-light border-b border-slate-50 last:border-0">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-slate-900">{s.vehicle?.registrationNumber ?? s.seizureNumber}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{s.seizedByName} &bull; FIR: {s.firNumber}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 ml-2 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-xs px-2 h-7"
+                            onClick={() => { setLiveResultsOpen(false); setGlobalSearch(''); navigate(`/ps-vehicle-detail/${s.id}`) }}
+                          >
+                            View
+                          </Button>
+                          {user?.role === 'PS' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="text-xs px-2 h-7 gap-1"
+                              onClick={() => {
+                                setLiveResultsOpen(false)
+                                setGlobalSearch('')
+                                navigate('/ps-new-seizure', {
+                                  state: {
+                                    prefillSeizure: s,
+                                  },
+                                })
+                              }}
+                            >
+                              <PenSquare size={11} strokeWidth={2} />
+                              Edit
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </form>
           </div>
@@ -1054,18 +1317,88 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             <Printer size={18} />
           </Button>
 
-          {/* Quick new seizure — PS only */}
+          {/* Quick new seizure + import — PS only */}
           {user?.role === "PS" && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => navigate("/ps-new-seizure")}
-              className="hidden md:flex items-center gap-1.5 px-3"
-              title="New Seizure Entry"
-            >
-              <Plus size={15} strokeWidth={2.5} />
-              <span className="hidden lg:inline">New Seizure</span>
-            </Button>
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate("/ps-new-seizure")}
+                className="hidden md:flex items-center gap-1.5 px-3"
+                title="New Seizure Entry"
+              >
+                <Plus size={15} strokeWidth={2.5} />
+                <span className="hidden lg:inline">New Seizure</span>
+              </Button>
+
+              {/* Import CSV dropdown */}
+              <div className="relative hidden md:flex">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setImportDropOpen((o) => !o)}
+                  className="items-center gap-1 px-2.5"
+                  title="Import Seizure Entries"
+                >
+                  <Upload size={14} strokeWidth={2.5} />
+                  <span className="hidden lg:inline">Import</span>
+                  <ChevronDown size={11} strokeWidth={2} />
+                </Button>
+
+                {importDropOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setImportDropOpen(false)} />
+                    <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-lg py-1 w-52">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-slate-700 hover:bg-police-light transition-colors"
+                        onClick={() => {
+                          setImportDropOpen(false)
+                          downloadCSV(
+                            IMPORT_CSV_HEADERS.join(',') + '\n' + IMPORT_CSV_EXAMPLE.join(','),
+                            'svams_seizure_import_template.csv',
+                          )
+                        }}
+                      >
+                        <FileDown size={14} strokeWidth={2} className="text-police-green" />
+                        Download Template CSV
+                      </button>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-slate-700 hover:bg-police-light transition-colors"
+                        onClick={() => {
+                          setImportDropOpen(false)
+                          importFileRef.current?.click()
+                        }}
+                      >
+                        <Upload size={14} strokeWidth={2} className="text-police-green" />
+                        Upload Record (.csv)
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                <input
+                  ref={importFileRef}
+                  type="file"
+                  accept=".csv"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    const reader = new FileReader()
+                    reader.onload = (ev) => {
+                      const text = ev.target?.result as string
+                      const rows = parseImportCSV(text)
+                      setImportedRows(rows)
+                      setImportModalOpen(true)
+                    }
+                    reader.readAsText(file)
+                    e.target.value = ''
+                  }}
+                />
+              </div>
+            </>
           )}
 
           {/* Notifications */}
@@ -1243,6 +1576,12 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         onReadAll={markAllRead}
       />
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
+      <ImportSeizureModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        rows={importedRows}
+        onEdit={(row) => navigate('/ps-new-seizure', { state: { prefillRow: row, startAtDocs: true } })}
+      />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <ChangePasswordModal
         open={changePasswordOpen}

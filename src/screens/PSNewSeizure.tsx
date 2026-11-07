@@ -6,8 +6,9 @@
  *        Documents → Valuation → Review & Submit
  */
 
-import { useState, useRef } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useState, useRef, useEffect } from 'react'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
+import type { Seizure } from '../api/types'
 import {
   Card,
   Button,
@@ -897,8 +898,31 @@ const DuplicateModal = ({ regNo, onEdit, onCreateNew, onClose }: DuplicateModalP
 // Main Screen
 // ---------------------------------------------------------------------------
 
+interface PrefillRow {
+  registrationNumber?: string; chassisNumber?: string; engineNumber?: string
+  make?: string; model?: string; year?: string; vehicleType?: string
+  color?: string; fuelType?: string; odometer?: string
+  seizureMemoNumber?: string; seizureDate?: string; placeOfSeizure?: string
+  firNumber?: string; investigatingOfficer?: string; policeStation?: string
+  district?: string; vehicleCategory?: string; custodyLocation?: string
+  keysAvailable?: string; conditionNotes?: string; ownerName?: string
+  mobileNumber?: string; registeredAddress?: string; rcStatus?: string
+  insuranceValidity?: string; fitnessCertificate?: string; hypothecation?: string
+  verificationSource?: string; referenceNumber?: string
+  estimatedMarketValue?: string; valuationOfficer?: string; valuationDate?: string
+  valuationRemarks?: string
+}
+
+interface NewSeizureState {
+  prefillRow?: PrefillRow
+  prefillSeizure?: Seizure
+  startAtDocs?: boolean
+}
+
 export const PSNewSeizure = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+  const incomingState = (location.state ?? {}) as NewSeizureState
 
   const [activeStep, setActiveStep] = useState(0)
   const [completedSteps, setCompletedSteps] = useState<StepId[]>([])
@@ -913,6 +937,72 @@ export const PSNewSeizure = () => {
   const [duplicateRegNo, setDuplicateRegNo] = useState('')
 
   const patchForm = (patch: Partial<SeizureForm>) => setForm((prev) => ({ ...prev, ...patch }))
+
+  // Pre-fill form from CSV import row or existing seizure (from search-result edit)
+  useEffect(() => {
+    const { prefillRow, prefillSeizure, startAtDocs } = incomingState
+    if (prefillRow) {
+      patchForm({
+        registrationNumber: prefillRow.registrationNumber ?? '',
+        chassisNumber: prefillRow.chassisNumber ?? '',
+        engineNumber: prefillRow.engineNumber ?? '',
+        make: prefillRow.make ?? '',
+        model: prefillRow.model ?? '',
+        year: prefillRow.year ?? '',
+        vehicleType: prefillRow.vehicleType ?? '',
+        color: prefillRow.color ?? '',
+        fuelType: prefillRow.fuelType ?? '',
+        odometer: prefillRow.odometer ?? '',
+        seizureMemoNumber: prefillRow.seizureMemoNumber ?? '',
+        seizureDateTime: prefillRow.seizureDate ?? '',
+        placeOfSeizure: prefillRow.placeOfSeizure ?? '',
+        firNumber: prefillRow.firNumber ?? '',
+        investigatingOfficer: prefillRow.investigatingOfficer ?? '',
+        policeStation: prefillRow.policeStation ?? '',
+        district: prefillRow.district ?? '',
+        vehicleCategory: prefillRow.vehicleCategory ?? '',
+        custodyLocation: prefillRow.custodyLocation ?? '',
+        keysAvailable: prefillRow.keysAvailable ?? '',
+        conditionNotes: prefillRow.conditionNotes ?? '',
+        ownerName: prefillRow.ownerName ?? '',
+        mobileNumber: prefillRow.mobileNumber ?? '',
+        registeredAddress: prefillRow.registeredAddress ?? '',
+        rcStatus: prefillRow.rcStatus ?? '',
+        insuranceValidity: prefillRow.insuranceValidity ?? '',
+        fitnessCertificate: prefillRow.fitnessCertificate ?? '',
+        hypothecation: prefillRow.hypothecation ?? '',
+        verificationSource: prefillRow.verificationSource ?? '',
+        referenceNumber: prefillRow.referenceNumber ?? '',
+        estimatedMarketValue: prefillRow.estimatedMarketValue ?? '',
+        valuationOfficer: prefillRow.valuationOfficer ?? '',
+        valuationDate: prefillRow.valuationDate ?? '',
+        valuationRemarks: prefillRow.valuationRemarks ?? '',
+      })
+      if (startAtDocs) {
+        setActiveStep(3)
+        setCompletedSteps(['vehicle', 'seizure', 'owner'])
+      }
+    } else if (prefillSeizure) {
+      const v = prefillSeizure.vehicle
+      patchForm({
+        registrationNumber: v?.registrationNumber ?? '',
+        chassisNumber: v?.chassisNumber ?? '',
+        engineNumber: v?.engineNumber ?? '',
+        make: v?.make ?? '',
+        model: v?.model ?? '',
+        year: v?.year ? String(v.year) : '',
+        vehicleType: v?.vehicleType ?? '',
+        color: v?.color ?? '',
+        fuelType: v?.fuelType ?? '',
+        placeOfSeizure: prefillSeizure.seizureLocation ?? '',
+        firNumber: prefillSeizure.firNumber ?? '',
+        seizureDateTime: prefillSeizure.seizureDate ?? '',
+        ownerName: v?.ownerName ?? '',
+        registeredAddress: v?.ownerAddress ?? '',
+      })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const checkForDuplicate = (regNo: string) => {
     const normalized = regNo.trim().toUpperCase()
@@ -1015,8 +1105,16 @@ export const PSNewSeizure = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white rounded-t-xl">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">New Seizure Entry</h1>
-            <p className="text-sm text-slate-500">Register a newly seized vehicle for SHO approval</p>
+            <h1 className="text-xl font-bold text-slate-900">
+              {incomingState.prefillRow || incomingState.prefillSeizure ? 'Edit Seizure Entry' : 'New Seizure Entry'}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {incomingState.prefillRow
+                ? 'Review imported data and upload the required documents'
+                : incomingState.prefillSeizure
+                  ? 'Update seizure record and upload or replace documents'
+                  : 'Register a newly seized vehicle for SHO approval'}
+            </p>
           </div>
           <Button
             variant="ghost"
