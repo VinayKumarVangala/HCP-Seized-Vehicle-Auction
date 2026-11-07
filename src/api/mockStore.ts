@@ -41,6 +41,16 @@ const MOCK_DELAY = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? 300)
 // Seed Data
 // -----------------------------------------------------------------------
 
+const USER_PASSWORDS: Record<string, string> = {
+  "TS-PS-0312":  "PS@2026",
+  "TS-SHO-0087": "SHO@2026",
+  "TS-LEG-0024": "Legal@2026",
+  "TS-AUC-0011": "AUC@2026",
+  "TS-FIN-0033": "Fin@2026",
+  "TS-ADM-0001": "Admin@2026",
+  "TS-BID-0247": "Bid@2026",
+}
+
 const users: User[] = [
   {
     id: "u1",
@@ -547,13 +557,12 @@ const lastBidTimestamp: Record<string, number> = {}
 export class MockStore {
   async login(creds: {
     employeeId: string
-    role: RoleCode
+    password: string
   }): Promise<AuthSession> {
     await delay(MOCK_DELAY)
-    const user = users.find(
-      (u) => u.employeeId === creds.employeeId && u.role === creds.role,
-    )
-    if (!user) throw new Error("Invalid credentials")
+    const user = users.find((u) => u.employeeId === creds.employeeId)
+    if (!user || USER_PASSWORDS[creds.employeeId] !== creds.password)
+      throw new Error("Invalid credentials")
     const session: AuthSession = {
       token: `svams_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       csrfToken: Math.random().toString(36).slice(2),

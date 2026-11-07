@@ -31,7 +31,6 @@ export interface AuthSession {
 export interface LoginCredentials {
   employeeId: string
   password: string
-  role: RoleCode
 }
 
 export type VehicleType = "2W" | "4W" | "Commercial"

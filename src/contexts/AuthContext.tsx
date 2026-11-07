@@ -25,7 +25,7 @@ type AuthContextType = {
   csrfToken: string | null
   isAuthenticated: boolean
   loading: boolean
-  login: (creds: LoginCredentials) => Promise<void>
+  login: (creds: LoginCredentials) => Promise<RoleCode>
   logout: () => void
   hasPermission: (role: RoleCode, action: string) => boolean
   refreshSession: () => Promise<void>
@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [],
   )
 
-  const login = async (creds: LoginCredentials) => {
+  const login = async (creds: LoginCredentials): Promise<RoleCode> => {
     const session: AuthSession = await apiService.login(creds)
     setUser(session.user)
     setToken(session.token)
@@ -77,6 +77,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem("svams_expires", session.expiresAt)
     startSessionRefresh()
     setLoading(false)
+    return session.user.role
   }
 
   const logout = () => {

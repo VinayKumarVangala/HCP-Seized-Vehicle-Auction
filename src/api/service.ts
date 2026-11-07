@@ -87,7 +87,7 @@ export class ApiService implements ServiceMethods {
 
   async login(creds: LoginCredentials): Promise<AuthSession> {
     if (this.useMock)
-      return mockStore.login({ employeeId: creds.employeeId, role: creds.role })
+      return mockStore.login({ employeeId: creds.employeeId, password: creds.password })
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

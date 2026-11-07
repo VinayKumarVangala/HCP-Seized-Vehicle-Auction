@@ -96,19 +96,22 @@ npm run format
 
 ---
 
-## 4. Demo credentials
+## 4. Login credentials
 
-All 7 roles have working demo credentials. Any password works in mock mode. Select the role from the dropdown on the login screen.
+Enter the **Employee ID** and **Password** manually on the login screen. The system auto-determines the role from the Employee ID.
 
-| Role | Employee ID | Dashboard Route |
-|------|-------------|-----------------|
-| PS Officer | TS-PS-0312 | `/ps-dashboard` |
-| SHO | TS-SHO-0087 | `/sho-approval-queue` |
-| Legal Officer | TS-LEG-0024 | `/legal-dashboard` |
-| Auction Cell | TS-AUC-0011 | `/auc-dashboard` |
-| Finance Officer | TS-FIN-0033 | `/fin-dashboard` |
-| Admin | TS-ADM-0001 | `/adm-dashboard` |
-| Bidder | TS-BID-0247 | `/bid-dashboard` |
+| Role | Employee ID | Password | Name | Home Route |
+|------|-------------|----------|------|------------|
+| PS Officer | `TS-PS-0312` | `PS@2026` | Ravi Kumar | `/ps-dashboard` |
+| SHO | `TS-SHO-0087` | `SHO@2026` | Suresh Reddy | `/sho-approval-queue` |
+| Legal Officer | `TS-LEG-0024` | `Legal@2026` | Anita Rao | `/legal-dashboard` |
+| Auction Cell | `TS-AUC-0011` | `AUC@2026` | Karthik Naidu | `/auc-dashboard` |
+| Finance Officer | `TS-FIN-0033` | `Fin@2026` | Lakshmi Devi | `/fin-dashboard` |
+| Admin | `TS-ADM-0001` | `Admin@2026` | Srinivas IPS | `/adm-dashboard` |
+| Bidder | `TS-BID-0247` | `Bid@2026` | Mohammed Ismail | `/bid-dashboard` |
+
+> These credentials are defined in `src/api/mockStore.ts` (`USER_PASSWORDS`).  
+> They are mock-only and have no connection to any real authentication system.
 
 ---
 

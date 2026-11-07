@@ -1,7 +1,6 @@
 /**
  * SVAMS — Login Screen
  * Split-screen layout: dark police branding (left) + login form (right).
- * Full-width demo environment banner at the very top.
  */
 
 import { useState } from "react"
@@ -12,32 +11,14 @@ import { useAuth } from "../contexts/AuthContext"
 
 import { Button } from "../shared/ui"
 
-import type { RoleCode } from "../api/types"
-
 import { HOME_ROUTES } from "../nav"
 
 import { ChevronRight } from "lucide-react"
 
-const DEMO_CREDS: Record<RoleCode, { employeeId: string; name: string }> = {
-  PS: { employeeId: "TS-PS-0312", name: "Ravi Kumar (PS Officer)" },
-  SHO: { employeeId: "TS-SHO-0087", name: "Suresh Reddy (SHO)" },
-  Legal: { employeeId: "TS-LEG-0024", name: "Anita Rao (Legal Officer)" },
-  AuctionCell: {
-    employeeId: "TS-AUC-0011",
-    name: "Karthik Naidu (Auction Cell)",
-  },
-  Finance: {
-    employeeId: "TS-FIN-0033",
-    name: "Lakshmi Devi (Finance Officer)",
-  },
-  Admin: { employeeId: "TS-ADM-0001", name: "Srinivas IPS (Admin)" },
-  Bidder: { employeeId: "TS-BID-0247", name: "Mohammed Ismail (Bidder)" },
-}
-
 const LIFECYCLE_STEPS = ["Seizure", "Notices", "Legal", "Auction", "Payment"]
 
 export const LoginScreen = () => {
-  const [role, setRole] = useState<RoleCode>("PS")
+  const [employeeId, setEmployeeId] = useState("")
 
   const [password, setPassword] = useState("")
 
@@ -54,30 +35,26 @@ export const LoginScreen = () => {
 
     setError("")
 
+    if (!employeeId.trim() || !password) {
+      setError("Please enter your Employee ID and password.")
+      return
+    }
+
     setLoading(true)
 
     try {
-      await login({ employeeId: DEMO_CREDS[role].employeeId, password, role })
+      const userRole = await login({ employeeId: employeeId.trim(), password })
 
-      navigate(HOME_ROUTES[role], { replace: true })
+      navigate(HOME_ROUTES[userRole], { replace: true })
     } catch {
-      setError(
-        "Invalid credentials. Try any password with a valid role in mock mode.",
-      )
+      setError("Invalid Employee ID or password.")
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="flex flex-col h-screen">
-      {/* Demo environment banner */}
-      <div className="shrink-0 bg-amber-500 text-white text-center text-xs font-semibold py-1.5 tracking-wide z-50">
-        ⚠&nbsp; DEMO ENVIRONMENT — All data is simulated. No real records are
-        modified.
-      </div>
-
-      <div className="flex flex-1 overflow-hidden">
+    <div className="flex h-screen overflow-hidden">
         {/* Left panel: dark police branding */}
         <div className="hidden lg:flex lg:w-[55%] flex-col items-center justify-center bg-police-green relative overflow-hidden px-14">
           {/* Subtle diagonal stripe texture */}
@@ -175,43 +152,43 @@ export const LoginScreen = () => {
             <div className="mb-7">
               <h2 className="text-2xl font-bold text-slate-900">Sign In</h2>
               <p className="text-sm text-slate-500 mt-1">
-                Select your role and enter credentials to continue.
+                Enter your Employee ID and password to continue.
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                  Role / User Account
-                </label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as RoleCode)}
-                  className="police-input w-full"
+                <label
+                  htmlFor="employeeId"
+                  className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5"
                 >
-                  {Object.entries(DEMO_CREDS).map(([key, val]) => (
-                    <option key={key} value={key}>
-                      {val.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Employee ID:{" "}
-                  <span className="font-mono font-medium text-slate-600">
-                    {DEMO_CREDS[role].employeeId}
-                  </span>
-                </p>
+                  Employee ID
+                </label>
+                <input
+                  id="employeeId"
+                  type="text"
+                  value={employeeId}
+                  onChange={(e) => setEmployeeId(e.target.value)}
+                  placeholder="e.g. TS-PS-0312"
+                  autoComplete="username"
+                  className="police-input w-full font-mono"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label
+                  htmlFor="password"
+                  className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5"
+                >
                   Password
                 </label>
                 <input
+                  id="password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
+                  autoComplete="current-password"
                   className="police-input w-full"
                 />
               </div>
@@ -232,22 +209,11 @@ export const LoginScreen = () => {
               </Button>
             </form>
 
-            <div className="mt-5 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-              <p className="text-xs font-semibold text-amber-800">
-                Demo Mode Active
-              </p>
-              <p className="text-xs text-amber-700 mt-0.5">
-                Any password works. Select a role above to sign in as that
-                officer.
-              </p>
-            </div>
-
-            <p className="text-xs text-slate-400 text-center mt-6">
+            <p className="text-xs text-slate-400 text-center mt-8">
               © Telangana Police · SVAMS v2 · Secure Government Portal
             </p>
           </div>
         </div>
       </div>
-    </div>
   )
 }
