@@ -3,7 +3,7 @@
  * Enterprise layout: KPI strip · compliance chart · quick actions · alerts · seizures table.
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Card,
@@ -11,6 +11,7 @@ import {
   Button,
   Input,
 } from '../shared/ui';
+import { apiService } from '../api/service';
 import {
   LayoutDashboard,
   FileText,
@@ -113,6 +114,7 @@ interface KPICardProps {
   trend: string;
   trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600';
   Icon: React.ElementType;
+  to?: string;
 }
 
 const KPICard = ({
@@ -122,21 +124,28 @@ const KPICard = ({
   trend,
   trendColor,
   Icon,
-}: KPICardProps) => (
-  <div className="rounded-md border border-slate-200 bg-white p-5">
-    <div className="flex justify-between items-start mb-4">
-      <div className="flex items-center gap-2">
-        <Icon size={15} strokeWidth={2} className="text-slate-400 shrink-0" />
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{title}</span>
+  to,
+}: KPICardProps) => {
+  const inner = (
+    <div className={`rounded-md border border-slate-200 bg-white p-5 transition-all${to ? ' cursor-pointer hover:border-police-green/60 hover:shadow-sm group' : ''}`}>
+      <div className="flex justify-between items-start mb-4">
+        <div className="flex items-center gap-2">
+          <Icon size={15} strokeWidth={2} className="text-slate-400 shrink-0" />
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{title}</span>
+        </div>
+        <div className={`text-xs font-medium ${trendColor}`}>
+          {trend}
+        </div>
       </div>
-      <div className={`text-xs font-medium ${trendColor}`}>
-        {trend}
+      <div className="text-3xl font-bold text-slate-900 mb-1">{value}</div>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-500">{subtitle}</p>
+        {to && <span className="text-xs font-medium text-police-green opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">View →</span>}
       </div>
     </div>
-    <div className="text-3xl font-bold text-slate-900 mb-1">{value}</div>
-    <p className="text-sm text-slate-500">{subtitle}</p>
-  </div>
-);
+  );
+  return to ? <Link to={to} className="block">{inner}</Link> : inner;
+};
 
 interface ComplianceItemProps {
   item: (typeof COMPLIANCE_BREAKDOWN)[number];
@@ -577,10 +586,40 @@ const RecentSeizuresTable = () => {
 };
 
 // -------------------------------------------------------------------
+// Helpers
+// -------------------------------------------------------------------
+
+function fmtValuation(n: number): string {
+  if (n >= 10000000) return `₹${(n / 10000000).toFixed(1)}Cr`;
+  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+  return `₹${n.toLocaleString('en-IN')}`;
+}
+
+// -------------------------------------------------------------------
 // Main Dashboard
 // -------------------------------------------------------------------
 
-export const PSDashboard = () => (
+interface PSStats {
+  totalSeized: number;
+  pendingNotices: number;
+  eligibleForAuction: number;
+  auctionedOrSold: number;
+  claimPeriodExpiring: number;
+  shoApprovalsPending: number;
+  courtStayActive: number;
+  totalValuation: number;
+}
+
+export const PSDashboard = () => {
+  const [stats, setStats] = useState<PSStats | null>(null);
+
+  useEffect(() => {
+    apiService.getPSDashboardStats().then(setStats).catch(() => {});
+  }, []);
+
+  const s = stats;
+
+  return (
   <div className="min-h-screen bg-slate-50">
     <div className="px-6 py-6 space-y-6 max-w-7xl mx-auto">
       {/* Breadcrumb */}
@@ -594,67 +633,75 @@ export const PSDashboard = () => (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KPICard
           title="Total Seized"
-          value="142"
+          value={s?.totalSeized ?? "—"}
           subtitle="Vehicles in custody"
-          trend="+8 this month"
+          trend="All active seizures"
           trendColor="text-green-600"
           Icon={Truck}
+          to="/ps-vehicle-list"
         />
         <KPICard
           title="Pending Notices"
-          value="34"
-          subtitle="Awaiting delivery"
-          trend="2 overdue"
+          value={s?.pendingNotices ?? "—"}
+          subtitle="Notices incomplete"
+          trend={s?.pendingNotices ? `${s.pendingNotices} need action` : ""}
           trendColor="text-red-600"
           Icon={FileText}
+          to="/ps-notice-tracking"
         />
         <KPICard
           title="Eligible for Auction"
-          value="58"
+          value={s?.eligibleForAuction ?? "—"}
           subtitle="Cleared for auction"
-          trend="12 since last week"
+          trend={s?.eligibleForAuction ? `${s.eligibleForAuction} ready` : ""}
           trendColor="text-green-600"
           Icon={ShieldAlert}
+          to="/ps-vehicle-list?status=eligible"
         />
         <KPICard
-          title="Auctioned"
-          value="29"
-          subtitle="Sold this cycle"
-          trend="₹38,500 realized"
+          title="Auctioned / Sold"
+          value={s?.auctionedOrSold ?? "—"}
+          subtitle="Completed disposals"
+          trend={s?.auctionedOrSold ? `${s.auctionedOrSold} closed` : ""}
           trendColor="text-green-600"
           Icon={DollarSign}
+          to="/ps-vehicle-list?status=auctioned"
         />
         <KPICard
           title="Claim Period Expiring"
-          value="7"
+          value={s?.claimPeriodExpiring ?? "—"}
           subtitle="Expires within 14 days"
           trend="Needs final notice"
           trendColor="text-amber-600"
           Icon={Bell}
+          to="/ps-notice-tracking?filter=expiring"
         />
         <KPICard
           title="SHO Approvals Pending"
-          value="2"
+          value={s?.shoApprovalsPending ?? "—"}
           subtitle="Awaiting SHO review"
-          trend="2 submitted today"
+          trend={s?.shoApprovalsPending ? `${s.shoApprovalsPending} in queue` : ""}
           trendColor="text-amber-600"
           Icon={ShieldAlert}
+          to="/ps-vehicle-list?status=pending_approval"
         />
         <KPICard
           title="Court Stay Orders"
-          value="1"
+          value={s?.courtStayActive ?? "—"}
           subtitle="Active court holds"
-          trend="No new today"
+          trend="Blocked from auction"
           trendColor="text-blue-600"
           Icon={Gavel}
+          to="/ps-vehicle-list?status=court_stay"
         />
         <KPICard
           title="Est. Total Valuation"
-          value="₹12.4Cr"
+          value={s ? fmtValuation(s.totalValuation) : "—"}
           subtitle="In-custody asset value"
-          trend="+₹1.2Cr this month"
+          trend="Active seizures only"
           trendColor="text-green-600"
           Icon={Activity}
+          to="/ps-vehicle-list"
         />
       </div>
 
@@ -675,6 +722,7 @@ export const PSDashboard = () => (
       <RecentSeizuresTable />
     </div>
   </div>
-);
+  );
+};
 
 export default PSDashboard;

@@ -3,7 +3,8 @@
  * Track Registered Post, Speed Post, Newspaper notices (PS-07).
  */
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
+import { useSearchParams } from "react-router-dom"
 import {
   Card,
   PageHeader,
@@ -18,6 +19,10 @@ import {
 import { apiService } from "../api/service"
 
 export const PSNoticeTracking = () => {
+  const [searchParams] = useSearchParams()
+  const filterExpiring = searchParams.get("filter") === "expiring"
+  const expiringRef = useRef<HTMLDivElement>(null)
+
   const [seizures, setSeizures] = useState<any[]>([])
   const [selected, setSelected] = useState<string>("")
   const [waiveModal, setWaiveModal] = useState<string | null>(null)
@@ -27,6 +32,14 @@ export const PSNoticeTracking = () => {
   useEffect(() => {
     apiService.getSeizures({ limit: 50 }).then((r) => setSeizures(r.data))
   }, [])
+
+  useEffect(() => {
+    if (filterExpiring && expiringRef.current) {
+      setTimeout(() => {
+        expiringRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }, 400)
+    }
+  }, [filterExpiring, seizures.length])
 
   const expiringSoon = seizures.filter((s) => {
     if (!s.claimPeriodEndDate) return false
@@ -54,12 +67,17 @@ export const PSNoticeTracking = () => {
       />
 
       {/* Claim Period Expiry Banner */}
-      {expiringSoon.length > 0 && (
-        <Alert type="warning" className="mb-4">
-          <strong>{expiringSoon.length} seizure{expiringSoon.length > 1 ? 's' : ''}</strong> have claim periods expiring within 14 days.
-          A Final Notice must be sent before the period closes.
-        </Alert>
-      )}
+      <div ref={expiringRef}>
+        {(expiringSoon.length > 0 || filterExpiring) && (
+          <Alert type={filterExpiring ? "warning" : "warning"} className={`mb-4${filterExpiring ? ' ring-2 ring-amber-400 ring-offset-2' : ''}`}>
+            {expiringSoon.length > 0 ? (
+              <><strong>{expiringSoon.length} seizure{expiringSoon.length > 1 ? 's' : ''}</strong> have claim periods expiring within 14 days. A Final Notice must be sent before the period closes.</>
+            ) : (
+              <>No claim periods are currently expiring within 14 days.</>
+            )}
+          </Alert>
+        )}
+      </div>
 
       <Card padding="md">
         <Table

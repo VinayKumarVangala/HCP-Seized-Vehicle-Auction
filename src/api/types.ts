@@ -142,6 +142,7 @@ export interface Seizure {
   legalClearedBy?: string
   legalClearedAt?: string
   eligibleForAuction: boolean
+  claimPeriodEndDate?: string
   createdAt: string
   updatedAt: string
 }

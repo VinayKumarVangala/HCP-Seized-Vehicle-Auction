@@ -76,6 +76,16 @@ type ServiceMethods = {
   getNotifications: (recipientRole?: RoleCode) => Promise<Notification[]>
   createNotification: (data: Partial<Notification>) => Promise<Notification>
   markNotificationRead: (id: string) => Promise<void>
+  getPSDashboardStats: () => Promise<{
+    totalSeized: number
+    pendingNotices: number
+    eligibleForAuction: number
+    auctionedOrSold: number
+    claimPeriodExpiring: number
+    shoApprovalsPending: number
+    courtStayActive: number
+    totalValuation: number
+  }>
 }
 
 export class ApiService implements ServiceMethods {
@@ -283,6 +293,12 @@ export class ApiService implements ServiceMethods {
   async markNotificationRead(id: string) {
     if (this.useMock) return mockStore.markNotificationRead(id)
     await fetch(`${API_BASE}/notifications/${id}/read`, { method: "POST" })
+  }
+
+  async getPSDashboardStats() {
+    if (this.useMock) return mockStore.getPSDashboardStats()
+    const res = await fetch(`${API_BASE}/ps/dashboard-stats`)
+    return res.json()
   }
 
   // ── Vehicle Condition ────────────────────────────────────────────────

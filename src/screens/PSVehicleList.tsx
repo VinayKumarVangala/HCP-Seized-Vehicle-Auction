@@ -3,8 +3,8 @@
  * Filterable registry with bulk actions (PS-02).
  */
 
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useState, useEffect } from "react"
+import { useNavigate, useSearchParams, Link } from "react-router-dom"
 import { apiService } from "../api/service"
 import {
   Card,
@@ -15,25 +15,69 @@ import {
   Input,
   Select,
 } from "../shared/ui"
-import type { Vehicle } from "../api/types"
+import type { Vehicle, SeizureStatus } from "../api/types"
+
+const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: "", label: "All statuses" },
+  { value: "eligible", label: "Eligible for Auction" },
+  { value: "pending_approval", label: "SHO Approval Pending" },
+  { value: "legally_cleared", label: "Legally Cleared" },
+  { value: "legal_review", label: "Under Legal Review" },
+  { value: "approved", label: "SHO Approved" },
+  { value: "submitted", label: "Submitted" },
+  { value: "draft", label: "Draft" },
+  { value: "court_stay", label: "Court Stay Active" },
+  { value: "auctioned", label: "Auctioned / Sold" },
+]
 
 export const PSVehicleList = () => {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const urlStatus = searchParams.get("status") ?? ""
+
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("")
+  const [statusFilter, setStatusFilter] = useState(urlStatus)
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
-  const load = async () => {
+  const load = async (overrideStatus?: string) => {
     setLoading(true)
-    const res = await apiService.getVehicles({
-      search,
-      vehicleType: typeFilter as any,
-      limit: 50,
-    })
-    setVehicles(res.data)
-    setLoading(false)
+    setError("")
+    try {
+      const res = await apiService.getVehicles({
+        search,
+        vehicleType: typeFilter as any,
+        status: (overrideStatus ?? statusFilter) as SeizureStatus || undefined,
+        limit: 50,
+      })
+      setVehicles(res.data)
+    } catch {
+      setError("Failed to load vehicles.")
+    } finally {
+      setLoading(false)
+    }
   }
+
+  useEffect(() => {
+    load(urlStatus)
+  }, [urlStatus])
+
+  const handleApply = () => {
+    if (statusFilter !== urlStatus) {
+      setSearchParams(statusFilter ? { status: statusFilter } : {})
+    } else {
+      load()
+    }
+  }
+
+  const handleClearFilter = () => {
+    setStatusFilter("")
+    setSearchParams({})
+  }
+
+  const activeFilterLabel = STATUS_OPTIONS.find((o) => o.value === urlStatus)?.label
 
   const columns = [
     { key: "registrationNumber", label: "Registration No." },
@@ -41,7 +85,11 @@ export const PSVehicleList = () => {
     { key: "model", label: "Model" },
     { key: "vehicleType", label: "Type" },
     { key: "ownerName", label: "Owner" },
-    { key: "currentValue", label: "Est. Value (₹)" },
+    {
+      key: "currentValue",
+      label: "Est. Value (₹)",
+      render: (row: any) => `₹${Number(row.currentValue).toLocaleString("en-IN")}`,
+    },
     {
       key: "vahanVerified",
       label: "VAHAN",
@@ -57,7 +105,7 @@ export const PSVehicleList = () => {
     <div>
       <PageHeader
         title="Vehicle List"
-        subtitle="Filterable registry of seized vehicles with bulk actions"
+        subtitle="Filterable registry of seized vehicles"
         actions={
           <Button variant="primary" onClick={() => navigate("/ps-new-seizure")}>
             + Register Vehicle
@@ -66,9 +114,26 @@ export const PSVehicleList = () => {
       />
 
       <Card padding="md">
+        {/* Active filter banner */}
+        {urlStatus && activeFilterLabel && (
+          <div className="mb-4 flex items-center justify-between px-3 py-2 bg-blue-50 border border-blue-200 rounded-md text-sm">
+            <span className="text-blue-800">
+              Filtered: <strong>{activeFilterLabel}</strong>
+              {vehicles.length > 0 && <span className="ml-1 text-blue-600">({vehicles.length} vehicles)</span>}
+            </span>
+            <button
+              type="button"
+              onClick={handleClearFilter}
+              className="text-xs font-medium text-blue-600 hover:text-blue-800 underline"
+            >
+              Clear filter
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
           <Input
-            placeholder="Search by reg. number / owner / model"
+            placeholder="Search reg. number / owner / model"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -82,7 +147,13 @@ export const PSVehicleList = () => {
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           />
-          <Button variant="primary" onClick={load} className="w-full">
+          <Select
+            placeholder="Seizure status"
+            options={STATUS_OPTIONS}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          />
+          <Button variant="primary" onClick={handleApply} className="w-full">
             Apply
           </Button>
         </div>
@@ -90,6 +161,20 @@ export const PSVehicleList = () => {
         {loading ? (
           <div className="police-panel p-8 text-center text-police-muted">
             Loading vehicles…
+          </div>
+        ) : error ? (
+          <div className="p-8 text-center text-red-500 text-sm">{error}</div>
+        ) : vehicles.length === 0 ? (
+          <div className="p-8 text-center text-slate-400 text-sm">
+            No vehicles found
+            {urlStatus && (
+              <span>
+                {" "}for this filter.{" "}
+                <Link to="/ps-vehicle-list" className="text-police-green underline">
+                  View all
+                </Link>
+              </span>
+            )}
           </div>
         ) : (
           <Table columns={columns} data={vehicles} />
