@@ -38,7 +38,7 @@ import {
   Menu,
   User,
 } from "../shared/ui"
-import { KeyRound } from "lucide-react"
+import { KeyRound, Languages, Plus, Printer, Search as SearchIcon } from "lucide-react"
 
 const LOGO_FALLBACK =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"
@@ -810,6 +810,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [exportOpen, setExportOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
+  const [globalSearch, setGlobalSearch] = useState("")
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [notifLoading, setNotifLoading] = useState(false)
   const [notifError, setNotifError] = useState(false)
@@ -879,9 +880,9 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
       </a>
 
       {/* Topbar */}
-      <header className="z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-police-border bg-white px-3 sm:px-4">
-        {/* Left: hamburger + both logos + SVAMS text */}
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="z-30 flex h-16 shrink-0 items-center gap-3 border-b border-police-border bg-white px-3 sm:px-4">
+        {/* Left: hamburger + logos + SVAMS with station context */}
+        <div className="flex min-w-0 items-center gap-2 shrink-0">
           <Button
             variant="ghost"
             size="sm"
@@ -896,13 +897,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             to={user ? HOME_ROUTES[user.role] : "/"}
             className="flex min-w-0 items-center gap-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green"
           >
-            {/* TG State Logo — leftmost per branding */}
             <img
               src="/assets/logos/ts-logo.jpeg"
               alt="Government of Telangana"
               className="hidden sm:block h-9 w-auto shrink-0"
             />
-            {/* HCP Logo — to the right of TG */}
             <img
               src="/assets/logos/hyd-city-police.png"
               alt="Hyderabad City Police"
@@ -915,15 +914,84 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               <span className="text-base font-bold text-police-green">
                 SVAMS
               </span>
-              <span className="hidden sm:block text-[11px] text-police-muted truncate">
-                Seized Vehicle Auction Management
+              <span className="hidden sm:block text-[11px] text-police-muted truncate max-w-[180px]">
+                {user?.policeStation ?? "Seized Vehicle Auction Mgmt"}
               </span>
             </span>
           </Link>
         </div>
 
-        {/* Right: bell + profile initials (rightmost) */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        {/* Centre: global vehicle / ticket / FIR search */}
+        {user && user.role !== "Bidder" ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const q = globalSearch.trim()
+              if (q) {
+                navigate(`/ps-vehicle-list?q=${encodeURIComponent(q)}`)
+                setGlobalSearch("")
+              }
+            }}
+            className="flex-1 mx-2 hidden md:block"
+          >
+            <div className="relative max-w-md mx-auto">
+              <SearchIcon
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search vehicles, tickets, FIR numbers…"
+                className="w-full h-9 pl-9 pr-4 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-police-green/30 focus:border-police-green focus:bg-white transition-colors"
+              />
+            </div>
+          </form>
+        ) : (
+          <div className="flex-1 hidden md:block" />
+        )}
+
+        {/* Right: utility icons + notification + user */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Language toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            title="Switch language (EN / తె)"
+            aria-label="Switch language"
+            className="px-2! border border-slate-200 hover:border-police-green/40 hover:bg-police-light rounded-lg hidden sm:flex"
+          >
+            <Languages size={18} />
+          </Button>
+
+          {/* Print */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => window.print()}
+            title="Print this page"
+            aria-label="Print"
+            className="px-2! border border-slate-200 hover:border-police-green/40 hover:bg-police-light rounded-lg hidden sm:flex"
+          >
+            <Printer size={18} />
+          </Button>
+
+          {/* Quick new seizure — PS only */}
+          {user?.role === "PS" && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => navigate("/ps-new-seizure")}
+              className="hidden md:flex items-center gap-1.5 px-3"
+              title="New Seizure Entry"
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              <span className="hidden lg:inline">New Seizure</span>
+            </Button>
+          )}
+
+          {/* Notifications */}
           <Button
             variant="ghost"
             size="sm"
@@ -945,7 +1013,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               </span>
             )}
           </Button>
-          {/* Profile initials — rightmost */}
+
           <UserMenu
             onProfileClick={() => setProfileOpen(true)}
             onChangePasswordClick={() => setChangePasswordOpen(true)}

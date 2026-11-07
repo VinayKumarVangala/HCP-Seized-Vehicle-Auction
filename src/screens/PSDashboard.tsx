@@ -1,13 +1,6 @@
 /**
- * SVAMS — Redesigned Police Station Dashboard
- * Modern Enterprise Aesthetics | Banjara Hills Police Station, Hyderabad
- *
- * Design directives applied:
- * - Light-mode layout, subtle card elevation, refined borders, professional typography
- * - Metric cards with soft container backgrounds + crisp accent left-borders / icon backgrounds
- * - Notice Compliance as interactive segmented progress tracker
- * - Alerts & Flags as collapsible, filterable ticker
- * - Data table with hover states, zebra striping, pill-styled categories, color-coded compliance steps
+ * SVAMS — Police Station Dashboard
+ * Enterprise layout: KPI strip · compliance chart · quick actions · alerts · seizures table.
  */
 
 import { useState, useMemo } from 'react';
@@ -48,7 +41,6 @@ function getEligibility(notices: readonly boolean[]): string {
   return notices.filter((n) => n).length === 3 ? 'Eligible' : 'Pending';
 }
 
-// Derive ticket number from registration number + PS code + sequential serial
 // Format: {2 digits}{2 alpha}{PS_CODE=BH}{2-digit serial} → 8 chars
 // E.g. TS09AB1234 → "09ABBH01"
 function generateTicketNumber(regNo: string, serial: number): string {
@@ -83,7 +75,13 @@ const ALERTS = [
   { type: 'success', title: 'Auction Clearances', count: 4, icon: Truck, iconColor: 'text-green-600' },
 ] as const;
 
-// Eligibility auto-computed from notices; ticket numbers derived from regNo + serial
+const ALERT_REVIEW_ROUTES: Partial<Record<string, string>> = {
+  danger: '/ps-notice-tracking',
+  warning: '/sho-approval-queue',
+  info: '/legal-dashboard',
+  success: '/auc-eligible',
+};
+
 const RECENT_SEIZURES_RAW = [
   { regNo: 'TS09AB1234', model: 'Maruti Swift Dzire',   category: '4-Wheeler',  seizureDate: '01 Mar 2026', firNo: 'FIR-2026-0101', notices: [true, true, false]  as const },
   { regNo: 'TS09CD5678', model: 'Hero Splendor Plus',   category: '2-Wheeler',  seizureDate: '28 Feb 2026', firNo: 'FIR-2026-0102', notices: [true, false, false] as const },
@@ -102,6 +100,14 @@ const RECENT_SEIZURES = RECENT_SEIZURES_RAW.map((s, idx) => ({
 }));
 
 type SeizureRow = (typeof RECENT_SEIZURES)[number];
+
+// Derives a Tailwind accent bar class from the KPI trend colour token.
+const KPI_ACCENT: Record<string, string> = {
+  'text-green-600': 'bg-green-500',
+  'text-red-600': 'bg-red-500',
+  'text-amber-600': 'bg-amber-500',
+  'text-blue-600': 'bg-blue-500',
+};
 
 // -------------------------------------------------------------------
 // Sub-components
@@ -129,7 +135,7 @@ const KPICard = ({
   iconColor,
 }: KPICardProps) => (
   <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-sm overflow-hidden">
-    <div className="absolute top-0 left-0 w-full h-1 bg-slate-100" />
+    <div className={`absolute top-0 left-0 w-full h-1 ${KPI_ACCENT[trendColor] ?? 'bg-slate-100'}`} />
     <div className="flex justify-between items-start mb-4">
       <div className="flex items-center gap-3">
         <div className={`p-2 rounded-lg ${iconBg} ${iconColor}`}>
@@ -141,7 +147,7 @@ const KPICard = ({
         {trend}
       </div>
     </div>
-    <div className="text-2xl font-bold text-slate-900 mb-1">{value}</div>
+    <div className="text-3xl font-bold text-slate-900 mb-1">{value}</div>
     <p className="text-sm text-slate-500">{subtitle}</p>
   </div>
 );
@@ -242,9 +248,9 @@ interface AlertItemProps {
 }
 
 const AlertItem = ({ alert }: AlertItemProps) => (
-  <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-100 bg-white hover:bg-slate-50 transition-colors cursor-pointer">
-    <div className="flex items-center gap-3">
-      <div className={`p-1.5 rounded-lg bg-slate-100 ${alert.iconColor}`}>
+  <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-100 bg-white hover:bg-slate-50 transition-colors">
+    <div className="flex items-center gap-3 min-w-0">
+      <div className={`p-1.5 rounded-lg bg-slate-100 ${alert.iconColor} shrink-0`}>
         <alert.icon size={16} strokeWidth={2} />
       </div>
       <div className="min-w-0">
@@ -252,13 +258,22 @@ const AlertItem = ({ alert }: AlertItemProps) => (
         <span className="text-xs text-slate-500">{alert.count} active</span>
       </div>
     </div>
-    <Badge variant="default" className="px-2 py-1">
-      {alert.count}
-    </Badge>
+    <div className="flex items-center gap-2 shrink-0">
+      <Badge variant="default" className="px-2 py-1">
+        {alert.count}
+      </Badge>
+      {ALERT_REVIEW_ROUTES[alert.type] && (
+        <Link
+          to={ALERT_REVIEW_ROUTES[alert.type]!}
+          className="text-xs font-semibold text-police-green hover:text-police-green/70 transition-colors whitespace-nowrap"
+        >
+          Review →
+        </Link>
+      )}
+    </div>
   </div>
 );
 
-// Fix 3: filters placed on a second row to avoid header overflow
 const AlertsTicker = () => {
   const [collapsed, setCollapsed] = useState(false);
   type AlertFilter = 'all' | 'danger' | 'warning' | 'info' | 'success';
@@ -271,8 +286,8 @@ const AlertsTicker = () => {
 
   return (
     <Card padding="none">
-      {/* Row 1: title + collapse toggle */}
-      <div className="px-4 pt-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+      {/* Title row */}
+      <div className="px-4 pt-4 pb-0 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Bell size={16} strokeWidth={2} className="text-police-green" />
           <h3 className="text-sm font-bold text-slate-900">Alerts &amp; Flags</h3>
@@ -282,29 +297,28 @@ const AlertsTicker = () => {
           size="sm"
           onClick={() => setCollapsed((c) => !c)}
           className="p-1.5 h-auto text-slate-400 hover:text-slate-600"
-          aria-label="Collapse alerts"
+          aria-label={collapsed ? 'Expand alerts' : 'Collapse alerts'}
         >
           {collapsed ? <ChevronRight size={14} strokeWidth={2} /> : <X size={14} strokeWidth={2} />}
         </Button>
       </div>
 
-      {/* Row 2: filter chips (only when expanded) */}
+      {/* Tab-strip filter (only when expanded) */}
       {!collapsed && (
-        <div className="px-4 py-2 border-b border-slate-100 flex items-center gap-1 flex-wrap">
+        <div className="flex border-b border-slate-100 mt-2 px-1">
           {(['all', 'danger', 'warning', 'info', 'success'] as const).map((f) => (
-            <Button
+            <button
               key={f}
-              variant="ghost"
-              size="sm"
+              type="button"
               onClick={() => setFilter(f)}
-              className={`px-2.5 py-1 h-auto text-xs rounded-md transition-colors ${
+              className={`px-3 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors ${
                 filter === f
-                  ? '!bg-police-green !text-white hover:!bg-police-green'
-                  : 'text-slate-500 hover:text-slate-900'
+                  ? 'border-police-green text-police-green'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-200'
               }`}
             >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-            </Button>
+              {f === 'all' ? `All (${ALERTS.length})` : f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
           ))}
         </div>
       )}
@@ -377,25 +391,28 @@ const CategoryPill = ({ category }: CategoryPillProps) => {
 
 type SearchField = 'ticketNo' | 'vehicleNo' | 'firNo';
 
-interface RecentSeizuresTableProps {
-  searchQuery: string;
-  searchField: SearchField;
-}
+const FIELD_LABELS: Record<SearchField, string> = {
+  ticketNo: 'Ticket No',
+  vehicleNo: 'Vehicle No',
+  firNo: 'FIR No',
+};
 
-const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTableProps) => {
+// Standalone — owns its own search + filter state
+const RecentSeizuresTable = () => {
   const navigate = useNavigate();
   type SeizureFilter = 'all' | 'eligible' | 'pending';
   const [selectedView, setSelectedView] = useState<SeizureFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchField, setSearchField] = useState<SearchField>('vehicleNo');
+  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
 
   const filtered = useMemo<SeizureRow[]>(() => {
     let rows = RECENT_SEIZURES as SeizureRow[];
 
-    // Apply status filter
     if (selectedView !== 'all') {
       rows = rows.filter((s) => s.eligibility.toLowerCase() === selectedView);
     }
 
-    // Apply search query
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       rows = rows.filter((s) => {
@@ -411,13 +428,15 @@ const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTablePr
 
   return (
     <Card padding="none">
-      <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      {/* Card header: title · filter pills · search · view-all */}
+      <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <LayoutDashboard size={16} strokeWidth={2} className="text-police-green" />
           <h3 className="text-sm font-bold text-slate-900">Recent Seizures</h3>
         </div>
-        <div className="flex items-center gap-2">
-          {/* Fix 2: use !important modifier so active state isn't overridden by ghost bg-transparent */}
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Status filter pills */}
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
             {(['all', 'eligible', 'pending'] as const).map((v) => (
               <Button
@@ -435,12 +454,70 @@ const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTablePr
               </Button>
             ))}
           </div>
-          <Link to="/ps-vehicle-list" className="text-xs font-medium text-police-green hover:text-police-green/80 flex items-center gap-1">
+
+          {/* Compact search bar with field selector */}
+          <div className="flex items-center gap-1">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setFieldMenuOpen((o) => !o)}
+                className="flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+              >
+                {FIELD_LABELS[searchField]}
+                <ChevronDown size={11} strokeWidth={2} />
+              </button>
+              {fieldMenuOpen && (
+                <div className="absolute top-full mt-1 left-0 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[110px]">
+                  {(Object.keys(FIELD_LABELS) as SearchField[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setSearchField(key);
+                        setFieldMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-1.5 text-xs hover:bg-police-light transition-colors ${
+                        searchField === key ? 'text-police-green font-semibold' : 'text-slate-700'
+                      }`}
+                    >
+                      {FIELD_LABELS[key]}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="relative">
+              <Search size={13} strokeWidth={2} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Input
+                id="seizure-search"
+                placeholder={`Search…`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-7 w-36 h-8 text-xs pr-6"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                >
+                  <X size={12} strokeWidth={2} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <Link
+            to="/ps-vehicle-list"
+            className="text-xs font-medium text-police-green hover:text-police-green/80 flex items-center gap-1 whitespace-nowrap"
+          >
             View All
             <ChevronRight size={12} strokeWidth={2} />
           </Link>
         </div>
       </div>
+
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
@@ -488,16 +565,14 @@ const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTablePr
                   <EligibilityBadge status={row.eligibility} />
                 </td>
                 <td className="px-4 py-3.5">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 text-slate-400 hover:text-police-green"
-                      onClick={() => navigate(`/ps-vehicle-detail/${row.regNo}`)}
-                    >
-                      <Menu size={16} strokeWidth={2} />
-                    </Button>
-                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-slate-400 hover:text-police-green"
+                    onClick={() => navigate(`/ps-vehicle-detail/${row.regNo}`)}
+                  >
+                    <Menu size={16} strokeWidth={2} />
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -519,179 +594,77 @@ const RecentSeizuresTable = ({ searchQuery, searchField }: RecentSeizuresTablePr
 // Main Dashboard
 // -------------------------------------------------------------------
 
-export const PSDashboard = () => {
-  const navigate = useNavigate();
+export const PSDashboard = () => (
+  <div className="min-h-screen bg-slate-50">
+    <div className="px-6 py-6 space-y-6 max-w-7xl mx-auto">
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-2 text-xs text-slate-400">
+        <Link to="/" className="hover:text-slate-600 transition-colors">Home</Link>
+        <ChevronRight size={12} strokeWidth={2} />
+        <span className="text-slate-600">Dashboard</span>
+      </nav>
 
-  // Search state — always-visible inline bar
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchField, setSearchField] = useState<SearchField>('vehicleNo');
-  const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
-
-  const FIELD_LABELS: Record<SearchField, string> = {
-    ticketNo: 'Ticket No',
-    vehicleNo: 'Vehicle No',
-    firNo: 'FIR No',
-  };
-
-  const handleNewSeizure = () => {
-    navigate('/ps-new-seizure');
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white sticky top-0 z-20 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between px-6 py-4 gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <LayoutDashboard size={20} strokeWidth={2} className="text-police-green" />
-              <h1 className="text-lg font-bold text-slate-900">Police Station Dashboard</h1>
-            </div>
-            <p className="text-sm text-slate-500 hidden md:block">Banjara Hills Police Station, Hyderabad</p>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Always-visible inline search bar with field dropdown */}
-            <div className="flex items-center gap-1">
-              {/* Field selector */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setFieldMenuOpen((o) => !o)}
-                  className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
-                >
-                  {FIELD_LABELS[searchField]}
-                  <ChevronDown size={12} strokeWidth={2} />
-                </button>
-                {fieldMenuOpen && (
-                  <div className="absolute top-full mt-1 left-0 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[120px]">
-                    {(Object.keys(FIELD_LABELS) as SearchField[]).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          setSearchField(key);
-                          setFieldMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
-                          searchField === key ? 'text-police-green font-semibold' : 'text-slate-700'
-                        }`}
-                      >
-                        {FIELD_LABELS[key]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {/* Search input with inline icon and clear button */}
-              <div className="relative">
-                <Search size={14} strokeWidth={2} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <Input
-                  id="search-entry"
-                  placeholder={`Search by ${FIELD_LABELS[searchField]}…`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 w-52 h-9 text-sm pr-7"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                  >
-                    <X size={13} strokeWidth={2} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* New Seizure Entry button */}
-            <Button
-              variant="primary"
-              onClick={handleNewSeizure}
-              className="flex items-center gap-2 px-4 py-2.5"
-            >
-              <Plus size={16} strokeWidth={2} /> New Seizure Entry
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <div className="px-6 py-6 space-y-6 max-w-7xl mx-auto">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-slate-400">
-          <Link to="/" className="hover:text-slate-600 transition-colors">Home</Link>
-          <ChevronRight size={12} strokeWidth={2} />
-          <span className="text-slate-600">Dashboard</span>
-        </nav>
-
-        {/* KPI Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPICard
-            title="Total Seized"
-            value="142"
-            subtitle="Vehicles in custody"
-            trend="+8 this month"
-            trendColor="text-green-600"
-            Icon={Truck}
-            iconBg="bg-green-50"
-            iconColor="text-green-600"
-          />
-          <KPICard
-            title="Pending Notices"
-            value="34"
-            subtitle="Awaiting delivery"
-            trend="2 overdue"
-            trendColor="text-red-600"
-            Icon={FileText}
-            iconBg="bg-red-50"
-            iconColor="text-red-600"
-          />
-          <KPICard
-            title="Eligible for Auction"
-            value="58"
-            subtitle="Cleared for auction"
-            trend="12 since last week"
-            trendColor="text-blue-600"
-            Icon={ShieldAlert}
-            iconBg="bg-blue-50"
-            iconColor="text-blue-600"
-          />
-          <KPICard
-            title="Auctioned"
-            value="29"
-            subtitle="Sold this cycle"
-            trend="₹38,500 realized"
-            trendColor="text-amber-600"
-            Icon={DollarSign}
-            iconBg="bg-amber-50"
-            iconColor="text-amber-600"
-          />
-        </div>
-
-        {/* Middle Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Notice Compliance */}
-          <div className="lg:col-span-4">
-            <ComplianceChart />
-          </div>
-
-          {/* Center: Quick Actions */}
-          <div className="lg:col-span-4">
-            <QuickActions />
-          </div>
-
-          {/* Right: Alerts & Flags */}
-          <div className="lg:col-span-4">
-            <AlertsTicker />
-          </div>
-        </div>
-
-        {/* Data Table */}
-        <RecentSeizuresTable searchQuery={searchQuery} searchField={searchField} />
+      {/* KPI Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPICard
+          title="Total Seized"
+          value="142"
+          subtitle="Vehicles in custody"
+          trend="+8 this month"
+          trendColor="text-green-600"
+          Icon={Truck}
+          iconBg="bg-green-50"
+          iconColor="text-green-600"
+        />
+        <KPICard
+          title="Pending Notices"
+          value="34"
+          subtitle="Awaiting delivery"
+          trend="2 overdue"
+          trendColor="text-red-600"
+          Icon={FileText}
+          iconBg="bg-red-50"
+          iconColor="text-red-600"
+        />
+        <KPICard
+          title="Eligible for Auction"
+          value="58"
+          subtitle="Cleared for auction"
+          trend="12 since last week"
+          trendColor="text-green-600"
+          Icon={ShieldAlert}
+          iconBg="bg-blue-50"
+          iconColor="text-blue-600"
+        />
+        <KPICard
+          title="Auctioned"
+          value="29"
+          subtitle="Sold this cycle"
+          trend="₹38,500 realized"
+          trendColor="text-green-600"
+          Icon={DollarSign}
+          iconBg="bg-amber-50"
+          iconColor="text-amber-600"
+        />
       </div>
+
+      {/* Middle Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-4">
+          <ComplianceChart />
+        </div>
+        <div className="lg:col-span-4">
+          <QuickActions />
+        </div>
+        <div className="lg:col-span-4">
+          <AlertsTicker />
+        </div>
+      </div>
+
+      {/* Seizures table */}
+      <RecentSeizuresTable />
     </div>
-  );
-};
+  </div>
+);
 
 export default PSDashboard;
