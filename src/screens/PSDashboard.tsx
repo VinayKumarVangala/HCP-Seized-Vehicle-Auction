@@ -101,13 +101,6 @@ const RECENT_SEIZURES = RECENT_SEIZURES_RAW.map((s, idx) => ({
 
 type SeizureRow = (typeof RECENT_SEIZURES)[number];
 
-// Derives a Tailwind accent bar class from the KPI trend colour token.
-const KPI_ACCENT: Record<string, string> = {
-  'text-green-600': 'bg-green-500',
-  'text-red-600': 'bg-red-500',
-  'text-amber-600': 'bg-amber-500',
-  'text-blue-600': 'bg-blue-500',
-};
 
 // -------------------------------------------------------------------
 // Sub-components
@@ -120,8 +113,6 @@ interface KPICardProps {
   trend: string;
   trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600';
   Icon: React.ElementType;
-  iconBg: string;
-  iconColor: string;
 }
 
 const KPICard = ({
@@ -131,19 +122,14 @@ const KPICard = ({
   trend,
   trendColor,
   Icon,
-  iconBg,
-  iconColor,
 }: KPICardProps) => (
-  <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-sm overflow-hidden">
-    <div className={`absolute top-0 left-0 w-full h-1 ${KPI_ACCENT[trendColor] ?? 'bg-slate-100'}`} />
+  <div className="rounded-md border border-slate-200 bg-white p-5">
     <div className="flex justify-between items-start mb-4">
-      <div className="flex items-center gap-3">
-        <div className={`p-2 rounded-lg ${iconBg} ${iconColor}`}>
-          <Icon size={20} strokeWidth={2.5} />
-        </div>
+      <div className="flex items-center gap-2">
+        <Icon size={15} strokeWidth={2} className="text-slate-400 shrink-0" />
         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{title}</span>
       </div>
-      <div className={`text-sm font-medium ${trendColor}`}>
+      <div className={`text-xs font-medium ${trendColor}`}>
         {trend}
       </div>
     </div>
@@ -170,9 +156,9 @@ const ComplianceItem = ({ item, total }: ComplianceItemProps) => {
           <p className="text-xs text-slate-500">{item.value} notices</p>
         </div>
       </div>
-      <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+      <div className="w-24 h-2 bg-slate-100 rounded-none overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-500 ease-out"
+          className="h-full rounded-none transition-all duration-500 ease-out"
           style={{
             width: `${percent}%`,
             backgroundColor:
@@ -605,7 +591,7 @@ export const PSDashboard = () => (
       </nav>
 
       {/* KPI Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KPICard
           title="Total Seized"
           value="142"
@@ -613,8 +599,6 @@ export const PSDashboard = () => (
           trend="+8 this month"
           trendColor="text-green-600"
           Icon={Truck}
-          iconBg="bg-green-50"
-          iconColor="text-green-600"
         />
         <KPICard
           title="Pending Notices"
@@ -623,8 +607,6 @@ export const PSDashboard = () => (
           trend="2 overdue"
           trendColor="text-red-600"
           Icon={FileText}
-          iconBg="bg-red-50"
-          iconColor="text-red-600"
         />
         <KPICard
           title="Eligible for Auction"
@@ -633,8 +615,6 @@ export const PSDashboard = () => (
           trend="12 since last week"
           trendColor="text-green-600"
           Icon={ShieldAlert}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
         />
         <KPICard
           title="Auctioned"
@@ -643,8 +623,6 @@ export const PSDashboard = () => (
           trend="₹38,500 realized"
           trendColor="text-green-600"
           Icon={DollarSign}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
         />
         <KPICard
           title="Claim Period Expiring"
@@ -653,8 +631,30 @@ export const PSDashboard = () => (
           trend="Needs final notice"
           trendColor="text-amber-600"
           Icon={Bell}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
+        />
+        <KPICard
+          title="SHO Approvals Pending"
+          value="2"
+          subtitle="Awaiting SHO review"
+          trend="2 submitted today"
+          trendColor="text-amber-600"
+          Icon={ShieldAlert}
+        />
+        <KPICard
+          title="Court Stay Orders"
+          value="1"
+          subtitle="Active court holds"
+          trend="No new today"
+          trendColor="text-blue-600"
+          Icon={Gavel}
+        />
+        <KPICard
+          title="Est. Total Valuation"
+          value="₹12.4Cr"
+          subtitle="In-custody asset value"
+          trend="+₹1.2Cr this month"
+          trendColor="text-green-600"
+          Icon={Activity}
         />
       </div>
 

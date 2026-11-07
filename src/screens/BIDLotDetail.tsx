@@ -26,7 +26,82 @@ import {
   Info,
   X,
   ClipboardList,
+  TrendingUp,
 } from 'lucide-react'
+
+// -------------------------------------------------------------------
+// Bid History Data
+// -------------------------------------------------------------------
+
+const MOCK_BID_HISTORY = [
+  { time: '10:05', amount: 350000, bidder: 'B***01' },
+  { time: '10:12', amount: 355000, bidder: 'B***07' },
+  { time: '10:18', amount: 360000, bidder: 'B***01' },
+  { time: '10:25', amount: 365000, bidder: 'B***15' },
+  { time: '10:31', amount: 370000, bidder: 'B***07' },
+  { time: '10:38', amount: 375000, bidder: 'B***01' },
+  { time: '10:44', amount: 380000, bidder: 'B***23' },
+]
+
+// -------------------------------------------------------------------
+// Bid History Chart (SVG polyline)
+// -------------------------------------------------------------------
+
+const BidHistoryChart = () => {
+  const bids = MOCK_BID_HISTORY
+  const W = 480; const H = 160
+  const PAD = { top: 16, right: 16, bottom: 32, left: 60 }
+  const chartW = W - PAD.left - PAD.right
+  const chartH = H - PAD.top - PAD.bottom
+
+  const amounts = bids.map((b) => b.amount)
+  const minAmt = Math.min(...amounts) - 5000
+  const maxAmt = Math.max(...amounts) + 5000
+
+  const xScale = (i: number) => PAD.left + (i / (bids.length - 1)) * chartW
+  const yScale = (v: number) => PAD.top + chartH - ((v - minAmt) / (maxAmt - minAmt)) * chartH
+
+  const points = bids.map((b, i) => `${xScale(i)},${yScale(b.amount)}`).join(' ')
+  const fillPts = `${PAD.left},${PAD.top + chartH} ${points} ${xScale(bids.length - 1)},${PAD.top + chartH}`
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: 160 }} role="img" aria-label="Bid history chart">
+      {/* Grid lines */}
+      {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+        const y = PAD.top + chartH * (1 - t)
+        const v = minAmt + (maxAmt - minAmt) * t
+        return (
+          <g key={t}>
+            <line x1={PAD.left} y1={y} x2={W - PAD.right} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+            <text x={PAD.left - 4} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
+              ₹{(v / 1000).toFixed(0)}K
+            </text>
+          </g>
+        )
+      })}
+      {/* Area fill */}
+      <polygon points={fillPts} fill="#16a34a" fillOpacity="0.07" />
+      {/* Polyline */}
+      <polyline
+        points={points}
+        fill="none"
+        stroke="#16a34a"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Dots + X-axis time labels */}
+      {bids.map((b, i) => (
+        <g key={i}>
+          <circle cx={xScale(i)} cy={yScale(b.amount)} r="4" fill="#16a34a" stroke="white" strokeWidth="2" />
+          <text x={xScale(i)} y={H - 6} textAnchor="middle" fontSize="9" fill="#94a3b8">
+            {b.time}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
 
 interface LotDetail {
   id: string
@@ -379,6 +454,32 @@ export const BIDLotDetail = () => {
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Parts Present</p>
                 <p className="font-medium text-slate-700">Spare tyre, jack</p>
               </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Bid History Chart */}
+        <Card className="overflow-hidden mb-6">
+          <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+            <TrendingUp size={16} strokeWidth={2} className="text-police-green" />
+            <h3 className="text-sm font-bold text-slate-900">Bid History</h3>
+            <span className="ml-auto text-xs text-slate-400">{MOCK_BID_HISTORY.length} bids</span>
+          </div>
+          <div className="p-4">
+            <BidHistoryChart />
+            <div className="mt-4 border-t border-slate-100 pt-3 space-y-0">
+              {MOCK_BID_HISTORY.slice().reverse().map((b, i) => (
+                <div key={i} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-green-500' : 'bg-slate-300'}`} />
+                    <span className="text-xs text-slate-400 font-mono w-10">{b.time}</span>
+                    <span className="text-xs font-medium text-slate-600">{b.bidder}</span>
+                  </div>
+                  <span className={`text-sm font-semibold ${i === 0 ? 'text-police-green' : 'text-slate-700'}`}>
+                    ₹{b.amount.toLocaleString()}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </Card>

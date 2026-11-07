@@ -28,7 +28,6 @@ import {
   Modal,
   RadioGroup,
   Spinner,
-  Bell,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -736,16 +735,16 @@ const SidebarNav = ({
                   to={`/${item.route}`}
                   aria-current={active ? "page" : undefined}
                   aria-label={item.label}
-                  className={`flex items-center gap-3 rounded-lg py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
-                    collapsed ? "justify-center px-2" : "border-l-4 px-3"
+                  className={`flex items-center gap-3 rounded-md py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
+                    collapsed ? "justify-center px-2" : "border-l-[3px] px-3"
                   } ${
                     active
                       ? collapsed
-                        ? "bg-police-green text-white"
-                        : "border-police-gold bg-police-green text-white"
+                        ? "bg-green-50 text-green-800"
+                        : "border-police-green bg-green-50 text-green-800 font-medium"
                       : collapsed
-                        ? "text-police-text hover:bg-police-light"
-                        : "border-transparent text-police-text hover:bg-police-light"
+                        ? "text-police-text hover:bg-green-50/60"
+                        : "border-transparent text-police-text hover:bg-green-50/60"
                   }`}
                 >
                   <Icon size={18} className="shrink-0" />
@@ -1002,6 +1001,29 @@ const GLOBAL_SEARCH_FIELDS: Record<
   ownerName:  { label: "Owner / Driver", placeholder: "Enter name…" },
   chassisNo:  { label: "Chassis / Engine No", placeholder: "e.g. MAKEA051…" },
 }
+
+/* ------------------------------------------------------------------ */
+/* Custom SVG notify icon                                             */
+/* ------------------------------------------------------------------ */
+
+const NotifyBellSVG = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M12 2a1 1 0 0 1 1 1v.3A6 6 0 0 1 18 9v3.6l1.78 2.67A.5.5 0 0 1 19.37 16H4.63a.5.5 0 0 1-.41-.73L6 12.6V9A6 6 0 0 1 11 3.3V3a1 1 0 0 1 1-1z"
+      fill="currentColor"
+      fillOpacity="0.12"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9.5 16a2.5 2.5 0 0 0 5 0"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+  </svg>
+)
 
 /* ------------------------------------------------------------------ */
 /* Shell                                                              */
@@ -1416,7 +1438,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             }
             className="relative px-2! border border-slate-200 hover:border-police-green/40 hover:bg-police-light rounded-lg"
           >
-            <Bell size={20} />
+            <NotifyBellSVG />
             {unreadCount > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-police-danger px-1 text-[10px] font-bold text-white">
                 {unreadCount > 9 ? "9+" : unreadCount}
@@ -1434,7 +1456,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
       <div className="flex min-h-0 flex-1">
         {/* Desktop sidebar */}
         <aside
-          className={`hidden lg:flex shrink-0 flex-col border-r border-police-border bg-white transition-[width] duration-200 overflow-x-hidden ${
+          className={`hidden lg:flex shrink-0 flex-col border-r border-police-border bg-white transition-[width] duration-200 ${
             sidebarCollapsed ? "w-[64px]" : "w-64"
           }`}
         >

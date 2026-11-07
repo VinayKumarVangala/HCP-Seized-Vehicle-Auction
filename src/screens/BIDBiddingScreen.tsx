@@ -186,7 +186,14 @@ export const BIDBiddingScreen = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Place Bid</h1>
+            <div className="flex items-center gap-2 mb-0.5">
+              <h1 className="text-xl font-bold text-slate-900">Place Bid</h1>
+              {/* Real-time status indicator */}
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700 text-[11px] font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                LIVE
+              </span>
+            </div>
             <p className="text-sm text-slate-500">
               Lot {id} — Real-time bidder interface
             </p>
@@ -386,6 +393,30 @@ export const BIDBiddingScreen = () => {
           </Card>
         </div>
       </main>
+
+      {/* Mobile sticky bid bar — only on small screens */}
+      <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-3 shadow-[0_-2px_8px_rgba(0,0,0,0.06)]">
+        <div className="flex-1 min-w-0">
+          <p className="text-[11px] text-slate-500 leading-none">Current Bid</p>
+          <p className="text-lg font-bold font-mono text-police-green leading-tight">₹{currentBid.toLocaleString()}</p>
+        </div>
+        <Input
+          id="mobileBidAmount"
+          placeholder={`Min ₹${(currentBid + minIncrement).toLocaleString()}`}
+          type="number"
+          value={myBid}
+          onChange={(e) => setMyBid(e.target.value)}
+          className="w-36 text-sm"
+        />
+        <Button
+          variant="primary"
+          onClick={placeBid}
+          disabled={courtHold || bidding}
+          className="shrink-0 px-4"
+        >
+          {bidding ? 'Placing…' : 'Bid'}
+        </Button>
+      </div>
     </div>
   )
 }
