@@ -14,7 +14,9 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Card, Button, Badge, Input } from '../shared/ui'
+import { StarIcon, StarFilledIcon } from '../shared/ui'
 import { apiService } from '../api/service'
+import { useAuth } from '../contexts/AuthContext'
 import {
   FileText,
   Package,
@@ -160,10 +162,21 @@ const KPICard = ({
 
 export const BIDBrowse = () => {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [lots, setLots] = useState<LotRow[]>([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'published' | 'closed'>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [watchedLotIds, setWatchedLotIds] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    // Load watchlist
+    if (user) {
+      apiService.getWatchlist(user.employeeId).then((items) => {
+        setWatchedLotIds(new Set(items.map((w) => w.lotId)))
+      }).catch(() => {})
+    }
+  }, [user])
 
   useEffect(() => {
     const load = async () => {
@@ -217,6 +230,29 @@ export const BIDBrowse = () => {
 
   const viewLot = (id: string) => {
     navigate(`/bid-lot-detail/${id}`)
+  }
+
+  const toggleWatchlist = async (lotId: string) => {
+    if (!user) return
+    const isWatched = watchedLotIds.has(lotId)
+    setWatchedLotIds((prev) => {
+      const next = new Set(prev)
+      if (isWatched) next.delete(lotId)
+      else next.add(lotId)
+      return next
+    })
+    try {
+      if (isWatched) await apiService.removeFromWatchlist(user.employeeId, lotId)
+      else await apiService.addToWatchlist(user.employeeId, lotId)
+    } catch {
+      // revert on error
+      setWatchedLotIds((prev) => {
+        const next = new Set(prev)
+        if (isWatched) next.add(lotId)
+        else next.delete(lotId)
+        return next
+      })
+    }
   }
 
   if (loading) {
@@ -372,6 +408,7 @@ export const BIDBrowse = () => {
                       'Reserve Price',
                       'Current Bid',
                       'Ends',
+                      '',
                       'Action',
                     ].map(
                       (col) => (
@@ -418,6 +455,18 @@ export const BIDBrowse = () => {
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">
                         {row.endDate}
+                      </td>
+                      <td className="px-2 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleWatchlist(row.id)}
+                          className="p-1.5 rounded-full hover:bg-amber-50 transition-colors"
+                          title={watchedLotIds.has(row.id) ? 'Remove from watchlist' : 'Add to watchlist'}
+                        >
+                          {watchedLotIds.has(row.id)
+                            ? <StarFilledIcon size={18} className="text-amber-500" />
+                            : <StarIcon size={18} className="text-slate-300 hover:text-amber-400" />}
+                        </button>
                       </td>
                       <td className="px-4 py-3.5">
                         <Button

@@ -14,6 +14,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Card, Button, Badge, Input } from '../shared/ui'
+import { apiService } from '../api/service'
 import {
   LayoutDashboard,
   DollarSign,
@@ -152,11 +153,22 @@ export const FinDashboard = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending' | 'failed' | 'refunded'>('all')
   const [searchQuery, setSearchQuery] = useState('')
 
+  // Live KPIs from service
+  const [pendingEMDCount, setPendingEMDCount] = useState(0)
+  const [overduePayCount, setOverduePayCount] = useState(0)
+  const [forfeitedEMDCount, setForfeitedEMDCount] = useState(0)
+
   useEffect(() => {
     const load = async () => {
       try {
-        // Finance data would come from a payments endpoint
         setPayments([...MOCK_PAYMENTS])
+        const [refunds, saleConfs] = await Promise.all([
+          apiService.getEMDRefunds({}),
+          apiService.getSaleConfirmations(),
+        ])
+        setPendingEMDCount(refunds.data.filter((r) => r.status === 'eligible' || r.status === 'initiated').length)
+        setOverduePayCount(saleConfs.data.filter((s) => s.paymentStatus === 'overdue').length)
+        setForfeitedEMDCount(refunds.data.filter((r) => r.status === 'forfeited').length)
       } catch {
         setPayments([...MOCK_PAYMENTS])
       } finally {
@@ -280,6 +292,44 @@ export const FinDashboard = () => {
             iconBg="bg-slate-50"
             iconColor="text-slate-600"
           />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <Link to="/fin-emd-refunds" className="block hover:no-underline">
+            <KPICard
+              title="Pending EMD Refunds"
+              value={pendingEMDCount}
+              subtitle="Eligible or initiated"
+              trend={pendingEMDCount > 0 ? '⚠ Action needed' : 'All clear'}
+              trendColor={pendingEMDCount > 0 ? 'text-amber-600' : 'text-slate-600'}
+              Icon={CreditCard}
+              iconBg="bg-amber-50"
+              iconColor="text-amber-600"
+            />
+          </Link>
+          <Link to="/fin-payment-defaults" className="block hover:no-underline">
+            <KPICard
+              title="Overdue Sale Payments"
+              value={overduePayCount}
+              subtitle="Deadline passed, unpaid"
+              trend={overduePayCount > 0 ? '⚠ Action needed' : 'All clear'}
+              trendColor={overduePayCount > 0 ? 'text-red-600' : 'text-slate-600'}
+              Icon={AlertTriangle}
+              iconBg="bg-red-50"
+              iconColor="text-red-600"
+            />
+          </Link>
+          <Link to="/fin-emd-refunds" className="block hover:no-underline">
+            <KPICard
+              title="Forfeited EMDs"
+              value={forfeitedEMDCount}
+              subtitle="Winner defaults this cycle"
+              trend="+0 this month"
+              trendColor="text-slate-600"
+              Icon={DollarSign}
+              iconBg="bg-slate-50"
+              iconColor="text-slate-600"
+            />
+          </Link>
         </div>
       </div>
 

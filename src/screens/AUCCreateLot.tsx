@@ -160,13 +160,31 @@ export const AUCCreateLot = () => {
                   }
                 />
                 <Input
-                  label="End Date"
+                  label="End Date (Scheduled Close)"
                   type="datetime-local"
                   onChange={(e) =>
                     setForm({ ...form, endDate: e.target.value })
                   }
                 />
+                <Input
+                  label="Hard Close Time (absolute)"
+                  type="datetime-local"
+                  onChange={(e) =>
+                    setForm({ ...form, hardCloseTime: e.target.value })
+                  }
+                  id="hardCloseTime"
+                />
+                <Input
+                  label="Max Anti-Snipe Extensions"
+                  type="number"
+                  defaultValue="3"
+                  onChange={(e) =>
+                    setForm({ ...form, maxExtensions: Number(e.target.value) })
+                  }
+                  id="maxExtensions"
+                />
               </div>
+              <p className="text-xs text-slate-500">Hard Close Time overrides extensions — the lot closes absolutely at this time regardless of snipe-extension rules.</p>
               <Button variant="secondary" onClick={back}>
                 Back
               </Button>

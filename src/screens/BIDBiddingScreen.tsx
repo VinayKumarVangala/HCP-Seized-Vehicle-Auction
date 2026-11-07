@@ -15,7 +15,9 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Card, Button, Input, Badge } from '../shared/ui'
 import { wsService } from '../api/websocket'
-import type { WebSocketMessageType } from '../api/types'
+import { apiService } from '../api/service'
+import { useAuth } from '../contexts/AuthContext'
+import type { WebSocketMessageType, BidResult } from '../api/types'
 import {
   DollarSign,
   ChevronRight,
@@ -25,6 +27,7 @@ import {
   CheckCircle2,
   RefreshCw,
   Activity,
+  Gavel,
 } from 'lucide-react'
 
 
@@ -69,44 +72,93 @@ const Timer = ({ endDate }: { endDate: string }) => {
 export const BIDBiddingScreen = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [currentBid, setCurrentBid] = useState(380000)
   const [myBid, setMyBid] = useState('')
   const [maxBid, setMaxBid] = useState('')
   const [autoBid, setAutoBid] = useState(false)
+  const [autoBidSaving, setAutoBidSaving] = useState(false)
   const [isWinning, setIsWinning] = useState(true)
   const [lastBid, setLastBid] = useState(380000)
+  const [bidResult, setBidResult] = useState<BidResult | null>(null)
+  const [bidding, setBidding] = useState(false)
+  const [courtHold] = useState(false)
+  const [extensionCount, setExtensionCount] = useState(0)
+  const [maxExtensions] = useState(3)
+  const [minIncrement] = useState(5000)
 
   useEffect(() => {
     const unsub = wsService.subscribe(
       'auction:bid_placed' as WebSocketMessageType,
       (msg: any) => {
         setCurrentBid(msg.payload.amount)
-        if (msg.payload.bidderId !== 'current') {
+        if (msg.payload.bidderId !== user?.employeeId) {
           setIsWinning(false)
         }
       },
     )
-    return () => unsub()
-  }, [])
-
-  const placeBid = () => {
-    const amount = Number(myBid)
-    if (!amount || amount <= currentBid) {
-      alert('Bid must be higher than current bid')
-      return
+    // Load existing auto-bid config
+    if (id && user) {
+      apiService.getAutoBid(id, user.employeeId).then((ab) => {
+        if (ab && ab.isActive) {
+          setAutoBid(true)
+          setMaxBid(String(ab.maxAmount))
+        }
+      }).catch(() => {})
     }
-    setCurrentBid(amount)
-    setMyBid('')
-    setIsWinning(true)
-    setLastBid(amount)
+    return () => unsub()
+  }, [id, user])
+
+  const placeBid = async () => {
+    if (!id || !user) return
+    const amount = Number(myBid)
+    if (!amount) return
+    setBidding(true)
+    setBidResult(null)
+    try {
+      const result = await apiService.placeBidAtomic(id, user.employeeId, amount)
+      setBidResult(result)
+      if (result.success) {
+        setCurrentBid(amount)
+        setMyBid('')
+        setIsWinning(true)
+        setLastBid(amount)
+        if (result.extensionApplied) setExtensionCount((c) => c + 1)
+      }
+    } catch {
+      setBidResult({ success: false, reason: 'LOT_NOT_FOUND' })
+    } finally {
+      setBidding(false)
+    }
   }
 
-  const toggleAutoBid = () => {
-    setAutoBid(!autoBid)
+  const saveAutoBid = async () => {
+    if (!id || !user) return
+    setAutoBidSaving(true)
+    try {
+      if (autoBid && maxBid) {
+        await apiService.setAutoBid(id, user.employeeId, Number(maxBid))
+      } else {
+        await apiService.cancelAutoBid(id, user.employeeId)
+      }
+    } finally {
+      setAutoBidSaving(false)
+    }
   }
 
   const goBack = () => {
     navigate(`/bid-lot-detail/${id}`)
+  }
+
+  const bidResultMsg: Record<string, string> = {
+    LOT_NOT_FOUND: 'Lot not found.',
+    LOT_NOT_LIVE: 'This lot is not currently live.',
+    COURT_HOLD: 'This lot is under a court stay and cannot receive bids.',
+    HARD_CLOSED: 'This lot has reached its hard close time.',
+    BELOW_MIN_INCREMENT: `Bid must be at least ₹${bidResult?.minimumRequired?.toLocaleString('en-IN') ?? '—'}.`,
+    EMD_NOT_PAID: 'You must pay the EMD before placing a bid.',
+    SELF_OUTBID: 'You are already the highest bidder.',
+    RATE_LIMITED: 'You are placing bids too quickly. Please wait.',
   }
 
   return (
@@ -149,6 +201,29 @@ export const BIDBiddingScreen = () => {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-24">
+        {/* Court Hold Banner */}
+        {courtHold && (
+          <div className="mb-4 flex items-start gap-3 p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm">
+            <Gavel size={18} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-semibold">Court Stay Active</p>
+              <p className="text-xs mt-0.5">This lot is under a court order and cannot accept bids until the stay is vacated.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Bid Result Feedback */}
+        {bidResult && (
+          <div className={`mb-4 p-3 rounded-xl border text-sm flex items-start gap-2 ${bidResult.success ? 'bg-green-50 border-green-300 text-green-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
+            {bidResult.success ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <AlertTriangle size={16} className="mt-0.5 shrink-0" />}
+            <span>
+              {bidResult.success
+                ? `Bid placed successfully!${bidResult.extensionApplied ? ' Auction extended.' : ''}`
+                : (bidResult.reason ? bidResultMsg[bidResult.reason] ?? bidResult.reason : 'Bid rejected.')}
+            </span>
+          </div>
+        )}
+
         {/* Current Bid Card */}
         <Card className="overflow-hidden mb-6">
           <div className="p-5 border-b border-slate-100 flex items-center gap-2">
@@ -168,7 +243,7 @@ export const BIDBiddingScreen = () => {
             <div className="mt-6 flex items-center gap-3">
               <Input
                 id="bidAmount"
-                placeholder="Your bid amount"
+                placeholder={`Min ₹${(currentBid + minIncrement).toLocaleString()}`}
                 type="number"
                 value={myBid}
                 onChange={(e) => setMyBid(e.target.value)}
@@ -177,11 +252,13 @@ export const BIDBiddingScreen = () => {
               <Button
                 variant="primary"
                 onClick={placeBid}
+                disabled={courtHold || bidding}
                 className="whitespace-nowrap px-6"
               >
-                Place Bid
+                {bidding ? 'Placing…' : 'Place Bid'}
               </Button>
             </div>
+            <p className="text-xs text-slate-400 mt-2 text-center">Minimum increment: ₹{minIncrement.toLocaleString()}</p>
           </div>
         </Card>
 
@@ -191,7 +268,7 @@ export const BIDBiddingScreen = () => {
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
               <Activity size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Auto-Bid</h3>
+              <h3 className="text-sm font-bold text-slate-900">Auto-Bid (Proxy)</h3>
             </div>
             <div className="p-4 space-y-4">
               <div className="flex items-center justify-between">
@@ -199,7 +276,7 @@ export const BIDBiddingScreen = () => {
                   <input
                     type="checkbox"
                     checked={autoBid}
-                    onChange={toggleAutoBid}
+                    onChange={() => setAutoBid((v) => !v)}
                     className="rounded border-slate-300 text-police-green focus:ring-police-green"
                   />
                   <label className="text-sm text-slate-700">Enable auto-bidding</label>
@@ -220,9 +297,14 @@ export const BIDBiddingScreen = () => {
                 disabled={!autoBid}
                 className="bg-slate-50"
               />
-              <p className="text-xs text-slate-500">
-                System will bid on your behalf up to your maximum.
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-slate-500">
+                  System bids on your behalf up to your maximum.
+                </p>
+                <Button size="sm" variant="ghost" onClick={saveAutoBid} disabled={autoBidSaving}>
+                  {autoBidSaving ? 'Saving…' : 'Save'}
+                </Button>
+              </div>
             </div>
           </Card>
 
@@ -272,10 +354,14 @@ export const BIDBiddingScreen = () => {
             </div>
             <div className="p-6">
               <Timer endDate="2026-03-01T12:00:00" />
-              <p className="text-xs text-slate-500 mt-3 text-center">
-                Timer auto-extends by 10 minutes if a bid is placed in the
-                last 10 minutes.
-              </p>
+              <div className="mt-3 text-center space-y-1">
+                <p className="text-xs text-slate-500">
+                  Timer auto-extends if a bid lands in the last few minutes.
+                </p>
+                <p className="text-xs font-medium text-slate-600">
+                  Extensions: {extensionCount} / {maxExtensions}
+                </p>
+              </div>
             </div>
           </Card>
 

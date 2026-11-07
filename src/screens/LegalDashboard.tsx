@@ -307,6 +307,30 @@ export const LegalDashboard = () => {
             iconColor="text-blue-600"
           />
         </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <Link to="/legal-court-stays" className="block hover:no-underline">
+            <KPICard
+              title="Active Court Stays"
+              value={stayCount}
+              subtitle="Lots blocked from auction"
+              trend={stayCount > 0 ? '⚠ Action needed' : 'None active'}
+              trendColor={stayCount > 0 ? 'text-red-600' : 'text-green-600'}
+              Icon={Gavel}
+              iconBg="bg-red-50"
+              iconColor="text-red-600"
+            />
+          </Link>
+          <KPICard
+            title="Claim Period Expiring"
+            value="4"
+            subtitle="Vehicles within 14 days of expiry"
+            trend="Needs final notice"
+            trendColor="text-amber-600"
+            Icon={ShieldAlert}
+            iconBg="bg-amber-50"
+            iconColor="text-amber-600"
+          />
+        </div>
       </div>
 
       {/* Filter Bar + Table */}

@@ -646,6 +646,16 @@ export const PSDashboard = () => (
           iconBg="bg-amber-50"
           iconColor="text-amber-600"
         />
+        <KPICard
+          title="Claim Period Expiring"
+          value="7"
+          subtitle="Expires within 14 days"
+          trend="Needs final notice"
+          trendColor="text-amber-600"
+          Icon={Bell}
+          iconBg="bg-amber-50"
+          iconColor="text-amber-600"
+        />
       </div>
 
       {/* Middle Row */}

@@ -3,7 +3,7 @@
  * Track Registered Post, Speed Post, Newspaper notices (PS-07).
  */
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Card,
   PageHeader,
@@ -11,17 +11,38 @@ import {
   Table,
   Button,
   NoticeTracker,
+  Alert,
+  Modal,
+  Textarea,
 } from "../shared/ui"
 import { apiService } from "../api/service"
-import { useEffect } from "react"
 
 export const PSNoticeTracking = () => {
   const [seizures, setSeizures] = useState<any[]>([])
   const [selected, setSelected] = useState<string>("")
+  const [waiveModal, setWaiveModal] = useState<string | null>(null)
+  const [waiveReason, setWaiveReason] = useState("")
+  const [waivedIds, setWaivedIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     apiService.getSeizures({ limit: 50 }).then((r) => setSeizures(r.data))
   }, [])
+
+  const expiringSoon = seizures.filter((s) => {
+    if (!s.claimPeriodEndDate) return false
+    const daysLeft = (new Date(s.claimPeriodEndDate).getTime() - Date.now()) / 86400000
+    return daysLeft >= 0 && daysLeft <= 14
+  })
+
+  const handleWaive = async () => {
+    if (!waiveModal || !waiveReason) return
+    try {
+      await apiService.waiveClaimPeriod(waiveModal, waiveReason, "current-officer")
+      setWaivedIds((p) => new Set([...p, waiveModal]))
+    } catch { /* ignore */ }
+    setWaiveModal(null)
+    setWaiveReason("")
+  }
 
   const sel = seizures.find((s) => s.id === selected)
 
@@ -31,6 +52,15 @@ export const PSNoticeTracking = () => {
         title="Notice Tracking"
         subtitle="3-notice compliance table + delivery status drawer"
       />
+
+      {/* Claim Period Expiry Banner */}
+      {expiringSoon.length > 0 && (
+        <Alert type="warning" className="mb-4">
+          <strong>{expiringSoon.length} seizure{expiringSoon.length > 1 ? 's' : ''}</strong> have claim periods expiring within 14 days.
+          A Final Notice must be sent before the period closes.
+        </Alert>
+      )}
+
       <Card padding="md">
         <Table
           columns={[
@@ -108,13 +138,33 @@ export const PSNoticeTracking = () => {
             ]}
             data={sel.notices || []}
           />
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex gap-2 flex-wrap">
             <Button variant="primary" onClick={() => alert("Notice recorded")}>
               Record Notice
             </Button>
+            {sel && !waivedIds.has(sel.id) && (
+              <Button variant="ghost" onClick={() => { setWaiveReason(""); setWaiveModal(sel.id) }}>
+                Waive Claim Period
+              </Button>
+            )}
+            {sel && waivedIds.has(sel.id) && (
+              <Badge variant="success">Claim Period Waived</Badge>
+            )}
           </div>
         </Card>
       )}
+
+      {/* Waive Claim Period Modal */}
+      <Modal open={!!waiveModal} onClose={() => setWaiveModal(null)} title="Waive Claim Period">
+        <div className="space-y-3 w-full max-w-sm">
+          <p className="text-sm text-slate-600">Confirm that the owner has voluntarily waived their claim period for this seizure.</p>
+          <Textarea id="waive-reason" label="Waiver Reason *" value={waiveReason} onChange={(e) => setWaiveReason(e.target.value)} rows={3} />
+          <div className="flex justify-between pt-2 border-t border-slate-100">
+            <Button variant="ghost" onClick={() => setWaiveModal(null)}>Cancel</Button>
+            <Button variant="primary" onClick={handleWaive} disabled={!waiveReason}>Confirm Waiver</Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
