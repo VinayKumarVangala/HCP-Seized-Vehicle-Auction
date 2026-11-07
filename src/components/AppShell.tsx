@@ -1414,6 +1414,19 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                       const rows = parseImportCSV(text)
                       setImportedRows(rows)
                       setImportModalOpen(true)
+                      if (rows.length > 0 && user) {
+                        const regNos = rows.slice(0, 3).map((r) => r.registrationNumber).join(", ")
+                        const suffix = rows.length > 3 ? ` +${rows.length - 3} more` : ""
+                        apiService.addActivityLog({
+                          type: "csv_import",
+                          title: "Bulk CSV import",
+                          description: `${rows.length} vehicle${rows.length > 1 ? "s" : ""} imported via CSV: ${regNos}${suffix}`,
+                          performedBy: user.name,
+                          performedByRole: user.role,
+                          timestamp: new Date().toISOString(),
+                          metadata: { count: String(rows.length), source: "csv" },
+                        })
+                      }
                     }
                     reader.readAsText(file)
                     e.target.value = ''
@@ -1602,7 +1615,17 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         open={importModalOpen}
         onClose={() => setImportModalOpen(false)}
         rows={importedRows}
-        onEdit={(row) => navigate('/ps-new-seizure', { state: { prefillRow: row, startAtDocs: true } })}
+        onEdit={(row) => {
+          const idx = importedRows.indexOf(row)
+          navigate('/ps-new-seizure', {
+            state: {
+              prefillRow: row,
+              startAtDocs: true,
+              csvRows: importedRows,
+              csvRowIndex: idx,
+            },
+          })
+        }}
       />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <ChangePasswordModal

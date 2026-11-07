@@ -23,6 +23,7 @@ import {
   AlertCircle,
   Sliders,
   Star,
+  Activity,
   type IconComponent,
 } from "./shared/ui"
 
@@ -87,6 +88,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       label: "Notices",
       route: "ps-notice-tracking",
       icon: Calendar,
+      section: "Work",
+    },
+    {
+      label: "Activity Log",
+      route: "ps-activity-log",
+      icon: Activity,
       section: "Work",
     },
   ],

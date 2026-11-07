@@ -9,6 +9,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import type { Seizure } from '../api/types'
+import { apiService } from '../api/service'
+import { useAuth } from '../contexts/AuthContext'
 import {
   Card,
   Button,
@@ -917,12 +919,18 @@ interface NewSeizureState {
   prefillRow?: PrefillRow
   prefillSeizure?: Seizure
   startAtDocs?: boolean
+  csvRows?: PrefillRow[]
+  csvRowIndex?: number
 }
 
 export const PSNewSeizure = () => {
   const navigate = useNavigate()
   const location = useLocation()
+  const { user } = useAuth()
   const incomingState = (location.state ?? {}) as NewSeizureState
+  const csvRows = incomingState.csvRows ?? []
+  const csvRowIndex = incomingState.csvRowIndex ?? 0
+  const inCsvFlow = csvRows.length > 0
 
   const [activeStep, setActiveStep] = useState(0)
   const [completedSteps, setCompletedSteps] = useState<StepId[]>([])
@@ -1073,8 +1081,47 @@ export const PSNewSeizure = () => {
     setSubmitting(true)
     setTimeout(() => {
       setSubmitting(false)
-      navigate('/ps-dashboard')
+      if (user) {
+        apiService.addActivityLog({
+          type: incomingState.prefillRow ? 'csv_import' : 'manual_seizure',
+          title: incomingState.prefillRow ? 'CSV row saved with documents' : 'New seizure registered',
+          description: form.registrationNumber
+            ? `Vehicle ${form.registrationNumber} (${form.make} ${form.model}) submitted for SHO approval`
+            : 'New seizure submitted for SHO approval',
+          registrationNumber: form.registrationNumber || undefined,
+          performedBy: user.name,
+          performedByRole: user.role,
+          timestamp: new Date().toISOString(),
+        })
+      }
+      // If in CSV flow and there are more rows, navigate to next row
+      if (inCsvFlow && csvRowIndex < csvRows.length - 1) {
+        const nextIdx = csvRowIndex + 1
+        navigate('/ps-new-seizure', {
+          state: {
+            prefillRow: csvRows[nextIdx],
+            startAtDocs: true,
+            csvRows,
+            csvRowIndex: nextIdx,
+          },
+          replace: true,
+        })
+      } else {
+        navigate('/ps-vehicle-list')
+      }
     }, 1500)
+  }
+
+  const handleCsvJumpTo = (idx: number) => {
+    navigate('/ps-new-seizure', {
+      state: {
+        prefillRow: csvRows[idx],
+        startAtDocs: true,
+        csvRows,
+        csvRowIndex: idx,
+      },
+      replace: true,
+    })
   }
 
   return (
@@ -1090,6 +1137,41 @@ export const PSNewSeizure = () => {
           onClose={() => setDuplicateWarning(false)}
         />
       )}
+      {/* CSV Import Progress Bar */}
+      {inCsvFlow && (
+        <div className="bg-purple-50 border-b border-purple-200 px-6 py-2">
+          <div className="mx-auto max-w-5xl flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-xs text-purple-800 font-medium">
+              <FileText size={13} strokeWidth={2} className="text-purple-600" />
+              CSV Import Flow — Row {csvRowIndex + 1} of {csvRows.length}
+            </div>
+            <div className="flex items-center gap-1 overflow-x-auto">
+              {csvRows.map((row, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => handleCsvJumpTo(i)}
+                  className={`text-[10px] px-2 py-0.5 rounded-full border font-medium transition-colors whitespace-nowrap ${
+                    i === csvRowIndex
+                      ? 'bg-purple-700 text-white border-purple-700'
+                      : 'bg-white text-purple-700 border-purple-300 hover:bg-purple-100'
+                  }`}
+                >
+                  {row.registrationNumber || `Row ${i + 1}`}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/ps-vehicle-list')}
+              className="text-[10px] text-purple-600 hover:text-purple-800 underline whitespace-nowrap"
+            >
+              Exit CSV flow
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Breadcrumb */}
       <nav className="mx-auto max-w-5xl px-6 py-3">
         <ol className="flex items-center gap-1 text-xs text-slate-400">
@@ -1194,7 +1276,9 @@ export const PSNewSeizure = () => {
                   loading={submitting}
                   disabled={!form.confirmAccuracy}
                 >
-                  Submit for SHO Approval
+                  {inCsvFlow && csvRowIndex < csvRows.length - 1
+                    ? `Save & Next Row (${csvRowIndex + 2}/${csvRows.length})`
+                    : 'Submit for SHO Approval'}
                 </Button>
               ) : (
                 <Button variant="primary" size="sm" onClick={nextStep}>

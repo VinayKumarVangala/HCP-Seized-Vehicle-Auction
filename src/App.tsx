@@ -29,6 +29,7 @@ import {
   PSNewSeizure,
   PSVehicleDetail,
   PSNoticeTracking,
+  PSActivityLog,
   SHOApprovalQueue,
   SHOReviewVehicle,
   LegalDashboard,
@@ -114,6 +115,8 @@ const PROTECTED_ROUTES: Array<{
   },
 
   { path: "/ps-notice-tracking", element: <PSNoticeTracking />, roles: ["PS"] },
+
+  { path: "/ps-activity-log", element: <PSActivityLog />, roles: ["PS"] },
 
   {
     path: "/sho-approval-queue",

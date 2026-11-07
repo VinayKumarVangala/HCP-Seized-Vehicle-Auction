@@ -39,6 +39,8 @@ import type {
   SystemConfig,
 } from "./types"
 import { mockStore } from "./mockStore"
+import type { ActivityLogEntry, ActivityLogType } from "./mockStore"
+export type { ActivityLogEntry, ActivityLogType }
 
 const USE_MOCK = import.meta.env.VITE_ENABLE_MOCK_API !== "false"
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api"
@@ -86,6 +88,8 @@ type ServiceMethods = {
     courtStayActive: number
     totalValuation: number
   }>
+  getActivityLog: (limit?: number) => Promise<ActivityLogEntry[]>
+  addActivityLog: (entry: Omit<ActivityLogEntry, 'id'>) => Promise<ActivityLogEntry>
 }
 
 export class ApiService implements ServiceMethods {
@@ -298,6 +302,23 @@ export class ApiService implements ServiceMethods {
   async getPSDashboardStats() {
     if (this.useMock) return mockStore.getPSDashboardStats()
     const res = await fetch(`${API_BASE}/ps/dashboard-stats`)
+    return res.json()
+  }
+
+  async getActivityLog(limit?: number) {
+    if (this.useMock) return mockStore.getActivityLog(limit)
+    const qs = limit ? `?limit=${limit}` : ""
+    const res = await fetch(`${API_BASE}/activity-log${qs}`)
+    return res.json()
+  }
+
+  async addActivityLog(entry: Omit<ActivityLogEntry, 'id'>) {
+    if (this.useMock) return mockStore.addActivityLog(entry)
+    const res = await fetch(`${API_BASE}/activity-log`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(entry),
+    })
     return res.json()
   }
 

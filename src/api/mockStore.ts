@@ -33,6 +33,32 @@ import type {
   SystemConfig,
 } from "./types"
 
+// -----------------------------------------------------------------------
+// Activity Log Types
+// -----------------------------------------------------------------------
+
+export type ActivityLogType =
+  | 'manual_seizure'
+  | 'csv_import'
+  | 'doc_upload'
+  | 'notice_recorded'
+  | 'status_change'
+  | 'doc_edit'
+
+export interface ActivityLogEntry {
+  id: string
+  type: ActivityLogType
+  title: string
+  description: string
+  seizureId?: string
+  seizureNumber?: string
+  registrationNumber?: string
+  performedBy: string
+  performedByRole: RoleCode
+  timestamp: string
+  metadata?: Record<string, string>
+}
+
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const MOCK_DELAY = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? 300)
@@ -1027,6 +1053,122 @@ let systemConfig: SystemConfig = {
 const lastBidTimestamp: Record<string, number> = {}
 
 // -----------------------------------------------------------------------
+// Activity Log Seed Data
+// -----------------------------------------------------------------------
+
+const activityLog: ActivityLogEntry[] = [
+  {
+    id: "al1",
+    type: "manual_seizure",
+    title: "New seizure registered",
+    description: "Vehicle TS09EA1234 (Honda Activa 6G) manually entered and submitted for SHO approval",
+    seizureId: "s1",
+    seizureNumber: "SEZ-2026-0001",
+    registrationNumber: "TS09EA1234",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-01-15T09:14:22Z",
+  },
+  {
+    id: "al2",
+    type: "manual_seizure",
+    title: "New seizure registered",
+    description: "Vehicle TS09KA5678 (Maruti Swift) manually entered",
+    seizureId: "s2",
+    seizureNumber: "SEZ-2026-0002",
+    registrationNumber: "TS09KA5678",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-01-18T11:30:00Z",
+  },
+  {
+    id: "al3",
+    type: "doc_upload",
+    title: "Documents uploaded",
+    description: "Seizure memo and FIR copy uploaded for TS09EA1234",
+    seizureId: "s1",
+    seizureNumber: "SEZ-2026-0001",
+    registrationNumber: "TS09EA1234",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-01-15T10:05:11Z",
+    metadata: { docs: "seizureMemo, firCopy" },
+  },
+  {
+    id: "al4",
+    type: "status_change",
+    title: "Status updated",
+    description: "SEZ-2026-0001 moved to pending_approval after SHO review",
+    seizureId: "s1",
+    seizureNumber: "SEZ-2026-0001",
+    registrationNumber: "TS09EA1234",
+    performedBy: "Suresh Reddy",
+    performedByRole: "SHO",
+    timestamp: "2026-01-16T14:22:00Z",
+    metadata: { from: "submitted", to: "pending_approval" },
+  },
+  {
+    id: "al5",
+    type: "csv_import",
+    title: "Bulk CSV import",
+    description: "3 vehicles imported via CSV: TS09KL2468, TS09MN3579, TS09PQ4680",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-02-01T08:45:00Z",
+    metadata: { count: "3", source: "csv" },
+  },
+  {
+    id: "al6",
+    type: "doc_upload",
+    title: "Documents uploaded",
+    description: "RC copy and vehicle photos uploaded for TS09KL2468",
+    seizureId: "s6",
+    seizureNumber: "SEZ-2026-0006",
+    registrationNumber: "TS09KL2468",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-02-01T09:12:34Z",
+    metadata: { docs: "rcCopy, vehiclePhotos" },
+  },
+  {
+    id: "al7",
+    type: "notice_recorded",
+    title: "Notice recorded",
+    description: "Registered Post notice sent for SEZ-2026-0001 (TS09EA1234)",
+    seizureId: "s1",
+    seizureNumber: "SEZ-2026-0001",
+    registrationNumber: "TS09EA1234",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-02-05T10:00:00Z",
+    metadata: { noticeType: "registered_post", noticeNumber: "RP/2026/001" },
+  },
+  {
+    id: "al8",
+    type: "csv_import",
+    title: "Bulk CSV import",
+    description: "1 vehicle imported via CSV: TS12CD8602",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-02-10T14:20:00Z",
+    metadata: { count: "1", source: "csv" },
+  },
+  {
+    id: "al9",
+    type: "doc_upload",
+    title: "Documents uploaded",
+    description: "Seizure memo uploaded for TS12CD8602",
+    seizureId: "s14",
+    seizureNumber: "SEZ-2026-0014",
+    registrationNumber: "TS12CD8602",
+    performedBy: "Ravi Kumar",
+    performedByRole: "PS",
+    timestamp: "2026-02-10T14:35:00Z",
+    metadata: { docs: "seizureMemo" },
+  },
+]
+
+// -----------------------------------------------------------------------
 // Store
 // -----------------------------------------------------------------------
 
@@ -1182,6 +1324,19 @@ export class MockStore {
       ...data,
     } as Seizure
     seizures.push(seizure)
+    // auto-log
+    activityLog.unshift({
+      id: `al${activityLog.length + 1}`,
+      type: "manual_seizure",
+      title: "New seizure registered",
+      description: `Vehicle ${(data as any).vehicle?.registrationNumber ?? "—"} registered`,
+      seizureId: seizure.id,
+      seizureNumber: seizure.seizureNumber,
+      registrationNumber: (data as any).vehicle?.registrationNumber,
+      performedBy: (data as any).seizedByName ?? "Officer",
+      performedByRole: "PS",
+      timestamp: new Date().toISOString(),
+    })
     return seizure
   }
 
@@ -1831,6 +1986,23 @@ export class MockStore {
     await delay(MOCK_DELAY)
     systemConfig = { ...systemConfig, ...data }
     return { ...systemConfig }
+  }
+
+  // ── Activity Log ──────────────────────────────────────────────────────
+
+  async getActivityLog(limit = 50): Promise<ActivityLogEntry[]> {
+    await delay(MOCK_DELAY)
+    return activityLog.slice(0, limit)
+  }
+
+  async addActivityLog(entry: Omit<ActivityLogEntry, 'id'>): Promise<ActivityLogEntry> {
+    await delay(0)
+    const full: ActivityLogEntry = {
+      ...entry,
+      id: `al${activityLog.length + 1}`,
+    }
+    activityLog.unshift(full)
+    return full
   }
 
   // ── Eligible Vehicles (updated rule) ──────────────────────────────────
