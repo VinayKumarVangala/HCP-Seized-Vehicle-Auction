@@ -914,7 +914,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
       </a>
 
       {/* Topbar */}
-      <header className="z-30 flex h-16 shrink-0 items-center gap-3 border-b border-police-border bg-white px-3 sm:px-4">
+      <header className="z-30 relative flex h-16 shrink-0 items-center border-b border-police-border bg-white px-3 sm:px-4">
         {/* Left: hamburger + logos + SVAMS with station context */}
         <div className="flex min-w-0 items-center gap-2 shrink-0">
           <Button
@@ -955,8 +955,9 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </Link>
         </div>
 
-        {/* Centre: global search with field-parameter dropdown */}
-        {user && user.role !== "Bidder" ? (
+        {/* Centre: global search — absolutely centred regardless of left/right widths */}
+        {user && user.role !== "Bidder" && (
+          <div className="absolute inset-x-0 top-0 bottom-0 hidden md:flex items-center justify-center pointer-events-none">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -969,7 +970,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 setGlobalSearchDropOpen(false)
               }
             }}
-            className="flex-1 mx-2 hidden md:flex items-center max-w-lg"
+            className="pointer-events-auto flex items-center w-full max-w-md mx-6"
           >
             {/* Parameter selector */}
             <div className="relative shrink-0">
@@ -1025,12 +1026,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               />
             </div>
           </form>
-        ) : (
-          <div className="flex-1 hidden md:block" />
+          </div>
         )}
 
-        {/* Right: utility icons + notification + user */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        {/* Right: utility icons + notification + user — ml-auto pins to far right */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
           {/* Language toggle */}
           <Button
             variant="ghost"
