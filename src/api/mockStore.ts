@@ -18,6 +18,19 @@ import type {
   PaginationParams,
   VehicleFilters,
   RoleCode,
+  VehicleConditionRecord,
+  VehicleConditionCreateInput,
+  CourtStay,
+  CourtStayCreateInput,
+  CourtStayFilters,
+  AutoBidConfig,
+  BidResult,
+  EMDRefund,
+  EMDRefundFilters,
+  SaleConfirmation,
+  SaleConfirmationFilters,
+  WatchlistItem,
+  SystemConfig,
 } from "./types"
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -384,6 +397,149 @@ const noticeRules: NoticeRule[] = [
 const auditLogs: AuditLog[] = []
 const notifications: Notification[] = []
 
+const vehicleConditions: VehicleConditionRecord[] = [
+  {
+    id: "vc1",
+    seizureId: "s1",
+    overallCondition: "fair",
+    removablePartsPresent: ["battery", "spare_tyre", "mirrors", "headlights", "tail_lights", "seats"],
+    damageNotes: "Minor dents on left door. Windshield cracked. Engine starts normally.",
+    conditionPhotoUrls: ["/mock/photo1.jpg", "/mock/photo2.jpg"],
+    recordedBy: "TS-PS-0312",
+    recordedAt: "2026-02-01T10:00:00Z",
+  },
+  {
+    id: "vc2",
+    seizureId: "s2",
+    overallCondition: "poor",
+    removablePartsPresent: ["headlights", "seats"],
+    damageNotes: "Heavy rear collision damage. Missing front wheel. Requires towing.",
+    conditionPhotoUrls: ["/mock/photo3.jpg", "/mock/photo4.jpg"],
+    recordedBy: "TS-PS-0312",
+    recordedAt: "2026-02-03T11:30:00Z",
+  },
+]
+
+const courtStays: CourtStay[] = [
+  {
+    id: "cs1",
+    seizureId: "s1",
+    lotId: "lot1",
+    courtName: "Hyderabad High Court",
+    caseNumber: "WP-2026-1234",
+    stayOrderDate: "2026-02-28T00:00:00Z",
+    nextHearingDate: "2026-03-15T00:00:00Z",
+    stayReason: "Owner filed writ petition challenging seizure validity.",
+    status: "active",
+    recordedBy: "TS-LEG-0024",
+    recordedAt: "2026-02-28T14:00:00Z",
+  },
+  {
+    id: "cs2",
+    seizureId: "s2",
+    courtName: "City Civil Court, Hyderabad",
+    caseNumber: "OS-2025-5678",
+    stayOrderDate: "2025-12-01T00:00:00Z",
+    nextHearingDate: "2026-01-10T00:00:00Z",
+    stayReason: "Third-party claim on hypothecated vehicle.",
+    status: "vacated",
+    recordedBy: "TS-LEG-0024",
+    recordedAt: "2025-12-01T10:00:00Z",
+    vacatedAt: "2026-01-20T00:00:00Z",
+    vacatedBy: "TS-LEG-0024",
+    vacateReason: "Court dismissed the petition after hearing.",
+  },
+]
+
+const autoBids: AutoBidConfig[] = [
+  {
+    id: "ab1",
+    lotId: "lot1",
+    bidderId: "u7",
+    maxAmount: 420000,
+    createdAt: "2026-03-01T10:00:00Z",
+    isActive: true,
+    lastExecutedAt: "2026-03-01T10:30:00Z",
+  },
+]
+
+const emdRefunds: EMDRefund[] = [
+  {
+    id: "ref1",
+    lotId: "lot1",
+    bidderId: "u7",
+    bidderName: "Mohammed Ismail",
+    emdAmount: 35000,
+    status: "eligible",
+    eligibleAt: "2026-03-01T12:00:00Z",
+  },
+  {
+    id: "ref2",
+    lotId: "lot1",
+    bidderId: "u6",
+    bidderName: "Srinivas IPS",
+    emdAmount: 35000,
+    status: "initiated",
+    eligibleAt: "2026-03-01T12:00:00Z",
+    initiatedAt: "2026-03-02T09:00:00Z",
+    initiatedBy: "TS-FIN-0033",
+  },
+  {
+    id: "ref3",
+    lotId: "lot1",
+    bidderId: "u5",
+    bidderName: "Lakshmi Devi",
+    emdAmount: 35000,
+    status: "completed",
+    eligibleAt: "2026-03-01T12:00:00Z",
+    initiatedAt: "2026-03-02T09:30:00Z",
+    initiatedBy: "TS-FIN-0033",
+    completedAt: "2026-03-03T11:00:00Z",
+    utrNumber: "UTR2026030300123",
+  },
+]
+
+const saleConfirmations: SaleConfirmation[] = [
+  {
+    id: "sc1",
+    lotId: "lot1",
+    lotNumber: "LOT-2026-001",
+    winnerBidderId: "u7",
+    winnerBidderName: "Mohammed Ismail",
+    winningAmount: 380000,
+    paymentDeadline: "2026-03-08T12:00:00Z",
+    paymentStatus: "overdue",
+    confirmedAt: "2026-03-01T12:00:00Z",
+    confirmedBy: "TS-AUC-0011",
+    h2BidderId: "u6",
+    h2BidderName: "Srinivas IPS",
+    h2Amount: 365000,
+  },
+]
+
+const watchlist: WatchlistItem[] = [
+  {
+    id: "wl1",
+    bidderId: "u7",
+    lotId: "lot1",
+    addedAt: "2026-02-25T10:00:00Z",
+  },
+]
+
+let systemConfig: SystemConfig = {
+  autoExtendMinutes: 10,
+  autoExtendWindowMinutes: 10,
+  maxExtensions: 5,
+  emdRefundWindowDays: 7,
+  salePaymentDeadlineDays: 7,
+  claimPeriodDays: 180,
+  defaultBidIncrement: 500,
+  bidRateLimitMs: 1000,
+}
+
+// Track last bid timestamp per bidder for rate limiting
+const lastBidTimestamp: Record<string, number> = {}
+
 // -----------------------------------------------------------------------
 // Store
 // -----------------------------------------------------------------------
@@ -692,6 +848,473 @@ export class MockStore {
     await delay(MOCK_DELAY)
     const n = notifications.find((x) => x.id === id)
     if (n) n.read = true
+  }
+
+  // ── Vehicle Condition ────────────────────────────────────────────────
+
+  async getVehicleCondition(seizureId: string): Promise<VehicleConditionRecord | undefined> {
+    await delay(MOCK_DELAY)
+    return vehicleConditions.find((c) => c.seizureId === seizureId)
+  }
+
+  async createVehicleCondition(data: VehicleConditionCreateInput & { recordedBy: string }): Promise<VehicleConditionRecord> {
+    await delay(MOCK_DELAY)
+    const existing = vehicleConditions.findIndex((c) => c.seizureId === data.seizureId)
+    const record: VehicleConditionRecord = {
+      id: existing >= 0 ? vehicleConditions[existing].id : `vc${vehicleConditions.length + 1}`,
+      recordedAt: new Date().toISOString(),
+      ...data,
+    }
+    if (existing >= 0) {
+      vehicleConditions[existing] = record
+    } else {
+      vehicleConditions.push(record)
+    }
+    return record
+  }
+
+  async updateVehicleCondition(conditionId: string, data: Partial<VehicleConditionRecord>): Promise<VehicleConditionRecord> {
+    await delay(MOCK_DELAY)
+    const idx = vehicleConditions.findIndex((c) => c.id === conditionId)
+    if (idx === -1) throw new Error("Condition record not found")
+    vehicleConditions[idx] = { ...vehicleConditions[idx], ...data }
+    return vehicleConditions[idx]
+  }
+
+  // ── Claim Period ─────────────────────────────────────────────────────
+
+  async startClaimPeriod(seizureId: string): Promise<Seizure> {
+    await delay(MOCK_DELAY)
+    const idx = seizures.findIndex((s) => s.id === seizureId)
+    if (idx === -1) throw new Error("Seizure not found")
+    const start = new Date().toISOString()
+    const end = new Date(Date.now() + systemConfig.claimPeriodDays * 86400000).toISOString()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const s = seizures[idx] as any
+    s.claimPeriodStatus = "active"
+    s.claimPeriodStartDate = start
+    s.claimPeriodEndDate = end
+    s.updatedAt = new Date().toISOString()
+    return seizures[idx]
+  }
+
+  async waiveClaimPeriod(seizureId: string, reason: string, approvedBy: string): Promise<Seizure> {
+    await delay(MOCK_DELAY)
+    const idx = seizures.findIndex((s) => s.id === seizureId)
+    if (idx === -1) throw new Error("Seizure not found")
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const s = seizures[idx] as any
+    s.claimPeriodStatus = "waived"
+    s.claimWaiverReason = reason
+    s.claimWaiverApprovedBy = approvedBy
+    s.updatedAt = new Date().toISOString()
+    return seizures[idx]
+  }
+
+  // ── Court Stays ──────────────────────────────────────────────────────
+
+  async getCourtStays(filters?: CourtStayFilters): Promise<PaginatedResponse<CourtStay>> {
+    await delay(MOCK_DELAY)
+    let result = [...courtStays]
+    if (filters?.status) result = result.filter((c) => c.status === filters.status)
+    if (filters?.seizureId) result = result.filter((c) => c.seizureId === filters.seizureId)
+    if (filters?.lotId) result = result.filter((c) => c.lotId === filters.lotId)
+    if (filters?.search) {
+      const q = filters.search.toLowerCase()
+      result = result.filter((c) =>
+        c.caseNumber.toLowerCase().includes(q) ||
+        c.courtName.toLowerCase().includes(q)
+      )
+    }
+    const page = filters?.page ?? 1
+    const limit = filters?.limit ?? 20
+    const start = (page - 1) * limit
+    return {
+      data: result.slice(start, start + limit),
+      total: result.length,
+      page,
+      limit,
+      totalPages: Math.ceil(result.length / limit),
+    }
+  }
+
+  async createCourtStay(data: CourtStayCreateInput & { recordedBy: string }): Promise<CourtStay> {
+    await delay(MOCK_DELAY)
+    const stay: CourtStay = {
+      id: `cs${courtStays.length + 1}`,
+      status: "active",
+      recordedAt: new Date().toISOString(),
+      ...data,
+    }
+    courtStays.push(stay)
+    // mark seizure with court stay
+    const szIdx = seizures.findIndex((s) => s.id === data.seizureId)
+    if (szIdx >= 0) {
+      seizures[szIdx].courtStay = true
+      seizures[szIdx].courtStayDetails = `${data.courtName} — ${data.caseNumber}`
+    }
+    // place lot on hold if lotId provided
+    if (data.lotId) {
+      const lotIdx = lots.findIndex((l) => l.id === data.lotId)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (lotIdx >= 0) (lots[lotIdx] as any).courtHold = true
+    }
+    return stay
+  }
+
+  async vacateCourtStay(stayId: string, vacateReason: string, vacatedBy: string): Promise<CourtStay> {
+    await delay(MOCK_DELAY)
+    const idx = courtStays.findIndex((c) => c.id === stayId)
+    if (idx === -1) throw new Error("Court stay not found")
+    courtStays[idx] = {
+      ...courtStays[idx],
+      status: "vacated",
+      vacatedAt: new Date().toISOString(),
+      vacatedBy,
+      vacateReason,
+    }
+    return courtStays[idx]
+  }
+
+  async placeLotOnCourtHold(lotId: string, stayId: string): Promise<AuctionLot> {
+    await delay(MOCK_DELAY)
+    const idx = lots.findIndex((l) => l.id === lotId)
+    if (idx === -1) throw new Error("Lot not found")
+    const stay = courtStays.find((c) => c.id === stayId)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lot = lots[idx] as any
+    lot.courtHold = true
+    lot.courtHoldReason = stay ? `${stay.courtName} — ${stay.caseNumber}` : "Court order"
+    lot.courtHoldPlacedAt = new Date().toISOString()
+    lot.confirmationStatus = "held_by_court"
+    lot.updatedAt = new Date().toISOString()
+    return lots[idx]
+  }
+
+  async releaseLotFromCourtHold(lotId: string, resolution: "confirm_winner" | "cancel_and_relist"): Promise<AuctionLot> {
+    await delay(MOCK_DELAY)
+    const idx = lots.findIndex((l) => l.id === lotId)
+    if (idx === -1) throw new Error("Lot not found")
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lot = lots[idx] as any
+    lot.courtHold = false
+    lot.courtHoldReason = undefined
+    if (resolution === "confirm_winner") {
+      lot.confirmationStatus = "confirmed"
+      lot.status = "sold"
+    } else {
+      lot.confirmationStatus = "cancelled"
+      lot.status = "cancelled"
+    }
+    lot.updatedAt = new Date().toISOString()
+    return lots[idx]
+  }
+
+  // ── Atomic Bid (B1 + B2) ─────────────────────────────────────────────
+
+  async placeBidAtomic(lotId: string, bidderId: string, amount: number, opts?: { isProxy?: boolean }): Promise<BidResult> {
+    await delay(MOCK_DELAY)
+    const lot = lots.find((l) => l.id === lotId)
+    if (!lot) return { success: false, reason: "LOT_NOT_FOUND" }
+    if (lot.status !== "live") return { success: false, reason: "LOT_NOT_LIVE" }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if ((lot as any).courtHold) return { success: false, reason: "COURT_HOLD" }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hardClose = (lot as any).hardCloseTime
+    if (hardClose && new Date() >= new Date(hardClose)) return { success: false, reason: "HARD_CLOSED" }
+
+    // Rate limit check
+    if (!opts?.isProxy) {
+      const last = lastBidTimestamp[bidderId] ?? 0
+      if (Date.now() - last < systemConfig.bidRateLimitMs) return { success: false, reason: "RATE_LIMITED" }
+    }
+
+    const currentHighestBid = bids.filter((b) => b.lotId === lotId).sort((a, b) => b.amount - a.amount)[0]
+    const currentHighest = currentHighestBid?.amount ?? lot.startingBid
+    const minNext = currentHighest + lot.bidIncrement
+
+    if (amount < minNext) return { success: false, reason: "BELOW_MIN_INCREMENT", minimumRequired: minNext }
+    if (currentHighestBid?.bidderId === bidderId) return { success: false, reason: "SELF_OUTBID" }
+
+    const bidder = users.find((u) => u.id === bidderId)
+    const bid: Bid = {
+      id: `b${bids.length + 1}`,
+      lotId,
+      bidderId,
+      bidderName: bidder?.name ?? "Unknown",
+      amount,
+      status: "winning",
+      isAutoBid: opts?.isProxy ?? false,
+      placedAt: new Date().toISOString(),
+    }
+    bids.push(bid)
+    // mark previous winning bid as outbid
+    if (currentHighestBid) {
+      const prevIdx = bids.findIndex((b) => b.id === currentHighestBid.id)
+      if (prevIdx >= 0) bids[prevIdx].status = "outbid"
+    }
+
+    lot.currentBid = amount
+    lot.currentBidderId = bidderId
+    lot.currentBidderName = bidder?.name ?? "Unknown"
+    lot.updatedAt = new Date().toISOString()
+
+    // Anti-sniping extension
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const extLot = lot as any
+    let extensionApplied = false
+    let newEndDate: string | undefined
+    const extCount: number = extLot.extensionCount ?? 0
+    const maxExt: number = extLot.maxExtensions ?? systemConfig.maxExtensions
+    const windowMin: number = extLot.autoExtendWindowMinutes ?? systemConfig.autoExtendWindowMinutes
+    const extMin: number = extLot.autoExtendMinutes ?? systemConfig.autoExtendMinutes
+    const endMs = new Date(lot.endDate).getTime()
+    const windowStart = endMs - windowMin * 60000
+    if (Date.now() >= windowStart && extCount < maxExt) {
+      const newEnd = new Date(endMs + extMin * 60000).toISOString()
+      lot.endDate = newEnd
+      extLot.extensionCount = extCount + 1
+      extensionApplied = true
+      newEndDate = newEnd
+    }
+
+    lastBidTimestamp[bidderId] = Date.now()
+
+    // Resolve proxy bids
+    await this._resolveAutoBids(lotId, 0)
+
+    return {
+      success: true,
+      bid,
+      newMinimum: amount + lot.bidIncrement,
+      extensionApplied,
+      newEndDate,
+    }
+  }
+
+  private async _resolveAutoBids(lotId: string, depth: number): Promise<void> {
+    if (depth > 10) return
+    const lot = lots.find((l) => l.id === lotId)
+    if (!lot) return
+    const activeBids = autoBids
+      .filter((a) => a.lotId === lotId && a.isActive)
+      .sort((a, b) => b.maxAmount !== a.maxAmount ? b.maxAmount - a.maxAmount : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+    const currentHighest = bids.filter((b) => b.lotId === lotId).sort((a, b) => b.amount - a.amount)[0]
+    if (!currentHighest) return
+    for (const auto of activeBids) {
+      if (currentHighest.bidderId === auto.bidderId) break
+      const minNext = currentHighest.amount + lot.bidIncrement
+      if (auto.maxAmount >= minNext) {
+        await this.placeBidAtomic(lotId, auto.bidderId, minNext, { isProxy: true })
+        auto.lastExecutedAt = new Date().toISOString()
+        break
+      }
+    }
+  }
+
+  // ── Auto-Bid ──────────────────────────────────────────────────────────
+
+  async getAutoBid(lotId: string, bidderId: string): Promise<AutoBidConfig | undefined> {
+    await delay(MOCK_DELAY)
+    return autoBids.find((a) => a.lotId === lotId && a.bidderId === bidderId && a.isActive)
+  }
+
+  async setAutoBid(lotId: string, bidderId: string, maxAmount: number): Promise<AutoBidConfig> {
+    await delay(MOCK_DELAY)
+    const existing = autoBids.findIndex((a) => a.lotId === lotId && a.bidderId === bidderId)
+    if (existing >= 0) {
+      autoBids[existing].maxAmount = maxAmount
+      autoBids[existing].isActive = true
+      return autoBids[existing]
+    }
+    const config: AutoBidConfig = {
+      id: `ab${autoBids.length + 1}`,
+      lotId,
+      bidderId,
+      maxAmount,
+      createdAt: new Date().toISOString(),
+      isActive: true,
+    }
+    autoBids.push(config)
+    return config
+  }
+
+  async cancelAutoBid(lotId: string, bidderId: string): Promise<void> {
+    await delay(MOCK_DELAY)
+    const idx = autoBids.findIndex((a) => a.lotId === lotId && a.bidderId === bidderId)
+    if (idx >= 0) autoBids[idx].isActive = false
+  }
+
+  // ── EMD Refunds ───────────────────────────────────────────────────────
+
+  async getEMDRefunds(filters?: EMDRefundFilters): Promise<PaginatedResponse<EMDRefund>> {
+    await delay(MOCK_DELAY)
+    let result = [...emdRefunds]
+    if (filters?.status) result = result.filter((r) => r.status === filters.status)
+    if (filters?.lotId) result = result.filter((r) => r.lotId === filters.lotId)
+    if (filters?.bidderId) result = result.filter((r) => r.bidderId === filters.bidderId)
+    if (filters?.search) {
+      const q = filters.search.toLowerCase()
+      result = result.filter((r) => r.bidderName.toLowerCase().includes(q) || r.lotId.toLowerCase().includes(q) || (r.utrNumber ?? "").toLowerCase().includes(q))
+    }
+    const page = filters?.page ?? 1
+    const limit = filters?.limit ?? 20
+    const start = (page - 1) * limit
+    return {
+      data: result.slice(start, start + limit),
+      total: result.length,
+      page,
+      limit,
+      totalPages: Math.ceil(result.length / limit),
+    }
+  }
+
+  async initiateRefund(refundId: string, initiatedBy: string): Promise<EMDRefund> {
+    await delay(MOCK_DELAY)
+    const idx = emdRefunds.findIndex((r) => r.id === refundId)
+    if (idx === -1) throw new Error("Refund not found")
+    emdRefunds[idx].status = "initiated"
+    emdRefunds[idx].initiatedAt = new Date().toISOString()
+    emdRefunds[idx].initiatedBy = initiatedBy
+    return emdRefunds[idx]
+  }
+
+  async completeRefund(refundId: string, utrNumber: string): Promise<EMDRefund> {
+    await delay(MOCK_DELAY)
+    const idx = emdRefunds.findIndex((r) => r.id === refundId)
+    if (idx === -1) throw new Error("Refund not found")
+    emdRefunds[idx].status = "completed"
+    emdRefunds[idx].completedAt = new Date().toISOString()
+    emdRefunds[idx].utrNumber = utrNumber
+    return emdRefunds[idx]
+  }
+
+  async failRefund(refundId: string, failureReason: string): Promise<EMDRefund> {
+    await delay(MOCK_DELAY)
+    const idx = emdRefunds.findIndex((r) => r.id === refundId)
+    if (idx === -1) throw new Error("Refund not found")
+    emdRefunds[idx].status = "failed"
+    emdRefunds[idx].failureReason = failureReason
+    return emdRefunds[idx]
+  }
+
+  async forfeitEMD(refundId: string, forfeitReason: string): Promise<EMDRefund> {
+    await delay(MOCK_DELAY)
+    const idx = emdRefunds.findIndex((r) => r.id === refundId)
+    if (idx === -1) throw new Error("Refund not found")
+    emdRefunds[idx].status = "forfeited"
+    emdRefunds[idx].forfeitReason = forfeitReason
+    return emdRefunds[idx]
+  }
+
+  // ── Sale Confirmations ────────────────────────────────────────────────
+
+  async getSaleConfirmations(filters?: SaleConfirmationFilters): Promise<PaginatedResponse<SaleConfirmation>> {
+    await delay(MOCK_DELAY)
+    let result = [...saleConfirmations]
+    if (filters?.paymentStatus) result = result.filter((s) => s.paymentStatus === filters.paymentStatus)
+    if (filters?.lotId) result = result.filter((s) => s.lotId === filters.lotId)
+    // mock: check for overdue
+    const now = new Date()
+    result.forEach((sc) => {
+      if (sc.paymentStatus === "pending" && now > new Date(sc.paymentDeadline)) {
+        sc.paymentStatus = "overdue"
+      }
+    })
+    const page = filters?.page ?? 1
+    const limit = filters?.limit ?? 20
+    const start = (page - 1) * limit
+    return {
+      data: result.slice(start, start + limit),
+      total: result.length,
+      page,
+      limit,
+      totalPages: Math.ceil(result.length / limit),
+    }
+  }
+
+  async markSalePaid(confirmationId: string, utrNumber: string, amount: number): Promise<SaleConfirmation> {
+    await delay(MOCK_DELAY)
+    const idx = saleConfirmations.findIndex((s) => s.id === confirmationId)
+    if (idx === -1) throw new Error("Sale confirmation not found")
+    saleConfirmations[idx].paymentStatus = "paid"
+    saleConfirmations[idx].paidAt = new Date().toISOString()
+    saleConfirmations[idx].paidAmount = amount
+    saleConfirmations[idx].utrNumber = utrNumber
+    return saleConfirmations[idx]
+  }
+
+  async handleDefault(confirmationId: string, action: "offered_to_h2" | "relisted" | "cancelled"): Promise<SaleConfirmation> {
+    await delay(MOCK_DELAY)
+    const idx = saleConfirmations.findIndex((s) => s.id === confirmationId)
+    if (idx === -1) throw new Error("Sale confirmation not found")
+    saleConfirmations[idx].paymentStatus = "defaulted"
+    saleConfirmations[idx].defaultedAt = new Date().toISOString()
+    saleConfirmations[idx].defaultAction = action
+    // forfeit winner EMD
+    const winnerRefundIdx = emdRefunds.findIndex((r) => r.lotId === saleConfirmations[idx].lotId && r.bidderId === saleConfirmations[idx].winnerBidderId)
+    if (winnerRefundIdx >= 0) {
+      emdRefunds[winnerRefundIdx].status = "forfeited"
+      emdRefunds[winnerRefundIdx].forfeitReason = "Payment default"
+    }
+    return saleConfirmations[idx]
+  }
+
+  // ── Watchlist ─────────────────────────────────────────────────────────
+
+  async getWatchlist(bidderId: string): Promise<WatchlistItem[]> {
+    await delay(MOCK_DELAY)
+    return watchlist.filter((w) => w.bidderId === bidderId)
+  }
+
+  async addToWatchlist(bidderId: string, lotId: string): Promise<WatchlistItem> {
+    await delay(MOCK_DELAY)
+    const existing = watchlist.find((w) => w.bidderId === bidderId && w.lotId === lotId)
+    if (existing) return existing
+    const item: WatchlistItem = {
+      id: `wl${watchlist.length + 1}`,
+      bidderId,
+      lotId,
+      addedAt: new Date().toISOString(),
+    }
+    watchlist.push(item)
+    return item
+  }
+
+  async removeFromWatchlist(bidderId: string, lotId: string): Promise<void> {
+    await delay(MOCK_DELAY)
+    const idx = watchlist.findIndex((w) => w.bidderId === bidderId && w.lotId === lotId)
+    if (idx >= 0) watchlist.splice(idx, 1)
+  }
+
+  // ── System Config ─────────────────────────────────────────────────────
+
+  async getSystemConfig(): Promise<SystemConfig> {
+    await delay(MOCK_DELAY)
+    return { ...systemConfig }
+  }
+
+  async updateSystemConfig(data: Partial<SystemConfig>): Promise<SystemConfig> {
+    await delay(MOCK_DELAY)
+    systemConfig = { ...systemConfig, ...data }
+    return { ...systemConfig }
+  }
+
+  // ── Eligible Vehicles (updated rule) ──────────────────────────────────
+
+  async getEligibleVehicles(): Promise<Seizure[]> {
+    await delay(MOCK_DELAY)
+    const activeStaySeizureIds = new Set(
+      courtStays.filter((c) => c.status === "active").map((c) => c.seizureId)
+    )
+    return seizures.filter((s) => {
+      if (activeStaySeizureIds.has(s.id)) return false
+      if (s.courtStay) return false
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ext = s as any
+      const claimOk = !ext.claimPeriodStatus || ext.claimPeriodStatus === "expired" || ext.claimPeriodStatus === "waived"
+      return s.complianceNoticeCount >= 3 && s.eligibleForAuction && claimOk
+    })
   }
 }
 

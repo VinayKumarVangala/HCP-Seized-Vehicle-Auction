@@ -18,6 +18,11 @@ import {
   Settings,
   Users,
   Bell,
+  Gavel,
+  CreditCard,
+  AlertCircle,
+  Sliders,
+  Star,
   type IconComponent,
 } from "./shared/ui"
 
@@ -94,7 +99,15 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       matches: ["sho-review-vehicle"],
     },
   ],
-  Legal: [home("legal-dashboard")],
+  Legal: [
+    home("legal-dashboard"),
+    {
+      label: "Court Stay Register",
+      route: "legal-court-stays",
+      icon: Gavel,
+      section: "Work",
+    },
+  ],
   AuctionCell: [
     home("auc-dashboard", ["auc-live-auction", "auc-sale-confirmation"]),
     {
@@ -109,8 +122,28 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       icon: Package,
       section: "Work",
     },
+    {
+      label: "Payment Defaults",
+      route: "fin-payment-defaults",
+      icon: AlertCircle,
+      section: "Work",
+    },
   ],
-  Finance: [home("fin-dashboard")],
+  Finance: [
+    home("fin-dashboard"),
+    {
+      label: "EMD Refunds",
+      route: "fin-emd-refunds",
+      icon: CreditCard,
+      section: "Work",
+    },
+    {
+      label: "Payment Defaults",
+      route: "fin-payment-defaults",
+      icon: AlertCircle,
+      section: "Work",
+    },
+  ],
   Admin: [
     home("adm-dashboard"),
     { label: "Users", route: "adm-users", icon: Users, section: "Settings" },
@@ -119,6 +152,30 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       route: "adm-notice-rules",
       icon: Settings,
       section: "Settings",
+    },
+    {
+      label: "Auction Parameters",
+      route: "adm-auction-parameters",
+      icon: Sliders,
+      section: "Settings",
+    },
+    {
+      label: "Court Stays",
+      route: "legal-court-stays",
+      icon: Gavel,
+      section: "Oversight",
+    },
+    {
+      label: "EMD Refunds",
+      route: "fin-emd-refunds",
+      icon: CreditCard,
+      section: "Oversight",
+    },
+    {
+      label: "Payment Defaults",
+      route: "fin-payment-defaults",
+      icon: AlertCircle,
+      section: "Oversight",
     },
   ],
   Bidder: [
@@ -129,6 +186,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       icon: Search,
       section: "Auctions",
       matches: ["bid-lot-detail", "bid-bidding"],
+    },
+    {
+      label: "My Watchlist",
+      route: "bid-browse",
+      icon: Star,
+      section: "Auctions",
     },
   ],
 }

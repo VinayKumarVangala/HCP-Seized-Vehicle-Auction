@@ -382,13 +382,13 @@ export { ErrorBoundary } from "./ErrorBoundary";
 /* Table (simple)                                                     */
 /* ------------------------------------------------------------------ */
 
-export interface TableColumn<T> {
+export interface TableColumn<T extends object> {
   key: string
   label: string
   render?: (row: T) => ReactNode
 }
 
-export interface TableProps<T> {
+export interface TableProps<T extends object> {
   columns: TableColumn<T>[]
   data: T[]
   loading?: boolean
@@ -396,7 +396,7 @@ export interface TableProps<T> {
   className?: string
 }
 
-export const Table = <T extends Record<string, unknown>,>({
+export const Table = <T extends object,>({
   columns,
   data,
   loading = false,
@@ -433,9 +433,9 @@ export const Table = <T extends Record<string, unknown>,>({
           </tr>
         </thead>
         <tbody>
-          {data.map((row) => (
+          {data.map((row, idx) => (
             <tr
-              key={String(row.id)}
+              key={(row as Record<string, unknown>).id != null ? String((row as Record<string, unknown>).id) : idx}
               className="border-b border-police-border hover:bg-police-light"
             >
               {columns.map((col) => (
@@ -443,7 +443,7 @@ export const Table = <T extends Record<string, unknown>,>({
                   key={col.key}
                   className="px-4 py-3 text-sm text-police-text"
                 >
-                  {col.render ? col.render(row as T) : String(row[col.key])}
+                  {col.render ? col.render(row as T) : String((row as Record<string, unknown>)[col.key] ?? "")}
                 </td>
               ))}
             </tr>

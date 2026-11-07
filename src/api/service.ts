@@ -24,6 +24,19 @@ import type {
   PaginatedResponse,
   PaginationParams,
   RoleCode,
+  VehicleConditionRecord,
+  VehicleConditionCreateInput,
+  CourtStay,
+  CourtStayCreateInput,
+  CourtStayFilters,
+  AutoBidConfig,
+  BidResult,
+  EMDRefund,
+  EMDRefundFilters,
+  SaleConfirmation,
+  SaleConfirmationFilters,
+  WatchlistItem,
+  SystemConfig,
 } from "./types"
 import { mockStore } from "./mockStore"
 
@@ -270,6 +283,291 @@ export class ApiService implements ServiceMethods {
   async markNotificationRead(id: string) {
     if (this.useMock) return mockStore.markNotificationRead(id)
     await fetch(`${API_BASE}/notifications/${id}/read`, { method: "POST" })
+  }
+
+  // ── Vehicle Condition ────────────────────────────────────────────────
+
+  async getVehicleCondition(seizureId: string): Promise<VehicleConditionRecord | undefined> {
+    if (this.useMock) return mockStore.getVehicleCondition(seizureId)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/seizures/${seizureId}/condition`)
+    return res.json()
+  }
+
+  async createVehicleCondition(data: VehicleConditionCreateInput & { recordedBy: string }): Promise<VehicleConditionRecord> {
+    if (this.useMock) return mockStore.createVehicleCondition(data)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/seizures/${data.seizureId}/condition`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    return res.json()
+  }
+
+  async updateVehicleCondition(conditionId: string, data: Partial<VehicleConditionRecord>): Promise<VehicleConditionRecord> {
+    if (this.useMock) return mockStore.updateVehicleCondition(conditionId, data)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/conditions/${conditionId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    return res.json()
+  }
+
+  // ── Claim Period ─────────────────────────────────────────────────────
+
+  async startClaimPeriod(seizureId: string): Promise<Seizure> {
+    if (this.useMock) return mockStore.startClaimPeriod(seizureId)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/seizures/${seizureId}/claim-period/start`, { method: "POST" })
+    return res.json()
+  }
+
+  async waiveClaimPeriod(seizureId: string, reason: string, approvedBy: string): Promise<Seizure> {
+    if (this.useMock) return mockStore.waiveClaimPeriod(seizureId, reason, approvedBy)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/seizures/${seizureId}/claim-period/waive`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason, approvedBy }),
+    })
+    return res.json()
+  }
+
+  // ── Court Stays ──────────────────────────────────────────────────────
+
+  async getCourtStays(filters?: CourtStayFilters): Promise<PaginatedResponse<CourtStay>> {
+    if (this.useMock) return mockStore.getCourtStays(filters)
+    // TODO: real backend
+    const qs = new URLSearchParams(filters as Record<string, string>).toString()
+    const res = await fetch(`${API_BASE}/court-stays?${qs}`)
+    return res.json()
+  }
+
+  async createCourtStay(data: CourtStayCreateInput & { recordedBy: string }): Promise<CourtStay> {
+    if (this.useMock) return mockStore.createCourtStay(data)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/court-stays`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    return res.json()
+  }
+
+  async vacateCourtStay(stayId: string, vacateReason: string, vacatedBy: string): Promise<CourtStay> {
+    if (this.useMock) return mockStore.vacateCourtStay(stayId, vacateReason, vacatedBy)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/court-stays/${stayId}/vacate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vacateReason, vacatedBy }),
+    })
+    return res.json()
+  }
+
+  async placeLotOnCourtHold(lotId: string, stayId: string): Promise<AuctionLot> {
+    if (this.useMock) return mockStore.placeLotOnCourtHold(lotId, stayId)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/lots/${lotId}/court-hold`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stayId }),
+    })
+    return res.json()
+  }
+
+  async releaseLotFromCourtHold(lotId: string, resolution: "confirm_winner" | "cancel_and_relist"): Promise<AuctionLot> {
+    if (this.useMock) return mockStore.releaseLotFromCourtHold(lotId, resolution)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/lots/${lotId}/court-hold/release`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resolution }),
+    })
+    return res.json()
+  }
+
+  // ── Atomic Bid ───────────────────────────────────────────────────────
+
+  async placeBidAtomic(lotId: string, bidderId: string, amount: number): Promise<BidResult> {
+    if (this.useMock) return mockStore.placeBidAtomic(lotId, bidderId, amount)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/bids/atomic`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lotId, bidderId, amount }),
+    })
+    return res.json()
+  }
+
+  // ── Auto-Bid ──────────────────────────────────────────────────────────
+
+  async getAutoBid(lotId: string, bidderId: string): Promise<AutoBidConfig | undefined> {
+    if (this.useMock) return mockStore.getAutoBid(lotId, bidderId)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`)
+    return res.json()
+  }
+
+  async setAutoBid(lotId: string, bidderId: string, maxAmount: number): Promise<AutoBidConfig> {
+    if (this.useMock) return mockStore.setAutoBid(lotId, bidderId, maxAmount)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/lots/${lotId}/auto-bid`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bidderId, maxAmount }),
+    })
+    return res.json()
+  }
+
+  async cancelAutoBid(lotId: string, bidderId: string): Promise<void> {
+    if (this.useMock) return mockStore.cancelAutoBid(lotId, bidderId)
+    // TODO: real backend
+    await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`, { method: "DELETE" })
+  }
+
+  // ── EMD Refunds ───────────────────────────────────────────────────────
+
+  async getEMDRefunds(filters?: EMDRefundFilters): Promise<PaginatedResponse<EMDRefund>> {
+    if (this.useMock) return mockStore.getEMDRefunds(filters)
+    // TODO: real backend
+    const qs = new URLSearchParams(filters as Record<string, string>).toString()
+    const res = await fetch(`${API_BASE}/emd-refunds?${qs}`)
+    return res.json()
+  }
+
+  async initiateRefund(refundId: string, initiatedBy: string): Promise<EMDRefund> {
+    if (this.useMock) return mockStore.initiateRefund(refundId, initiatedBy)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/initiate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initiatedBy }),
+    })
+    return res.json()
+  }
+
+  async completeRefund(refundId: string, utrNumber: string): Promise<EMDRefund> {
+    if (this.useMock) return mockStore.completeRefund(refundId, utrNumber)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ utrNumber }),
+    })
+    return res.json()
+  }
+
+  async failRefund(refundId: string, failureReason: string): Promise<EMDRefund> {
+    if (this.useMock) return mockStore.failRefund(refundId, failureReason)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/fail`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ failureReason }),
+    })
+    return res.json()
+  }
+
+  async forfeitEMD(refundId: string, forfeitReason: string): Promise<EMDRefund> {
+    if (this.useMock) return mockStore.forfeitEMD(refundId, forfeitReason)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/forfeit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ forfeitReason }),
+    })
+    return res.json()
+  }
+
+  // ── Sale Confirmations ────────────────────────────────────────────────
+
+  async getSaleConfirmations(filters?: SaleConfirmationFilters): Promise<PaginatedResponse<SaleConfirmation>> {
+    if (this.useMock) return mockStore.getSaleConfirmations(filters)
+    // TODO: real backend
+    const qs = new URLSearchParams(filters as Record<string, string>).toString()
+    const res = await fetch(`${API_BASE}/sale-confirmations?${qs}`)
+    return res.json()
+  }
+
+  async markSalePaid(confirmationId: string, utrNumber: string, amount: number): Promise<SaleConfirmation> {
+    if (this.useMock) return mockStore.markSalePaid(confirmationId, utrNumber, amount)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/sale-confirmations/${confirmationId}/pay`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ utrNumber, amount }),
+    })
+    return res.json()
+  }
+
+  async handleDefault(confirmationId: string, action: "offered_to_h2" | "relisted" | "cancelled"): Promise<SaleConfirmation> {
+    if (this.useMock) return mockStore.handleDefault(confirmationId, action)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/sale-confirmations/${confirmationId}/default`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    })
+    return res.json()
+  }
+
+  // ── Watchlist ─────────────────────────────────────────────────────────
+
+  async getWatchlist(bidderId: string): Promise<WatchlistItem[]> {
+    if (this.useMock) return mockStore.getWatchlist(bidderId)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/bidders/${bidderId}/watchlist`)
+    return res.json()
+  }
+
+  async addToWatchlist(bidderId: string, lotId: string): Promise<WatchlistItem> {
+    if (this.useMock) return mockStore.addToWatchlist(bidderId, lotId)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/bidders/${bidderId}/watchlist`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lotId }),
+    })
+    return res.json()
+  }
+
+  async removeFromWatchlist(bidderId: string, lotId: string): Promise<void> {
+    if (this.useMock) return mockStore.removeFromWatchlist(bidderId, lotId)
+    // TODO: real backend
+    await fetch(`${API_BASE}/bidders/${bidderId}/watchlist/${lotId}`, { method: "DELETE" })
+  }
+
+  // ── System Config ─────────────────────────────────────────────────────
+
+  async getSystemConfig(): Promise<SystemConfig> {
+    if (this.useMock) return mockStore.getSystemConfig()
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/system/config`)
+    return res.json()
+  }
+
+  async updateSystemConfig(data: Partial<SystemConfig>): Promise<SystemConfig> {
+    if (this.useMock) return mockStore.updateSystemConfig(data)
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/system/config`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    return res.json()
+  }
+
+  // ── Eligible Vehicles ─────────────────────────────────────────────────
+
+  async getEligibleVehicles(): Promise<Seizure[]> {
+    if (this.useMock) return mockStore.getEligibleVehicles()
+    // TODO: real backend
+    const res = await fetch(`${API_BASE}/seizures/eligible`)
+    return res.json()
   }
 }
 

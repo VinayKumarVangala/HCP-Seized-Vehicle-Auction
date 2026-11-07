@@ -45,6 +45,10 @@ import {
   BIDBrowse,
   BIDLotDetail,
   BIDBiddingScreen,
+  CourtStayRegister,
+  FinEMDRefundQueue,
+  FinPaymentDefaults,
+  AdmAuctionParameters,
 } from "./screens"
 
 import { RouteGuard, RequireAuth } from "./routes/AppRoutes"
@@ -190,6 +194,14 @@ const PROTECTED_ROUTES: Array<{
 
     roles: ["Bidder"],
   },
+
+  { path: "/legal-court-stays", element: <CourtStayRegister />, roles: ["Legal", "Admin"] },
+
+  { path: "/fin-emd-refunds", element: <FinEMDRefundQueue />, roles: ["Finance", "Admin"] },
+
+  { path: "/fin-payment-defaults", element: <FinPaymentDefaults />, roles: ["Finance", "AuctionCell", "Admin"] },
+
+  { path: "/adm-auction-parameters", element: <AdmAuctionParameters />, roles: ["Admin"] },
 ]
 
 export const App = () => {

@@ -410,3 +410,268 @@ export interface WebSocketMessage<T = unknown> {
   payload: T
   timestamp: string
 }
+
+/* ------------------------------------------------------------------ */
+/* Part A — Vehicle Condition (Rule 448-A(v))                         */
+/* ------------------------------------------------------------------ */
+
+export type OverallCondition = "good" | "fair" | "poor" | "scrap"
+
+export type RemovablePart =
+  | "battery"
+  | "spare_tyre"
+  | "stereo"
+  | "catalytic_converter"
+  | "mirrors"
+  | "tools"
+  | "fuel_cap"
+  | "wiper_blades"
+  | "headlights"
+  | "tail_lights"
+  | "seats"
+  | "floor_mats"
+
+export interface VehicleConditionRecord {
+  id: string
+  seizureId: string
+  overallCondition: OverallCondition
+  removablePartsPresent: RemovablePart[]
+  damageNotes: string
+  conditionPhotoUrls: string[]
+  recordedBy: string
+  recordedAt: string
+}
+
+export interface VehicleConditionCreateInput {
+  seizureId: string
+  overallCondition: OverallCondition
+  removablePartsPresent: RemovablePart[]
+  damageNotes: string
+  conditionPhotoUrls: string[]
+}
+
+/* ------------------------------------------------------------------ */
+/* Part A — Claim Period                                               */
+/* ------------------------------------------------------------------ */
+
+export type ClaimPeriodStatus = "not_started" | "active" | "expired" | "waived"
+
+export interface ClaimPeriodConfig {
+  claimPeriodDays: number
+  finalNoticeType: NoticeType
+}
+
+/* ------------------------------------------------------------------ */
+/* Part A — Court Stay                                                 */
+/* ------------------------------------------------------------------ */
+
+export type CourtStayStatus = "active" | "vacated" | "expired"
+
+export interface CourtStay {
+  id: string
+  seizureId: string
+  lotId?: string
+  courtName: string
+  caseNumber: string
+  stayOrderDate: string
+  nextHearingDate?: string
+  stayReason: string
+  status: CourtStayStatus
+  documentUrl?: string
+  recordedBy: string
+  recordedAt: string
+  vacatedAt?: string
+  vacatedBy?: string
+  vacateReason?: string
+}
+
+export interface CourtStayCreateInput {
+  seizureId: string
+  lotId?: string
+  courtName: string
+  caseNumber: string
+  stayOrderDate: string
+  nextHearingDate?: string
+  stayReason: string
+  documentUrl?: string
+}
+
+export interface CourtStayFilters extends PaginationParams {
+  status?: CourtStayStatus
+  seizureId?: string
+  lotId?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Part B — Bid Atomicity & Result                                     */
+/* ------------------------------------------------------------------ */
+
+export type BidRejectionReason =
+  | "LOT_NOT_FOUND"
+  | "LOT_NOT_LIVE"
+  | "COURT_HOLD"
+  | "HARD_CLOSED"
+  | "BELOW_MIN_INCREMENT"
+  | "EMD_NOT_PAID"
+  | "SELF_OUTBID"
+  | "RATE_LIMITED"
+
+export interface BidResult {
+  success: boolean
+  reason?: BidRejectionReason
+  minimumRequired?: number
+  bid?: Bid
+  newMinimum?: number
+  extensionApplied?: boolean
+  newEndDate?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Part B — Auto-Bid (Proxy Bidding)                                  */
+/* ------------------------------------------------------------------ */
+
+export interface AutoBidConfig {
+  id: string
+  lotId: string
+  bidderId: string
+  maxAmount: number
+  createdAt: string
+  isActive: boolean
+  lastExecutedAt?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Part C — EMD Refund Queue                                          */
+/* ------------------------------------------------------------------ */
+
+export type RefundStatus =
+  | "not_eligible"
+  | "eligible"
+  | "initiated"
+  | "completed"
+  | "failed"
+  | "forfeited"
+
+export interface EMDRefund {
+  id: string
+  lotId: string
+  bidderId: string
+  bidderName: string
+  emdAmount: number
+  status: RefundStatus
+  eligibleAt?: string
+  initiatedAt?: string
+  completedAt?: string
+  initiatedBy?: string
+  utrNumber?: string
+  failureReason?: string
+  forfeitReason?: string
+}
+
+export interface EMDRefundFilters extends PaginationParams {
+  status?: RefundStatus
+  lotId?: string
+  bidderId?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Part C — Sale Payment & Default                                     */
+/* ------------------------------------------------------------------ */
+
+export type SalePaymentStatus = "pending" | "paid" | "overdue" | "defaulted" | "refunded"
+
+export interface SaleConfirmation {
+  id: string
+  lotId: string
+  lotNumber: string
+  winnerBidderId: string
+  winnerBidderName: string
+  winningAmount: number
+  paymentDeadline: string
+  paymentStatus: SalePaymentStatus
+  paidAt?: string
+  paidAmount?: number
+  utrNumber?: string
+  defaultedAt?: string
+  defaultAction?: "offered_to_h2" | "relisted" | "cancelled"
+  h2BidderId?: string
+  h2BidderName?: string
+  h2Amount?: number
+  confirmedAt: string
+  confirmedBy: string
+}
+
+export interface SaleConfirmationFilters extends PaginationParams {
+  paymentStatus?: SalePaymentStatus
+  lotId?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Part D — Bidder Watchlist                                           */
+/* ------------------------------------------------------------------ */
+
+export interface WatchlistItem {
+  id: string
+  bidderId: string
+  lotId: string
+  addedAt: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Part G — System Configuration                                       */
+/* ------------------------------------------------------------------ */
+
+export interface SystemConfig {
+  autoExtendMinutes: number
+  autoExtendWindowMinutes: number
+  maxExtensions: number
+  emdRefundWindowDays: number
+  salePaymentDeadlineDays: number
+  claimPeriodDays: number
+  defaultBidIncrement: number
+  bidRateLimitMs: number
+}
+
+/* ------------------------------------------------------------------ */
+/* Extend existing interfaces with new fields                          */
+/* (kept here as augmentation helpers for the mock store)             */
+/* ------------------------------------------------------------------ */
+
+/** Extended Vehicle fields — added after Part A */
+export interface VehicleExtended extends Vehicle {
+  condition?: VehicleConditionRecord
+}
+
+/** Extended Seizure fields */
+export interface SeizureExtended extends Seizure {
+  claimPeriodStatus: ClaimPeriodStatus
+  claimPeriodStartDate?: string
+  claimPeriodEndDate?: string
+  claimWaiverReason?: string
+  claimWaiverApprovedBy?: string
+  conditionRecord?: VehicleConditionRecord
+}
+
+/** Extended Notice fields */
+export interface NoticeExtended extends Notice {
+  isFinalNotice: boolean
+  claimDeadline?: string
+}
+
+/** Extended AuctionLot fields */
+export interface AuctionLotExtended extends AuctionLot {
+  maxExtensions: number
+  extensionCount: number
+  hardCloseTime: string
+  originalEndDate: string
+  courtHold: boolean
+  courtHoldReason?: string
+  courtHoldPlacedAt?: string
+  courtHoldPlacedBy?: string
+  confirmationStatus: "pending" | "confirmed" | "held_by_court" | "cancelled"
+}
+
+/** Extended Bid fields */
+export interface BidExtended extends Bid {
+  isProxy: boolean
+}
