@@ -57,10 +57,10 @@ function generateTicketNumber(regNo: string, serial: number): string {
 // -------------------------------------------------------------------
 
 const COMPLIANCE_BREAKDOWN = [
-  { label: '3 of 3 Sent', value: 58, color: 'bg-green-500/10 text-green-700 border-green-200', icon: CheckCircle },
-  { label: '2 of 3 Sent', value: 22, color: 'bg-amber-500/10 text-amber-700 border-amber-200', icon: Clock },
-  { label: '1 of 3 Sent', value: 12, color: 'bg-blue-500/10 text-blue-700 border-blue-200', icon: Activity },
-  { label: 'No Notices Sent', value: 8, color: 'bg-slate-500/10 text-slate-700 border-slate-200', icon: X },
+  { label: '3 of 3 Sent', value: 58, color: 'bg-green-500/10 text-green-700 border-green-200', barColor: '#145a43', icon: CheckCircle },
+  { label: '2 of 3 Sent', value: 22, color: 'bg-amber-500/10 text-amber-700 border-amber-200', barColor: '#c8a84b', icon: Clock },
+  { label: '1 of 3 Sent', value: 12, color: 'bg-blue-500/10 text-blue-700 border-blue-200', barColor: '#8b2222', icon: Activity },
+  { label: 'No Notices Sent', value: 8, color: 'bg-slate-500/10 text-slate-700 border-slate-200', barColor: '#64748b', icon: X },
 ] as const;
 
 const QUICK_ACTIONS = [
@@ -115,6 +115,7 @@ interface KPICardProps {
   trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600';
   Icon: React.ElementType;
   to?: string;
+  accentValue?: boolean;
 }
 
 const KPICard = ({
@@ -125,9 +126,10 @@ const KPICard = ({
   trendColor,
   Icon,
   to,
+  accentValue,
 }: KPICardProps) => {
   const inner = (
-    <div className={`rounded-md border border-slate-200 bg-white p-5 transition-all${to ? ' cursor-pointer hover:border-police-green/60 hover:shadow-sm group' : ''}`}>
+    <div className={`rounded-md border border-slate-200 bg-white p-5 transition-colors${to ? ' cursor-pointer hover:border-police-green/60 group' : ''}`}>
       <div className="flex justify-between items-start mb-4">
         <div className="flex items-center gap-2">
           <Icon size={15} strokeWidth={2} className="text-slate-400 shrink-0" />
@@ -137,7 +139,7 @@ const KPICard = ({
           {trend}
         </div>
       </div>
-      <div className="text-3xl font-bold text-slate-900 mb-1">{value}</div>
+      <div className={`text-3xl font-bold mb-1 ${accentValue ? 'text-red-700' : 'text-slate-900'}`}>{value}</div>
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">{subtitle}</p>
         {to && <span className="text-xs font-medium text-police-green opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">View →</span>}
@@ -155,30 +157,15 @@ interface ComplianceItemProps {
 const ComplianceItem = ({ item, total }: ComplianceItemProps) => {
   const percent = total > 0 ? (item.value / total) * 100 : 0;
   return (
-    <div className="group flex items-center justify-between gap-3 py-2.5 px-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">
-      <div className="flex items-center gap-3 flex-1 min-w-0">
-        <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${item.color}`}>
-          <item.icon size={16} strokeWidth={2.5} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-700 truncate">{item.label}</p>
-          <p className="text-xs text-slate-500">{item.value} notices</p>
-        </div>
+    <div className="flex items-center justify-between gap-3 py-2.5 px-3 hover:bg-slate-50/60 transition-colors">
+      <div className="flex flex-col flex-1 min-w-0 gap-0.5">
+        <p className="text-sm font-medium text-slate-700 truncate">{item.label}</p>
+        <p className="text-xs text-slate-500">{item.value} notices</p>
       </div>
       <div className="w-24 h-2 bg-slate-100 rounded-none overflow-hidden">
         <div
           className="h-full rounded-none transition-all duration-500 ease-out"
-          style={{
-            width: `${percent}%`,
-            backgroundColor:
-              item.color.includes('green')
-                ? '#22c55e'
-                : item.color.includes('amber')
-                  ? '#f59e0b'
-                  : item.color.includes('blue')
-                    ? '#3b82f6'
-                    : '#94a3b8',
-          }}
+          style={{ width: `${percent}%`, backgroundColor: item.barColor }}
         />
       </div>
       <span className="text-xs font-bold text-slate-600 w-8 text-right">{percent.toFixed(0)}%</span>
@@ -218,17 +205,15 @@ const QuickActions = () => (
         Quick Actions
       </h3>
     </div>
-    <div className="p-4 grid grid-cols-1 gap-3">
+    <div className="p-4 grid grid-cols-1 gap-2">
       {QUICK_ACTIONS.map((action) => (
         <Link
           key={action.label}
           to={action.route}
-          className="flex items-center justify-between gap-3 px-3 py-3 rounded-xl border border-slate-100 bg-white hover:bg-slate-50 hover:border-police-green/30 transition-all cursor-pointer group"
+          className="flex items-center justify-between gap-3 px-3 py-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 hover:border-police-green/40 transition-colors cursor-pointer group"
         >
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${action.color}`}>
-              <action.icon size={16} strokeWidth={2.5} />
-            </div>
+            <action.icon size={16} strokeWidth={2} className="text-police-green shrink-0" />
             <span className="text-sm font-medium text-slate-700">{action.label}</span>
           </div>
           <ChevronRight size={14} strokeWidth={2} className="text-slate-400 group-hover:text-police-green transition-colors" />
@@ -243,11 +228,9 @@ interface AlertItemProps {
 }
 
 const AlertItem = ({ alert }: AlertItemProps) => (
-  <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-100 bg-white hover:bg-slate-50 transition-colors">
+  <div className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-md border ${alert.type === 'danger' ? 'bg-red-50 border-red-100' : 'bg-white border-slate-100'} transition-colors`}>
     <div className="flex items-center gap-3 min-w-0">
-      <div className={`p-1.5 rounded-lg bg-slate-100 ${alert.iconColor} shrink-0`}>
-        <alert.icon size={16} strokeWidth={2} />
-      </div>
+      <alert.icon size={16} strokeWidth={2} className={`${alert.iconColor} shrink-0`} />
       <div className="min-w-0">
         <p className="text-sm font-medium text-slate-700">{alert.title}</p>
         <span className="text-xs text-slate-500">{alert.count} active</span>
@@ -258,11 +241,10 @@ const AlertItem = ({ alert }: AlertItemProps) => (
         {alert.count}
       </Badge>
       {ALERT_REVIEW_ROUTES[alert.type] && (
-        <Link
-          to={ALERT_REVIEW_ROUTES[alert.type]!}
-          className="text-xs font-semibold text-police-green hover:text-police-green/70 transition-colors whitespace-nowrap"
-        >
-          Review →
+        <Link to={ALERT_REVIEW_ROUTES[alert.type]!}>
+          <Button variant="ghost" size="sm" className="text-xs border border-slate-200 px-2 h-7 whitespace-nowrap">
+            Review
+          </Button>
         </Link>
       )}
     </div>
@@ -341,7 +323,7 @@ interface NoticePillProps {
 }
 
 const NoticePill = ({ step, completed }: NoticePillProps) => (
-  <span className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold border ${
+  <span className={`inline-flex items-center justify-center w-5 h-5 rounded-sm text-xs font-bold border ${
     completed
       ? 'bg-green-500 text-white border-green-500'
       : 'bg-white text-slate-400 border-slate-200'
@@ -648,6 +630,7 @@ export const PSDashboard = () => {
           trendColor="text-red-600"
           Icon={FileText}
           to="/ps-notice-tracking"
+          accentValue
         />
         <KPICard
           title="Eligible for Auction"

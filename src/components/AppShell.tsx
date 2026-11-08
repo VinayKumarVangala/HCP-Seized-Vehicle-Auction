@@ -735,16 +735,16 @@ const SidebarNav = ({
                   to={`/${item.route}`}
                   aria-current={active ? "page" : undefined}
                   aria-label={item.label}
-                  className={`flex items-center gap-3 rounded-md py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
-                    collapsed ? "justify-center px-2" : "border-l-[3px] px-3"
+                  className={`flex items-center gap-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
+                    collapsed ? "justify-center px-2 rounded-md" : "border-l-4 px-3"
                   } ${
                     active
                       ? collapsed
-                        ? "bg-green-50 text-green-800"
-                        : "border-police-green bg-green-50 text-green-800 font-medium"
+                        ? "bg-police-green/10 text-police-dark"
+                        : "border-police-green bg-police-green/10 text-police-dark font-medium"
                       : collapsed
-                        ? "text-police-text hover:bg-green-50/60"
-                        : "border-transparent text-police-text hover:bg-green-50/60"
+                        ? "text-police-text hover:bg-slate-100"
+                        : "border-transparent text-police-text hover:bg-slate-100"
                   }`}
                 >
                   <Icon size={18} className="shrink-0" />
@@ -1480,11 +1480,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           />
 
           {/* Export Data button */}
-          <div className="border-t border-police-border px-2 py-2">
+          <div className="border-t border-slate-200 px-2 py-2">
             <button
               onClick={() => setExportOpen(true)}
               title={sidebarCollapsed ? "Export Data" : undefined}
-              className={`flex w-full items-center gap-3 rounded-lg py-2 text-sm text-police-muted hover:bg-police-light hover:text-police-text transition-colors ${
+              className={`flex w-full items-center gap-3 rounded-md py-2 text-sm text-police-muted hover:bg-slate-100 hover:text-police-text transition-colors ${
                 sidebarCollapsed ? "justify-center px-2" : "px-3"
               }`}
             >
@@ -1494,14 +1494,14 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </div>
 
           {/* Collapse toggle */}
-          <div className="border-t border-police-border p-2">
+          <div className="border-t border-slate-200 p-2">
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className={`flex w-full items-center gap-2 rounded-lg py-2 text-xs font-medium text-police-muted transition-colors hover:bg-police-light hover:text-police-text ${
+              className={`flex w-full items-center gap-2 rounded-md py-2 text-xs font-medium text-police-muted transition-colors hover:bg-slate-100 hover:text-police-text ${
                 sidebarCollapsed
-                  ? "justify-center px-2 bg-police-light"
+                  ? "justify-center px-2"
                   : "justify-start px-3"
               }`}
             >
@@ -1550,10 +1550,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 collapsed={false}
                 pathname={location.pathname}
               />
-              <div className="border-t border-police-border px-2 py-2">
+              <div className="border-t border-slate-200 px-2 py-2">
                 <button
                   onClick={() => { closeMobile(); setExportOpen(true) }}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-police-muted hover:bg-police-light hover:text-police-text transition-colors"
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-police-muted hover:bg-slate-100 hover:text-police-text transition-colors"
                 >
                   <DownloadIcon size={16} className="shrink-0" />
                   <span>Export Data</span>
