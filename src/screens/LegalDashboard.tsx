@@ -11,10 +11,10 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input } from '../shared/ui'
-import { apiService } from '../api/service'
+import { useState, useMemo, useEffect } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Input } from "../shared/ui"
+import { apiService } from "../api/service"
 import {
   LayoutDashboard,
   FileText,
@@ -25,7 +25,7 @@ import {
   ShieldAlert,
   Truck,
   CheckCircle2,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface CaseRow {
   id: string
@@ -39,74 +39,74 @@ interface CaseRow {
   courtCaseNumber?: string
   courtStay: boolean
   courtStayDetails?: string
-  status: 'legal_review' | 'legally_cleared' | 'court_stay' | 'rejected'
+  status: "legal_review" | "legally_cleared" | "court_stay" | "rejected"
   notes?: string
 }
 
 const MOCK_CASES: CaseRow[] = [
   {
-    id: 'c1',
-    seizureNumber: 'SEZ-2026-0101',
-    registrationNumber: 'TS09AB1234',
-    vehicleType: '4-Wheeler',
-    seizedByName: 'Ravi Kumar (PS Officer)',
-    policeStation: 'Banjara Hills PS',
-    seizureDate: '01 Mar 2026',
-    firNo: 'FIR-2026-0101',
-    courtCaseNumber: 'CC-2026-001',
+    id: "c1",
+    seizureNumber: "SEZ-2026-0101",
+    registrationNumber: "TS09AB1234",
+    vehicleType: "4-Wheeler",
+    seizedByName: "Ravi Kumar (PS Officer)",
+    policeStation: "Banjara Hills PS",
+    seizureDate: "01 Mar 2026",
+    firNo: "FIR-2026-0101",
+    courtCaseNumber: "CC-2026-001",
     courtStay: false,
-    status: 'legal_review',
-    notes: 'Awaiting document verification',
+    status: "legal_review",
+    notes: "Awaiting document verification",
   },
   {
-    id: 'c2',
-    seizureNumber: 'SEZ-2026-0103',
-    registrationNumber: 'TS09EF9012',
-    vehicleType: 'Commercial',
-    seizedByName: 'Anita Rao (PS Officer)',
-    policeStation: 'Gachibowli PS',
-    seizureDate: '25 Feb 2026',
-    firNo: 'FIR-2026-0103',
-    courtCaseNumber: 'CC-2026-003',
+    id: "c2",
+    seizureNumber: "SEZ-2026-0103",
+    registrationNumber: "TS09EF9012",
+    vehicleType: "Commercial",
+    seizedByName: "Anita Rao (PS Officer)",
+    policeStation: "Gachibowli PS",
+    seizureDate: "25 Feb 2026",
+    firNo: "FIR-2026-0103",
+    courtCaseNumber: "CC-2026-003",
     courtStay: true,
-    courtStayDetails: 'Stay order until 15 Apr 2026',
-    status: 'court_stay',
-    notes: 'Court stay active — cannot auction',
+    courtStayDetails: "Stay order until 15 Apr 2026",
+    status: "court_stay",
+    notes: "Court stay active — cannot auction",
   },
   {
-    id: 'c3',
-    seizureNumber: 'SEZ-2026-0105',
-    registrationNumber: 'TS09IJ7890',
-    vehicleType: '2-Wheeler',
-    seizedByName: 'Lakshmi Devi (PS Officer)',
-    policeStation: 'Kukatpally PS',
-    seizureDate: '20 Feb 2026',
-    firNo: 'FIR-2026-0105',
+    id: "c3",
+    seizureNumber: "SEZ-2026-0105",
+    registrationNumber: "TS09IJ7890",
+    vehicleType: "2-Wheeler",
+    seizedByName: "Lakshmi Devi (PS Officer)",
+    policeStation: "Kukatpally PS",
+    seizureDate: "20 Feb 2026",
+    firNo: "FIR-2026-0105",
     courtCaseNumber: undefined,
     courtStay: false,
-    status: 'legally_cleared',
-    notes: 'Cleared for auction lot',
+    status: "legally_cleared",
+    notes: "Cleared for auction lot",
   },
 ] as const
 
 const STATUS_STYLES: Record<string, string> = {
-  legal_review: 'bg-amber-50 text-amber-700 border-amber-100',
-  legally_cleared: 'bg-green-50 text-green-700 border-green-100',
-  court_stay: 'bg-red-50 text-red-700 border-red-100',
-  rejected: 'bg-slate-50 text-slate-700 border-slate-100',
+  legal_review: "bg-amber-50 text-amber-700 border-amber-100",
+  legally_cleared: "bg-green-50 text-green-700 border-green-100",
+  court_stay: "bg-red-50 text-red-700 border-red-100",
+  rejected: "bg-slate-50 text-slate-700 border-slate-100",
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  legal_review: 'Under Review',
-  legally_cleared: 'Legally Cleared',
-  court_stay: 'Court Stay',
-  rejected: 'Rejected',
+  legal_review: "Under Review",
+  legally_cleared: "Legally Cleared",
+  court_stay: "Court Stay",
+  rejected: "Rejected",
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
-  '4-Wheeler': 'bg-blue-50 text-blue-700 border-blue-100',
-  '2-Wheeler': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-  Commercial: 'bg-purple-50 text-purple-700 border-purple-100',
+  "4-Wheeler": "bg-blue-50 text-blue-700 border-blue-100",
+  "2-Wheeler": "bg-indigo-50 text-indigo-700 border-indigo-100",
+  Commercial: "bg-purple-50 text-purple-700 border-purple-100",
 }
 
 interface KPICardProps {
@@ -114,7 +114,7 @@ interface KPICardProps {
   value: number | string
   subtitle: string
   trend: string
-  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600' | 'text-slate-600'
+  trendColor: "text-green-600" | "text-red-600" | "text-blue-600" | "text-amber-600" | "text-slate-600"
   Icon: React.ElementType
   iconBg: string
   iconColor: string
@@ -152,33 +152,42 @@ export const LegalDashboard = () => {
   const navigate = useNavigate()
   const [cases, setCases] = useState<CaseRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState<'all' | 'legal_review' | 'court_stay' | 'legally_cleared'>('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "legal_review" | "court_stay" | "legally_cleared">("all")
+  const [searchQuery, setSearchQuery] = useState("")
 
   useEffect(() => {
     const load = async () => {
       try {
         const res = await apiService.getSeizures({ limit: 50 })
         const data = res.data.filter(
-          (s: any) => s.courtStay || s.status === 'legal_review',
+          (s: any) => s.courtStay || s.status === "legal_review",
         )
         setCases(
-          data.map((s: any) => ({
-            id: s.id,
-            seizureNumber: s.seizureNumber,
-            registrationNumber: s.vehicle?.registrationNumber || '—',
-            vehicleType: s.vehicle?.vehicleType || '4-Wheeler',
-            seizedByName: s.seizedByName || '—',
-            policeStation: s.policeStation || '—',
-            seizureDate: new Date(s.seizureDate).toLocaleDateString('en-GB', {
-              day: '2-digit', month: 'short', year: 'numeric',
-            }),
-            firNo: s.firNumber || '—',
-            courtCaseNumber: s.courtCaseNumber,
-            courtStay: s.courtStay || false,
-            courtStayDetails: s.courtStayDetails,
-            status: s.status as CaseRow['status'],
-          } as CaseRow)),
+          data.map(
+            (s: any) =>
+              ({
+                id: s.id,
+                seizureNumber: s.seizureNumber,
+                registrationNumber: s.vehicle?.registrationNumber || "—",
+                vehicleType: s.vehicle?.vehicleType || "4-Wheeler",
+                seizedByName: s.seizedByName || "—",
+                policeStation: s.policeStation || "—",
+                seizureDate: new Date(s.seizureDate).toLocaleDateString(
+                  "en-GB",
+                  {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  },
+                ),
+                firNo: s.firNumber || "—",
+                courtCaseNumber: s.courtCaseNumber,
+                courtStay: s.courtStay || false,
+                courtStayDetails: s.courtStayDetails,
+                status: s.status as CaseRow["status"],
+              }) as CaseRow,
+          ),
         )
       } catch {
         setCases([...MOCK_CASES])
@@ -191,29 +200,34 @@ export const LegalDashboard = () => {
 
   const filtered = useMemo(() => {
     return cases.filter((c) => {
-      const matchesStatus =
-        statusFilter === 'all' || c.status === statusFilter
+      const matchesStatus = statusFilter === "all" || c.status === statusFilter
       const matchesSearch =
         c.seizureNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.registrationNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.registrationNumber
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
         c.firNo.toLowerCase().includes(searchQuery.toLowerCase())
       return matchesStatus && matchesSearch
     })
   }, [cases, statusFilter, searchQuery])
 
-  const reviewCount = cases.filter((c) => c.status === 'legal_review').length
+  const reviewCount = cases.filter((c) => c.status === "legal_review").length
   const stayCount = cases.filter((c) => c.courtStay).length
-  const clearedCount = cases.filter((c) => c.status === 'legally_cleared').length
+  const clearedCount = cases.filter(
+    (c) => c.status === "legally_cleared",
+  ).length
 
   const grantClearance = async (id: string) => {
     try {
-      await apiService.updateSeizure(id, { status: 'legally_cleared' })
+      await apiService.updateSeizure(id, { status: "legally_cleared" })
       setCases((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, status: 'legally_cleared' } : c)),
+        prev.map((c) =>
+          c.id === id ? { ...c, status: "legally_cleared" } : c,
+        ),
       )
     } catch {
       // eslint-disable-next-line no-console
-      console.error('Clearance failed')
+      console.error("Clearance failed")
     }
   }
 
@@ -245,7 +259,9 @@ export const LegalDashboard = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Legal Dashboard</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Legal Dashboard
+            </h1>
             <p className="text-sm text-slate-500">
               Cases under legal review, court stays, and claims
             </p>
@@ -254,7 +270,7 @@ export const LegalDashboard = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate('/ps-dashboard')}
+              onClick={() => navigate("/ps-dashboard")}
             >
               <LayoutDashboard size={16} strokeWidth={2} className="mr-2" />
               Back to Dashboard
@@ -313,8 +329,8 @@ export const LegalDashboard = () => {
               title="Active Court Stays"
               value={stayCount}
               subtitle="Lots blocked from auction"
-              trend={stayCount > 0 ? '⚠ Action needed' : 'None active'}
-              trendColor={stayCount > 0 ? 'text-red-600' : 'text-green-600'}
+              trend={stayCount > 0 ? "⚠ Action needed" : "None active"}
+              trendColor={stayCount > 0 ? "text-red-600" : "text-green-600"}
               Icon={Gavel}
               iconBg="bg-red-50"
               iconColor="text-red-600"
@@ -345,7 +361,11 @@ export const LegalDashboard = () => {
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={16}
+                  strokeWidth={2}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
                 <Input
                   id="search"
                   placeholder="Search seizure no., vehicle, FIR, court case…"
@@ -355,12 +375,14 @@ export const LegalDashboard = () => {
                 />
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <Filter size={14} strokeWidth={2} className="text-slate-400 mr-2" />
+                <Filter
+                  size={14}
+                  strokeWidth={2}
+                  className="text-slate-400 mr-2"
+                />
                 <select
                   value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(e.target.value as any)
-                  }
+                  onChange={(e) => setStatusFilter(e.target.value as any)}
                   className="bg-transparent border-none text-sm text-slate-600 focus:ring-0 w-full cursor-pointer appearance-none"
                 >
                   <option value="all">All Statuses</option>
@@ -368,7 +390,11 @@ export const LegalDashboard = () => {
                   <option value="court_stay">Court Stay</option>
                   <option value="legally_cleared">Legally Cleared</option>
                 </select>
-                <ChevronRight size={14} strokeWidth={2} className="ml-auto text-slate-400" />
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="ml-auto text-slate-400"
+                />
               </div>
             </div>
           </div>
@@ -376,7 +402,11 @@ export const LegalDashboard = () => {
           {filtered.length === 0 ? (
             <div className="p-12 text-center">
               <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 size={32} strokeWidth={2} className="text-green-600" />
+                <CheckCircle2
+                  size={32}
+                  strokeWidth={2}
+                  className="text-green-600"
+                />
               </div>
               <h3 className="text-sm font-bold text-slate-900 mb-2">
                 No legal cases
@@ -385,7 +415,11 @@ export const LegalDashboard = () => {
                 All cases have been reviewed. Check back later for new
                 submissions requiring legal clearance.
               </p>
-              <Button variant="primary" size="sm" onClick={() => navigate('/sho-approval-queue')}>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate("/sho-approval-queue")}
+              >
                 <Truck size={16} strokeWidth={2} className="mr-2" />
                 View Approval Queue
               </Button>
@@ -396,25 +430,23 @@ export const LegalDashboard = () => {
                 <thead>
                   <tr className="border-b border-slate-200">
                     {[
-                      'Seizure No.',
-                      'Vehicle',
-                      'Category',
-                      'Submitted By',
-                      'Date',
-                      'FIR No.',
-                      'Court Case',
-                      'Status',
-                      'Actions',
-                    ].map(
-                      (col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                        >
-                          {col}
-                        </th>
-                      ),
-                    )}
+                      "Seizure No.",
+                      "Vehicle",
+                      "Category",
+                      "Submitted By",
+                      "Date",
+                      "FIR No.",
+                      "Court Case",
+                      "Status",
+                      "Actions",
+                    ].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -422,7 +454,7 @@ export const LegalDashboard = () => {
                     <tr
                       key={row.id}
                       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                        idx % 2 === 1 ? 'bg-white' : ''
+                        idx % 2 === 1 ? "bg-white" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5 text-sm font-medium text-slate-700 font-mono">
@@ -432,7 +464,9 @@ export const LegalDashboard = () => {
                         {row.registrationNumber}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className={`px-2 py-1 text-xs font-medium border rounded-full ${CATEGORY_STYLES[row.vehicleType]}`}>
+                        <span
+                          className={`px-2 py-1 text-xs font-medium border rounded-full ${CATEGORY_STYLES[row.vehicleType]}`}
+                        >
                           {row.vehicleType}
                         </span>
                       </td>
@@ -464,21 +498,27 @@ export const LegalDashboard = () => {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          {row.status === 'legal_review' ? (
+                          {row.status === "legal_review" ? (
                             <Button
                               variant="primary"
                               size="sm"
                               onClick={() => grantClearance(row.id)}
                               className="w-full"
                             >
-                              <CheckCircle2 size={14} strokeWidth={2} className="mr-1.5" />
+                              <CheckCircle2
+                                size={14}
+                                strokeWidth={2}
+                                className="mr-1.5"
+                              />
                               Grant Clearance
                             </Button>
                           ) : (
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => navigate(`/ps-vehicle-detail/${row.id}`)}
+                              onClick={() =>
+                                navigate(`/ps-vehicle-detail/${row.id}`)
+                              }
                               className="w-10 h-10 p-0 text-slate-400 hover:text-police-green"
                             >
                               <Search size={16} strokeWidth={2} />

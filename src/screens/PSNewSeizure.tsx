@@ -6,11 +6,11 @@
  *        Documents → Valuation → Review & Submit
  */
 
-import { useState, useRef, useEffect } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
-import type { Seizure } from '../api/types'
-import { apiService } from '../api/service'
-import { useAuth } from '../contexts/AuthContext'
+import { useState, useRef, useEffect } from "react"
+import { useNavigate, useLocation, Link } from "react-router-dom"
+import type { Seizure } from "../api/types"
+import { apiService } from "../api/service"
+import { useAuth } from "../contexts/AuthContext"
 import {
   Card,
   Button,
@@ -20,7 +20,7 @@ import {
   Checkbox,
   RadioGroup,
   Alert,
-} from '../shared/ui'
+} from "../shared/ui"
 import {
   ChevronRight,
   Save,
@@ -36,7 +36,7 @@ import {
   ClipboardIcon,
   DollarSign,
   LayoutDashboard,
-} from 'lucide-react'
+} from "lucide-react"
 
 // ---------------------------------------------------------------------------
 // Types
@@ -94,7 +94,7 @@ interface DocFile {
   key: string
   label: string
   required: boolean
-  status: 'uploaded' | 'pending'
+  status: "uploaded" | "pending"
   fileName: string
 }
 
@@ -103,79 +103,126 @@ interface DocFile {
 // ---------------------------------------------------------------------------
 
 const STEPS = [
-  { id: 'vehicle', label: 'Vehicle Details', icon: TruckIcon },
-  { id: 'seizure', label: 'Seizure Details', icon: ClipboardIcon },
-  { id: 'owner', label: 'Owner & RTA', icon: User },
-  { id: 'documents', label: 'Documents', icon: FileText },
-  { id: 'valuation', label: 'Valuation', icon: DollarSign },
-  { id: 'review', label: 'Review & Submit', icon: CheckCircle },
+  { id: "vehicle", label: "Vehicle Details", icon: TruckIcon },
+  { id: "seizure", label: "Seizure Details", icon: ClipboardIcon },
+  { id: "owner", label: "Owner & RTA", icon: User },
+  { id: "documents", label: "Documents", icon: FileText },
+  { id: "valuation", label: "Valuation", icon: DollarSign },
+  { id: "review", label: "Review & Submit", icon: CheckCircle },
 ] as const
 
-type StepId = (typeof STEPS)[number]['id']
+type StepId = typeof STEPS[number]["id"]
 
 // ---------------------------------------------------------------------------
 // Initial state
 // ---------------------------------------------------------------------------
 
 const EMPTY_FORM: SeizureForm = {
-  registrationNumber: '',
-  chassisNumber: '',
-  engineNumber: '',
-  make: '',
-  model: '',
-  year: '',
-  vehicleType: '',
-  color: '',
-  fuelType: '',
-  odometer: '',
-  seizureMemoNumber: '',
-  seizureDateTime: '',
-  placeOfSeizure: '',
-  firNumber: '',
-  investigatingOfficer: '',
-  policeStation: '',
-  district: '',
-  vehicleCategory: '',
-  custodyLocation: '',
-  keysAvailable: '',
-  conditionNotes: '',
-  ownerName: '',
-  mobileNumber: '',
-  registeredAddress: '',
-  rcStatus: '',
-  insuranceValidity: '',
-  fitnessCertificate: '',
-  hypothecation: '',
-  verificationSource: '',
-  referenceNumber: '',
+  registrationNumber: "",
+  chassisNumber: "",
+  engineNumber: "",
+  make: "",
+  model: "",
+  year: "",
+  vehicleType: "",
+  color: "",
+  fuelType: "",
+  odometer: "",
+  seizureMemoNumber: "",
+  seizureDateTime: "",
+  placeOfSeizure: "",
+  firNumber: "",
+  investigatingOfficer: "",
+  policeStation: "",
+  district: "",
+  vehicleCategory: "",
+  custodyLocation: "",
+  keysAvailable: "",
+  conditionNotes: "",
+  ownerName: "",
+  mobileNumber: "",
+  registeredAddress: "",
+  rcStatus: "",
+  insuranceValidity: "",
+  fitnessCertificate: "",
+  hypothecation: "",
+  verificationSource: "",
+  referenceNumber: "",
   ownerVerified: false,
-  estimatedMarketValue: '',
-  valuationOfficer: '',
-  valuationDate: '',
-  valuationRemarks: '',
+  estimatedMarketValue: "",
+  valuationOfficer: "",
+  valuationDate: "",
+  valuationRemarks: "",
   confirmAccuracy: false,
 }
 
 // Mock registry of vehicles already in the system (for duplicate detection)
 const MOCK_EXISTING_ENTRIES = new Set([
-  'TS09AB1234', 'TS09CD5678', 'TS09EF9012', 'TS09GH3456', 'TS09IJ7890',
+  "TS09AB1234",
+  "TS09CD5678",
+  "TS09EF9012",
+  "TS09GH3456",
+  "TS09IJ7890",
 ])
 
 const INITIAL_DOCS: DocFile[] = [
-  { key: 'seizureMemo', label: 'Seizure Memo', required: true, status: 'uploaded', fileName: 'seizure_memo_BH2025.pdf' },
-  { key: 'rcCopy', label: 'RC Copy', required: true, status: 'uploaded', fileName: 'rc_TS09EA1234.pdf' },
-  { key: 'insurance', label: 'Insurance Certificate', required: false, status: 'pending', fileName: '' },
-  { key: 'vehiclePhotos', label: 'Vehicle Photos (min. 4)', required: true, status: 'uploaded', fileName: '4 photos uploaded' },
-  { key: 'firCopy', label: 'FIR Copy', required: true, status: 'pending', fileName: '' },
-  { key: 'permitNoc', label: 'Permit / NOC', required: false, status: 'pending', fileName: '' },
-  { key: 'other', label: 'Other Documents', required: false, status: 'pending', fileName: '' },
+  {
+    key: "seizureMemo",
+    label: "Seizure Memo",
+    required: true,
+    status: "uploaded",
+    fileName: "seizure_memo_BH2025.pdf",
+  },
+  {
+    key: "rcCopy",
+    label: "RC Copy",
+    required: true,
+    status: "uploaded",
+    fileName: "rc_TS09EA1234.pdf",
+  },
+  {
+    key: "insurance",
+    label: "Insurance Certificate",
+    required: false,
+    status: "pending",
+    fileName: "",
+  },
+  {
+    key: "vehiclePhotos",
+    label: "Vehicle Photos (min. 4)",
+    required: true,
+    status: "uploaded",
+    fileName: "4 photos uploaded",
+  },
+  {
+    key: "firCopy",
+    label: "FIR Copy",
+    required: true,
+    status: "pending",
+    fileName: "",
+  },
+  {
+    key: "permitNoc",
+    label: "Permit / NOC",
+    required: false,
+    status: "pending",
+    fileName: "",
+  },
+  {
+    key: "other",
+    label: "Other Documents",
+    required: false,
+    status: "pending",
+    fileName: "",
+  },
 ]
 
 // ---------------------------------------------------------------------------
 // Field label constant
 // ---------------------------------------------------------------------------
 
-const LBL = 'text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5 block'
+const LBL =
+  "text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5 block"
 const REQ = <span className="text-red-500 ml-0.5">*</span>
 
 // ---------------------------------------------------------------------------
@@ -201,30 +248,42 @@ const StepperBar = ({ steps, activeStep, completedSteps }: StepperBarProps) => (
               <div
                 className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all ${
                   done
-                    ? 'bg-police-green border-police-green'
+                    ? "bg-police-green border-police-green"
                     : active
-                      ? 'bg-police-green border-police-green'
-                      : 'bg-white border-slate-300'
+                      ? "bg-police-green border-police-green"
+                      : "bg-white border-slate-300"
                 }`}
               >
                 {done ? (
-                  <CheckCircle2 size={14} className="text-white" strokeWidth={2.5} />
+                  <CheckCircle2
+                    size={14}
+                    className="text-white"
+                    strokeWidth={2.5}
+                  />
                 ) : (
-                  <span className={`text-[11px] font-bold ${active ? 'text-white' : 'text-slate-400'}`}>
+                  <span
+                    className={`text-[11px] font-bold ${
+                      active ? "text-white" : "text-slate-400"
+                    }`}
+                  >
                     {i + 1}
                   </span>
                 )}
               </div>
               <span
                 className={`mt-1.5 text-[10px] font-medium text-center leading-tight max-w-[72px] ${
-                  done || active ? 'text-slate-700' : 'text-slate-400'
+                  done || active ? "text-slate-700" : "text-slate-400"
                 }`}
               >
                 {step.label}
               </span>
             </div>
             {!isLast && (
-              <div className={`flex-1 h-px mt-4 w-8 mx-1 ${done ? 'bg-police-green' : 'bg-slate-200'}`} />
+              <div
+                className={`flex-1 h-px mt-4 w-8 mx-1 ${
+                  done ? "bg-police-green" : "bg-slate-200"
+                }`}
+              />
             )}
           </div>
         )
@@ -245,7 +304,13 @@ interface Step1Props {
   onRegNoBlur: () => void
 }
 
-const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) => (
+const Step1 = ({
+  form,
+  set,
+  onVahanFetch,
+  fetching,
+  onRegNoBlur,
+}: Step1Props) => (
   <div className="space-y-5">
     <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
       <TruckIcon size={16} className="text-police-green" strokeWidth={2} />
@@ -277,36 +342,63 @@ const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) =
         </Button>
       </div>
       <p className="text-[10px] text-slate-400 mt-1">
-        Enter registration number and click "Fetch from VAHAN" to auto-populate vehicle details.
+        Enter registration number and click "Fetch from VAHAN" to auto-populate
+        vehicle details.
       </p>
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Chassis Number{REQ}</label>
-        <Input id="chassisNumber" placeholder="MAKEA051SK2567890" value={form.chassisNumber} onChange={(e) => set({ chassisNumber: e.target.value })} />
+        <Input
+          id="chassisNumber"
+          placeholder="MAKEA051SK2567890"
+          value={form.chassisNumber}
+          onChange={(e) => set({ chassisNumber: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Engine Number{REQ}</label>
-        <Input id="engineNumber" placeholder="HA10EBK3456789" value={form.engineNumber} onChange={(e) => set({ engineNumber: e.target.value })} />
+        <Input
+          id="engineNumber"
+          placeholder="HA10EBK3456789"
+          value={form.engineNumber}
+          onChange={(e) => set({ engineNumber: e.target.value })}
+        />
       </div>
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Make / Manufacturer{REQ}</label>
-        <Input id="make" placeholder="Honda" value={form.make} onChange={(e) => set({ make: e.target.value })} />
+        <Input
+          id="make"
+          placeholder="Honda"
+          value={form.make}
+          onChange={(e) => set({ make: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Model{REQ}</label>
-        <Input id="model" placeholder="Activa 6G" value={form.model} onChange={(e) => set({ model: e.target.value })} />
+        <Input
+          id="model"
+          placeholder="Activa 6G"
+          value={form.model}
+          onChange={(e) => set({ model: e.target.value })}
+        />
       </div>
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Year of Manufacture{REQ}</label>
-        <Input id="year" type="number" placeholder="2022" value={form.year} onChange={(e) => set({ year: e.target.value })} />
+        <Input
+          id="year"
+          type="number"
+          placeholder="2022"
+          value={form.year}
+          onChange={(e) => set({ year: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Vehicle Type{REQ}</label>
@@ -315,10 +407,10 @@ const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) =
           value={form.vehicleType}
           onChange={(e) => set({ vehicleType: e.target.value })}
           options={[
-            { value: '2W', label: '2-Wheeler' },
-            { value: '4W', label: '4-Wheeler' },
-            { value: 'Commercial', label: 'Commercial' },
-            { value: 'HMV', label: 'Heavy Motor Vehicle' },
+            { value: "2W", label: "2-Wheeler" },
+            { value: "4W", label: "4-Wheeler" },
+            { value: "Commercial", label: "Commercial" },
+            { value: "HMV", label: "Heavy Motor Vehicle" },
           ]}
         />
       </div>
@@ -327,7 +419,12 @@ const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) =
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Color{REQ}</label>
-        <Input id="color" placeholder="Pearl Igneous Black" value={form.color} onChange={(e) => set({ color: e.target.value })} />
+        <Input
+          id="color"
+          placeholder="Pearl Igneous Black"
+          value={form.color}
+          onChange={(e) => set({ color: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Fuel Type{REQ}</label>
@@ -336,11 +433,11 @@ const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) =
           value={form.fuelType}
           onChange={(e) => set({ fuelType: e.target.value })}
           options={[
-            { value: 'petrol', label: 'Petrol' },
-            { value: 'diesel', label: 'Diesel' },
-            { value: 'ev', label: 'Electric (EV)' },
-            { value: 'cng', label: 'CNG' },
-            { value: 'hybrid', label: 'Hybrid' },
+            { value: "petrol", label: "Petrol" },
+            { value: "diesel", label: "Diesel" },
+            { value: "ev", label: "Electric (EV)" },
+            { value: "cng", label: "CNG" },
+            { value: "hybrid", label: "Hybrid" },
           ]}
         />
       </div>
@@ -348,7 +445,13 @@ const Step1 = ({ form, set, onVahanFetch, fetching, onRegNoBlur }: Step1Props) =
 
     <div className="md:w-1/2">
       <label className={LBL}>Odometer Reading (km)</label>
-      <Input id="odometer" type="number" placeholder="12450" value={form.odometer} onChange={(e) => set({ odometer: e.target.value })} />
+      <Input
+        id="odometer"
+        type="number"
+        placeholder="12450"
+        value={form.odometer}
+        onChange={(e) => set({ odometer: e.target.value })}
+      />
     </div>
   </div>
 )
@@ -372,38 +475,73 @@ const Step2 = ({ form, set }: Step2Props) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Seizure Memo Number{REQ}</label>
-        <Input id="seizureMemoNumber" placeholder="BH/PS/2025/0123" value={form.seizureMemoNumber} onChange={(e) => set({ seizureMemoNumber: e.target.value })} />
+        <Input
+          id="seizureMemoNumber"
+          placeholder="BH/PS/2025/0123"
+          value={form.seizureMemoNumber}
+          onChange={(e) => set({ seizureMemoNumber: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Date &amp; Time of Seizure{REQ}</label>
-        <Input id="seizureDateTime" type="date" value={form.seizureDateTime} onChange={(e) => set({ seizureDateTime: e.target.value })} />
+        <Input
+          id="seizureDateTime"
+          type="date"
+          value={form.seizureDateTime}
+          onChange={(e) => set({ seizureDateTime: e.target.value })}
+        />
       </div>
     </div>
 
     <div>
       <label className={LBL}>Place of Seizure{REQ}</label>
-      <Input id="placeOfSeizure" placeholder="Banjara Hills Road No.12, Near Jubilee Hills Check Post" value={form.placeOfSeizure} onChange={(e) => set({ placeOfSeizure: e.target.value })} />
+      <Input
+        id="placeOfSeizure"
+        placeholder="Banjara Hills Road No.12, Near Jubilee Hills Check Post"
+        value={form.placeOfSeizure}
+        onChange={(e) => set({ placeOfSeizure: e.target.value })}
+      />
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Case / FIR Number{REQ}</label>
-        <Input id="firNumber" placeholder="123/2025" value={form.firNumber} onChange={(e) => set({ firNumber: e.target.value })} />
+        <Input
+          id="firNumber"
+          placeholder="123/2025"
+          value={form.firNumber}
+          onChange={(e) => set({ firNumber: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Investigating Officer</label>
-        <Input id="investigatingOfficer" placeholder="Sub-Inspector T. Venkat Rao" value={form.investigatingOfficer} onChange={(e) => set({ investigatingOfficer: e.target.value })} />
+        <Input
+          id="investigatingOfficer"
+          placeholder="Sub-Inspector T. Venkat Rao"
+          value={form.investigatingOfficer}
+          onChange={(e) => set({ investigatingOfficer: e.target.value })}
+        />
       </div>
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Police Station</label>
-        <Input id="policeStation" placeholder="Banjara Hills PS" value={form.policeStation} onChange={(e) => set({ policeStation: e.target.value })} />
+        <Input
+          id="policeStation"
+          placeholder="Banjara Hills PS"
+          value={form.policeStation}
+          onChange={(e) => set({ policeStation: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>District</label>
-        <Input id="district" placeholder="Hyderabad" value={form.district} onChange={(e) => set({ district: e.target.value })} />
+        <Input
+          id="district"
+          placeholder="Hyderabad"
+          value={form.district}
+          onChange={(e) => set({ district: e.target.value })}
+        />
       </div>
     </div>
 
@@ -414,8 +552,14 @@ const Step2 = ({ form, set }: Step2Props) => (
         value={form.vehicleCategory}
         onChange={(e) => set({ vehicleCategory: e.target.value })}
         options={[
-          { value: 'crime', label: 'Crime Vehicle — Vehicle used in commission of offence' },
-          { value: 'victim', label: 'Victim Vehicle — Vehicle stolen or victim\'s property' },
+          {
+            value: "crime",
+            label: "Crime Vehicle — Vehicle used in commission of offence",
+          },
+          {
+            value: "victim",
+            label: "Victim Vehicle — Vehicle stolen or victim's property",
+          },
         ]}
       />
     </div>
@@ -423,7 +567,12 @@ const Step2 = ({ form, set }: Step2Props) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Custody Location{REQ}</label>
-        <Input id="custodyLocation" placeholder="PS Yard — Banjara Hills" value={form.custodyLocation} onChange={(e) => set({ custodyLocation: e.target.value })} />
+        <Input
+          id="custodyLocation"
+          placeholder="PS Yard — Banjara Hills"
+          value={form.custodyLocation}
+          onChange={(e) => set({ custodyLocation: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Keys Available{REQ}</label>
@@ -432,9 +581,9 @@ const Step2 = ({ form, set }: Step2Props) => (
           value={form.keysAvailable}
           onChange={(e) => set({ keysAvailable: e.target.value })}
           options={[
-            { value: 'yes', label: 'Yes' },
-            { value: 'no', label: 'No' },
-            { value: 'partial', label: 'Partial (one key missing)' },
+            { value: "yes", label: "Yes" },
+            { value: "no", label: "No" },
+            { value: "partial", label: "Partial (one key missing)" },
           ]}
         />
       </div>
@@ -472,18 +621,29 @@ const Step3 = ({ form, set, ownerFetched }: Step3Props) => (
 
     {ownerFetched && (
       <Alert type="info">
-        Owner details auto-fetched from VAHAN database. Verify and confirm below.
+        Owner details auto-fetched from VAHAN database. Verify and confirm
+        below.
       </Alert>
     )}
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Owner Name{REQ}</label>
-        <Input id="ownerName" placeholder="Ramesh Kumar Reddy" value={form.ownerName} onChange={(e) => set({ ownerName: e.target.value })} />
+        <Input
+          id="ownerName"
+          placeholder="Ramesh Kumar Reddy"
+          value={form.ownerName}
+          onChange={(e) => set({ ownerName: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Mobile Number{REQ}</label>
-        <Input id="mobileNumber" placeholder="9XXXXXXXX1" value={form.mobileNumber} onChange={(e) => set({ mobileNumber: e.target.value })} />
+        <Input
+          id="mobileNumber"
+          placeholder="9XXXXXXXX1"
+          value={form.mobileNumber}
+          onChange={(e) => set({ mobileNumber: e.target.value })}
+        />
       </div>
     </div>
 
@@ -506,37 +666,62 @@ const Step3 = ({ form, set, ownerFetched }: Step3Props) => (
           value={form.rcStatus}
           onChange={(e) => set({ rcStatus: e.target.value })}
           options={[
-            { value: 'active', label: 'Active' },
-            { value: 'expired', label: 'Expired' },
-            { value: 'cancelled', label: 'Cancelled' },
-            { value: 'suspended', label: 'Suspended' },
+            { value: "active", label: "Active" },
+            { value: "expired", label: "Expired" },
+            { value: "cancelled", label: "Cancelled" },
+            { value: "suspended", label: "Suspended" },
           ]}
         />
       </div>
       <div>
         <label className={LBL}>Insurance Validity</label>
-        <Input id="insuranceValidity" type="date" value={form.insuranceValidity} onChange={(e) => set({ insuranceValidity: e.target.value })} />
+        <Input
+          id="insuranceValidity"
+          type="date"
+          value={form.insuranceValidity}
+          onChange={(e) => set({ insuranceValidity: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Fitness Certificate</label>
-        <Input id="fitnessCertificate" placeholder="Valid till 08-Mar-2026" value={form.fitnessCertificate} onChange={(e) => set({ fitnessCertificate: e.target.value })} />
+        <Input
+          id="fitnessCertificate"
+          placeholder="Valid till 08-Mar-2026"
+          value={form.fitnessCertificate}
+          onChange={(e) => set({ fitnessCertificate: e.target.value })}
+        />
       </div>
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Hypothecation</label>
-        <Input id="hypothecation" placeholder="None" value={form.hypothecation} onChange={(e) => set({ hypothecation: e.target.value })} />
+        <Input
+          id="hypothecation"
+          placeholder="None"
+          value={form.hypothecation}
+          onChange={(e) => set({ hypothecation: e.target.value })}
+        />
       </div>
       <div>
         <label className={LBL}>Verification Source</label>
-        <Input id="verificationSource" placeholder="VAHAN API + Physical RC" value={form.verificationSource} onChange={(e) => set({ verificationSource: e.target.value })} />
+        <Input
+          id="verificationSource"
+          placeholder="VAHAN API + Physical RC"
+          value={form.verificationSource}
+          onChange={(e) => set({ verificationSource: e.target.value })}
+        />
       </div>
     </div>
 
     <div className="md:w-1/2">
       <label className={LBL}>Reference Number</label>
-      <Input id="referenceNumber" placeholder="VAHAN-2025-11234" value={form.referenceNumber} onChange={(e) => set({ referenceNumber: e.target.value })} />
+      <Input
+        id="referenceNumber"
+        placeholder="VAHAN-2025-11234"
+        value={form.referenceNumber}
+        onChange={(e) => set({ referenceNumber: e.target.value })}
+      />
     </div>
 
     <div className="border border-slate-200 rounded-lg p-4 bg-slate-50">
@@ -570,11 +755,23 @@ const DocRow = ({ doc, onUpload }: DocRowProps) => {
   return (
     <div className="flex items-center justify-between gap-4 py-3 border-b border-slate-100 last:border-0">
       <div className="flex items-center gap-3 min-w-0">
-        <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center ${doc.status === 'uploaded' ? 'bg-green-50' : 'bg-slate-100'}`}>
-          {doc.status === 'uploaded' ? (
-            <CheckCircle2 size={14} className="text-green-600" strokeWidth={2.5} />
+        <div
+          className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center ${
+            doc.status === "uploaded" ? "bg-green-50" : "bg-slate-100"
+          }`}
+        >
+          {doc.status === "uploaded" ? (
+            <CheckCircle2
+              size={14}
+              className="text-green-600"
+              strokeWidth={2.5}
+            />
           ) : (
-            <AlertCircleIcon size={14} className="text-slate-400" strokeWidth={2} />
+            <AlertCircleIcon
+              size={14}
+              className="text-slate-400"
+              strokeWidth={2}
+            />
           )}
         </div>
         <div className="min-w-0">
@@ -590,10 +787,21 @@ const DocRow = ({ doc, onUpload }: DocRowProps) => {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${doc.status === 'uploaded' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
-          {doc.status === 'uploaded' ? 'Uploaded' : 'Pending'}
+        <span
+          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+            doc.status === "uploaded"
+              ? "bg-green-50 text-green-700"
+              : "bg-amber-50 text-amber-700"
+          }`}
+        >
+          {doc.status === "uploaded" ? "Uploaded" : "Pending"}
         </span>
-        <input ref={inputRef} type="file" className="hidden" onChange={handleChange} />
+        <input
+          ref={inputRef}
+          type="file"
+          className="hidden"
+          onChange={handleChange}
+        />
         <Button
           type="button"
           variant="ghost"
@@ -602,7 +810,7 @@ const DocRow = ({ doc, onUpload }: DocRowProps) => {
           onClick={() => inputRef.current?.click()}
         >
           <Upload size={12} strokeWidth={2} className="mr-1.5" />
-          {doc.status === 'uploaded' ? 'Replace' : 'Upload'}
+          {doc.status === "uploaded" ? "Replace" : "Upload"}
         </Button>
       </div>
     </div>
@@ -615,8 +823,10 @@ interface Step4Props {
 }
 
 const Step4 = ({ docs, onUpload }: Step4Props) => {
-  const uploadedCount = docs.filter((d) => d.status === 'uploaded').length
-  const requiredPending = docs.filter((d) => d.required && d.status === 'pending')
+  const uploadedCount = docs.filter((d) => d.status === "uploaded").length
+  const requiredPending = docs.filter(
+    (d) => d.required && d.status === "pending",
+  )
 
   return (
     <div className="space-y-5">
@@ -631,10 +841,13 @@ const Step4 = ({ docs, onUpload }: Step4Props) => {
         </span>
         {requiredPending.length > 0 ? (
           <span className="text-xs text-amber-600 font-medium">
-            {requiredPending.length} required document{requiredPending.length > 1 ? 's' : ''} pending
+            {requiredPending.length} required document
+            {requiredPending.length > 1 ? "s" : ""} pending
           </span>
         ) : (
-          <span className="text-xs text-green-600 font-medium">All required documents uploaded</span>
+          <span className="text-xs text-green-600 font-medium">
+            All required documents uploaded
+          </span>
         )}
       </div>
 
@@ -678,28 +891,50 @@ const Step5 = ({ form, set, reportFile, onReportUpload }: Step5Props) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
           <label className={LBL}>Estimated Market Value (₹){REQ}</label>
-          <Input id="estimatedMarketValue" type="number" placeholder="125000" value={form.estimatedMarketValue} onChange={(e) => set({ estimatedMarketValue: e.target.value })} />
+          <Input
+            id="estimatedMarketValue"
+            type="number"
+            placeholder="125000"
+            value={form.estimatedMarketValue}
+            onChange={(e) => set({ estimatedMarketValue: e.target.value })}
+          />
           {form.estimatedMarketValue && (
             <p className="text-xs text-slate-500 mt-1">
-              ₹{Number(form.estimatedMarketValue).toLocaleString('en-IN')}
+              ₹{Number(form.estimatedMarketValue).toLocaleString("en-IN")}
             </p>
           )}
         </div>
         <div>
           <label className={LBL}>Valuation Officer{REQ}</label>
-          <Input id="valuationOfficer" placeholder="Sub-Inspector T. Venkat Rao" value={form.valuationOfficer} onChange={(e) => set({ valuationOfficer: e.target.value })} />
+          <Input
+            id="valuationOfficer"
+            placeholder="Sub-Inspector T. Venkat Rao"
+            value={form.valuationOfficer}
+            onChange={(e) => set({ valuationOfficer: e.target.value })}
+          />
         </div>
       </div>
 
       <div className="md:w-1/2">
         <label className={LBL}>Valuation Date{REQ}</label>
-        <Input id="valuationDate" type="date" value={form.valuationDate} onChange={(e) => set({ valuationDate: e.target.value })} />
+        <Input
+          id="valuationDate"
+          type="date"
+          value={form.valuationDate}
+          onChange={(e) => set({ valuationDate: e.target.value })}
+        />
       </div>
 
       {/* PDF drag-and-drop zone */}
       <div>
         <label className={LBL}>Valuation Report PDF</label>
-        <input ref={reportRef} type="file" accept=".pdf" className="hidden" onChange={handleReportChange} />
+        <input
+          ref={reportRef}
+          type="file"
+          accept=".pdf"
+          className="hidden"
+          onChange={handleReportChange}
+        />
         <div
           className="border-2 border-dashed border-slate-200 rounded-xl p-8 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-police-green/40 hover:bg-police-green/5 transition-colors"
           onClick={() => reportRef.current?.click()}
@@ -712,15 +947,26 @@ const Step5 = ({ form, set, reportFile, onReportUpload }: Step5Props) => {
         >
           {reportFile ? (
             <>
-              <CheckCircle2 size={28} className="text-green-500" strokeWidth={2} />
+              <CheckCircle2
+                size={28}
+                className="text-green-500"
+                strokeWidth={2}
+              />
               <p className="text-sm font-medium text-slate-700">{reportFile}</p>
               <p className="text-xs text-slate-400">Click to replace</p>
             </>
           ) : (
             <>
               <Upload size={28} className="text-slate-300" strokeWidth={1.5} />
-              <p className="text-sm text-slate-600">Drag &amp; drop PDF here, or <span className="text-police-green font-medium">Choose File</span></p>
-              <p className="text-xs text-slate-400">PDF files only, max 10 MB</p>
+              <p className="text-sm text-slate-600">
+                Drag &amp; drop PDF here, or{" "}
+                <span className="text-police-green font-medium">
+                  Choose File
+                </span>
+              </p>
+              <p className="text-xs text-slate-400">
+                PDF files only, max 10 MB
+              </p>
             </>
           )}
         </div>
@@ -751,8 +997,12 @@ interface ReviewRowProps {
 
 const ReviewRow = ({ label, value }: ReviewRowProps) => (
   <div className="flex items-start justify-between gap-4 py-2 border-b border-slate-100 last:border-0">
-    <span className="text-xs font-medium text-slate-500 w-40 shrink-0">{label}</span>
-    <span className="text-sm text-slate-800 font-medium text-right">{value || '—'}</span>
+    <span className="text-xs font-medium text-slate-500 w-40 shrink-0">
+      {label}
+    </span>
+    <span className="text-sm text-slate-800 font-medium text-right">
+      {value || "—"}
+    </span>
   </div>
 )
 
@@ -766,7 +1016,9 @@ const ReviewSection = ({ title, icon: Icon, children }: ReviewSectionProps) => (
   <Card padding="none">
     <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50">
       <Icon size={14} className="text-police-green" strokeWidth={2} />
-      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">{title}</span>
+      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+        {title}
+      </span>
     </div>
     <div className="px-4 py-1">{children}</div>
   </Card>
@@ -780,41 +1032,55 @@ interface Step6Props {
 }
 
 const VEHICLE_TYPE_LABELS: Record<string, string> = {
-  '2W': '2-Wheeler',
-  '4W': '4-Wheeler',
-  Commercial: 'Commercial',
-  HMV: 'Heavy Motor Vehicle',
+  "2W": "2-Wheeler",
+  "4W": "4-Wheeler",
+  Commercial: "Commercial",
+  HMV: "Heavy Motor Vehicle",
 }
 const FUEL_LABELS: Record<string, string> = {
-  petrol: 'Petrol',
-  diesel: 'Diesel',
-  ev: 'Electric (EV)',
-  cng: 'CNG',
-  hybrid: 'Hybrid',
+  petrol: "Petrol",
+  diesel: "Diesel",
+  ev: "Electric (EV)",
+  cng: "CNG",
+  hybrid: "Hybrid",
 }
 const CATEGORY_LABELS: Record<string, string> = {
-  crime: 'Crime Vehicle',
-  victim: 'Victim Vehicle',
+  crime: "Crime Vehicle",
+  victim: "Victim Vehicle",
 }
 
 const Step6 = ({ form, set }: Step6Props) => (
   <div className="space-y-5">
     <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-      <LayoutDashboard size={16} className="text-police-green" strokeWidth={2} />
+      <LayoutDashboard
+        size={16}
+        className="text-police-green"
+        strokeWidth={2}
+      />
       Step 6 of 6 — Review &amp; Submit
     </h2>
 
     <Alert type="info">
-      Review all details carefully before submission. Once submitted, the case will be forwarded to the SHO for approval.
+      Review all details carefully before submission. Once submitted, the case
+      will be forwarded to the SHO for approval.
     </Alert>
 
     <ReviewSection title="Vehicle Details" icon={TruckIcon}>
       <ReviewRow label="Registration No" value={form.registrationNumber} />
       <ReviewRow label="Chassis No" value={form.chassisNumber} />
-      <ReviewRow label="Make / Model" value={[form.make, form.model].filter(Boolean).join(' ')} />
+      <ReviewRow
+        label="Make / Model"
+        value={[form.make, form.model].filter(Boolean).join(" ")}
+      />
       <ReviewRow label="Year" value={form.year} />
-      <ReviewRow label="Vehicle Type" value={VEHICLE_TYPE_LABELS[form.vehicleType] ?? form.vehicleType} />
-      <ReviewRow label="Fuel" value={FUEL_LABELS[form.fuelType] ?? form.fuelType} />
+      <ReviewRow
+        label="Vehicle Type"
+        value={VEHICLE_TYPE_LABELS[form.vehicleType] ?? form.vehicleType}
+      />
+      <ReviewRow
+        label="Fuel"
+        value={FUEL_LABELS[form.fuelType] ?? form.fuelType}
+      />
       <ReviewRow label="Color" value={form.color} />
     </ReviewSection>
 
@@ -822,7 +1088,10 @@ const Step6 = ({ form, set }: Step6Props) => (
       <ReviewRow label="Memo No" value={form.seizureMemoNumber} />
       <ReviewRow label="Date of Seizure" value={form.seizureDateTime} />
       <ReviewRow label="FIR No" value={form.firNumber} />
-      <ReviewRow label="Category" value={CATEGORY_LABELS[form.vehicleCategory] ?? form.vehicleCategory} />
+      <ReviewRow
+        label="Category"
+        value={CATEGORY_LABELS[form.vehicleCategory] ?? form.vehicleCategory}
+      />
       <ReviewRow label="Police Station" value={form.policeStation} />
       <ReviewRow label="Custody Location" value={form.custodyLocation} />
     </ReviewSection>
@@ -837,7 +1106,11 @@ const Step6 = ({ form, set }: Step6Props) => (
     <ReviewSection title="Valuation" icon={DollarSign}>
       <ReviewRow
         label="Estimated Value"
-        value={form.estimatedMarketValue ? `₹${Number(form.estimatedMarketValue).toLocaleString('en-IN')}` : ''}
+        value={
+          form.estimatedMarketValue
+            ? `₹${Number(form.estimatedMarketValue).toLocaleString("en-IN")}`
+            : ""
+        }
       />
       <ReviewRow label="Valuation Officer" value={form.valuationOfficer} />
       <ReviewRow label="Valuation Date" value={form.valuationDate} />
@@ -865,21 +1138,36 @@ interface DuplicateModalProps {
   onClose: () => void
 }
 
-const DuplicateModal = ({ regNo, onEdit, onCreateNew, onClose }: DuplicateModalProps) => (
+const DuplicateModal = ({
+  regNo,
+  onEdit,
+  onCreateNew,
+  onClose,
+}: DuplicateModalProps) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
-          <AlertCircleIcon size={20} className="text-amber-600" strokeWidth={2} />
+          <AlertCircleIcon
+            size={20}
+            className="text-amber-600"
+            strokeWidth={2}
+          />
         </div>
         <div>
-          <h2 className="text-base font-bold text-slate-900">Duplicate Entry Detected</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Vehicle {regNo} is already in the system</p>
+          <h2 className="text-base font-bold text-slate-900">
+            Duplicate Entry Detected
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Vehicle {regNo} is already in the system
+          </p>
         </div>
       </div>
       <p className="text-sm text-slate-600">
-        A seizure record for <span className="font-semibold text-slate-800">{regNo}</span> already exists.
-        Would you like to view and edit the existing entry, or continue creating a new record?
+        A seizure record for{" "}
+        <span className="font-semibold text-slate-800">{regNo}</span> already
+        exists. Would you like to view and edit the existing entry, or continue
+        creating a new record?
       </p>
       <div className="flex flex-col sm:flex-row gap-2 pt-1">
         <Button variant="primary" onClick={onEdit} className="flex-1">
@@ -888,7 +1176,12 @@ const DuplicateModal = ({ regNo, onEdit, onCreateNew, onClose }: DuplicateModalP
         <Button variant="secondary" onClick={onCreateNew} className="flex-1">
           Create New Anyway
         </Button>
-        <Button variant="ghost" size="sm" onClick={onClose} className="sm:w-auto px-3 border border-slate-200">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onClose}
+          className="sm:w-auto px-3 border border-slate-200"
+        >
           <X size={14} strokeWidth={2} />
         </Button>
       </div>
@@ -901,17 +1194,39 @@ const DuplicateModal = ({ regNo, onEdit, onCreateNew, onClose }: DuplicateModalP
 // ---------------------------------------------------------------------------
 
 interface PrefillRow {
-  registrationNumber?: string; chassisNumber?: string; engineNumber?: string
-  make?: string; model?: string; year?: string; vehicleType?: string
-  color?: string; fuelType?: string; odometer?: string
-  seizureMemoNumber?: string; seizureDate?: string; placeOfSeizure?: string
-  firNumber?: string; investigatingOfficer?: string; policeStation?: string
-  district?: string; vehicleCategory?: string; custodyLocation?: string
-  keysAvailable?: string; conditionNotes?: string; ownerName?: string
-  mobileNumber?: string; registeredAddress?: string; rcStatus?: string
-  insuranceValidity?: string; fitnessCertificate?: string; hypothecation?: string
-  verificationSource?: string; referenceNumber?: string
-  estimatedMarketValue?: string; valuationOfficer?: string; valuationDate?: string
+  registrationNumber?: string
+  chassisNumber?: string
+  engineNumber?: string
+  make?: string
+  model?: string
+  year?: string
+  vehicleType?: string
+  color?: string
+  fuelType?: string
+  odometer?: string
+  seizureMemoNumber?: string
+  seizureDate?: string
+  placeOfSeizure?: string
+  firNumber?: string
+  investigatingOfficer?: string
+  policeStation?: string
+  district?: string
+  vehicleCategory?: string
+  custodyLocation?: string
+  keysAvailable?: string
+  conditionNotes?: string
+  ownerName?: string
+  mobileNumber?: string
+  registeredAddress?: string
+  rcStatus?: string
+  insuranceValidity?: string
+  fitnessCertificate?: string
+  hypothecation?: string
+  verificationSource?: string
+  referenceNumber?: string
+  estimatedMarketValue?: string
+  valuationOfficer?: string
+  valuationDate?: string
   valuationRemarks?: string
 }
 
@@ -936,80 +1251,81 @@ export const PSNewSeizure = () => {
   const [completedSteps, setCompletedSteps] = useState<StepId[]>([])
   const [form, setForm] = useState<SeizureForm>(EMPTY_FORM)
   const [docs, setDocs] = useState<DocFile[]>(INITIAL_DOCS)
-  const [reportFile, setReportFile] = useState('')
+  const [reportFile, setReportFile] = useState("")
   const [savingDraft, setSavingDraft] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [fetchingVahan, setFetchingVahan] = useState(false)
   const [ownerFetched, setOwnerFetched] = useState(false)
   const [duplicateWarning, setDuplicateWarning] = useState(false)
-  const [duplicateRegNo, setDuplicateRegNo] = useState('')
+  const [duplicateRegNo, setDuplicateRegNo] = useState("")
 
-  const patchForm = (patch: Partial<SeizureForm>) => setForm((prev) => ({ ...prev, ...patch }))
+  const patchForm = (patch: Partial<SeizureForm>) =>
+    setForm((prev) => ({ ...prev, ...patch }))
 
   // Pre-fill form from CSV import row or existing seizure (from search-result edit)
   useEffect(() => {
     const { prefillRow, prefillSeizure, startAtDocs } = incomingState
     if (prefillRow) {
       patchForm({
-        registrationNumber: prefillRow.registrationNumber ?? '',
-        chassisNumber: prefillRow.chassisNumber ?? '',
-        engineNumber: prefillRow.engineNumber ?? '',
-        make: prefillRow.make ?? '',
-        model: prefillRow.model ?? '',
-        year: prefillRow.year ?? '',
-        vehicleType: prefillRow.vehicleType ?? '',
-        color: prefillRow.color ?? '',
-        fuelType: prefillRow.fuelType ?? '',
-        odometer: prefillRow.odometer ?? '',
-        seizureMemoNumber: prefillRow.seizureMemoNumber ?? '',
-        seizureDateTime: prefillRow.seizureDate ?? '',
-        placeOfSeizure: prefillRow.placeOfSeizure ?? '',
-        firNumber: prefillRow.firNumber ?? '',
-        investigatingOfficer: prefillRow.investigatingOfficer ?? '',
-        policeStation: prefillRow.policeStation ?? '',
-        district: prefillRow.district ?? '',
-        vehicleCategory: prefillRow.vehicleCategory ?? '',
-        custodyLocation: prefillRow.custodyLocation ?? '',
-        keysAvailable: prefillRow.keysAvailable ?? '',
-        conditionNotes: prefillRow.conditionNotes ?? '',
-        ownerName: prefillRow.ownerName ?? '',
-        mobileNumber: prefillRow.mobileNumber ?? '',
-        registeredAddress: prefillRow.registeredAddress ?? '',
-        rcStatus: prefillRow.rcStatus ?? '',
-        insuranceValidity: prefillRow.insuranceValidity ?? '',
-        fitnessCertificate: prefillRow.fitnessCertificate ?? '',
-        hypothecation: prefillRow.hypothecation ?? '',
-        verificationSource: prefillRow.verificationSource ?? '',
-        referenceNumber: prefillRow.referenceNumber ?? '',
-        estimatedMarketValue: prefillRow.estimatedMarketValue ?? '',
-        valuationOfficer: prefillRow.valuationOfficer ?? '',
-        valuationDate: prefillRow.valuationDate ?? '',
-        valuationRemarks: prefillRow.valuationRemarks ?? '',
+        registrationNumber: prefillRow.registrationNumber ?? "",
+        chassisNumber: prefillRow.chassisNumber ?? "",
+        engineNumber: prefillRow.engineNumber ?? "",
+        make: prefillRow.make ?? "",
+        model: prefillRow.model ?? "",
+        year: prefillRow.year ?? "",
+        vehicleType: prefillRow.vehicleType ?? "",
+        color: prefillRow.color ?? "",
+        fuelType: prefillRow.fuelType ?? "",
+        odometer: prefillRow.odometer ?? "",
+        seizureMemoNumber: prefillRow.seizureMemoNumber ?? "",
+        seizureDateTime: prefillRow.seizureDate ?? "",
+        placeOfSeizure: prefillRow.placeOfSeizure ?? "",
+        firNumber: prefillRow.firNumber ?? "",
+        investigatingOfficer: prefillRow.investigatingOfficer ?? "",
+        policeStation: prefillRow.policeStation ?? "",
+        district: prefillRow.district ?? "",
+        vehicleCategory: prefillRow.vehicleCategory ?? "",
+        custodyLocation: prefillRow.custodyLocation ?? "",
+        keysAvailable: prefillRow.keysAvailable ?? "",
+        conditionNotes: prefillRow.conditionNotes ?? "",
+        ownerName: prefillRow.ownerName ?? "",
+        mobileNumber: prefillRow.mobileNumber ?? "",
+        registeredAddress: prefillRow.registeredAddress ?? "",
+        rcStatus: prefillRow.rcStatus ?? "",
+        insuranceValidity: prefillRow.insuranceValidity ?? "",
+        fitnessCertificate: prefillRow.fitnessCertificate ?? "",
+        hypothecation: prefillRow.hypothecation ?? "",
+        verificationSource: prefillRow.verificationSource ?? "",
+        referenceNumber: prefillRow.referenceNumber ?? "",
+        estimatedMarketValue: prefillRow.estimatedMarketValue ?? "",
+        valuationOfficer: prefillRow.valuationOfficer ?? "",
+        valuationDate: prefillRow.valuationDate ?? "",
+        valuationRemarks: prefillRow.valuationRemarks ?? "",
       })
       if (startAtDocs) {
         setActiveStep(3)
-        setCompletedSteps(['vehicle', 'seizure', 'owner'])
+        setCompletedSteps(["vehicle", "seizure", "owner"])
       }
     } else if (prefillSeizure) {
       const v = prefillSeizure.vehicle
       patchForm({
-        registrationNumber: v?.registrationNumber ?? '',
-        chassisNumber: v?.chassisNumber ?? '',
-        engineNumber: v?.engineNumber ?? '',
-        make: v?.make ?? '',
-        model: v?.model ?? '',
-        year: v?.year ? String(v.year) : '',
-        vehicleType: v?.vehicleType ?? '',
-        color: v?.color ?? '',
-        fuelType: v?.fuelType ?? '',
-        placeOfSeizure: prefillSeizure.seizureLocation ?? '',
-        firNumber: prefillSeizure.firNumber ?? '',
-        seizureDateTime: prefillSeizure.seizureDate ?? '',
-        ownerName: v?.ownerName ?? '',
-        registeredAddress: v?.ownerAddress ?? '',
+        registrationNumber: v?.registrationNumber ?? "",
+        chassisNumber: v?.chassisNumber ?? "",
+        engineNumber: v?.engineNumber ?? "",
+        make: v?.make ?? "",
+        model: v?.model ?? "",
+        year: v?.year ? String(v.year) : "",
+        vehicleType: v?.vehicleType ?? "",
+        color: v?.color ?? "",
+        fuelType: v?.fuelType ?? "",
+        placeOfSeizure: prefillSeizure.seizureLocation ?? "",
+        firNumber: prefillSeizure.firNumber ?? "",
+        seizureDateTime: prefillSeizure.seizureDate ?? "",
+        ownerName: v?.ownerName ?? "",
+        registeredAddress: v?.ownerAddress ?? "",
       })
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const checkForDuplicate = (regNo: string) => {
@@ -1031,24 +1347,24 @@ export const PSNewSeizure = () => {
     // Simulate VAHAN API call with sample data
     setTimeout(() => {
       patchForm({
-        chassisNumber: 'MAKEA051SK2567890',
-        engineNumber: 'HA10EBK3456789',
-        make: 'Honda',
-        model: 'Activa 6G',
-        year: '2022',
-        vehicleType: '2W',
-        color: 'Pearl Igneous Black',
-        fuelType: 'petrol',
+        chassisNumber: "MAKEA051SK2567890",
+        engineNumber: "HA10EBK3456789",
+        make: "Honda",
+        model: "Activa 6G",
+        year: "2022",
+        vehicleType: "2W",
+        color: "Pearl Igneous Black",
+        fuelType: "petrol",
         // Owner data for step 3
-        ownerName: 'Ramesh Kumar Reddy',
-        mobileNumber: '9XXXXXXXX1',
-        registeredAddress: '4-5-678, Dilsukhnagar, Hyderabad — 500060',
-        rcStatus: 'active',
-        insuranceValidity: '2025-12-31',
-        fitnessCertificate: 'Valid till 08-Mar-2026',
-        hypothecation: 'None',
-        verificationSource: 'VAHAN API + Physical RC',
-        referenceNumber: 'VAHAN-2025-11234',
+        ownerName: "Ramesh Kumar Reddy",
+        mobileNumber: "9XXXXXXXX1",
+        registeredAddress: "4-5-678, Dilsukhnagar, Hyderabad — 500060",
+        rcStatus: "active",
+        insuranceValidity: "2025-12-31",
+        fitnessCertificate: "Valid till 08-Mar-2026",
+        hypothecation: "None",
+        verificationSource: "VAHAN API + Physical RC",
+        referenceNumber: "VAHAN-2025-11234",
       })
       setOwnerFetched(true)
       setFetchingVahan(false)
@@ -1057,7 +1373,9 @@ export const PSNewSeizure = () => {
 
   const handleDocUpload = (key: string, fileName: string) => {
     setDocs((prev) =>
-      prev.map((d) => (d.key === key ? { ...d, status: 'uploaded', fileName } : d)),
+      prev.map((d) =>
+        d.key === key ? { ...d, status: "uploaded", fileName } : d,
+      ),
     )
   }
 
@@ -1083,11 +1401,13 @@ export const PSNewSeizure = () => {
       setSubmitting(false)
       if (user) {
         apiService.addActivityLog({
-          type: incomingState.prefillRow ? 'csv_import' : 'manual_seizure',
-          title: incomingState.prefillRow ? 'CSV row saved with documents' : 'New seizure registered',
+          type: incomingState.prefillRow ? "csv_import" : "manual_seizure",
+          title: incomingState.prefillRow
+            ? "CSV row saved with documents"
+            : "New seizure registered",
           description: form.registrationNumber
             ? `Vehicle ${form.registrationNumber} (${form.make} ${form.model}) submitted for SHO approval`
-            : 'New seizure submitted for SHO approval',
+            : "New seizure submitted for SHO approval",
           registrationNumber: form.registrationNumber || undefined,
           performedBy: user.name,
           performedByRole: user.role,
@@ -1097,7 +1417,7 @@ export const PSNewSeizure = () => {
       // If in CSV flow and there are more rows, navigate to next row
       if (inCsvFlow && csvRowIndex < csvRows.length - 1) {
         const nextIdx = csvRowIndex + 1
-        navigate('/ps-new-seizure', {
+        navigate("/ps-new-seizure", {
           state: {
             prefillRow: csvRows[nextIdx],
             startAtDocs: true,
@@ -1107,13 +1427,13 @@ export const PSNewSeizure = () => {
           replace: true,
         })
       } else {
-        navigate('/ps-vehicle-list')
+        navigate("/ps-vehicle-list")
       }
     }, 1500)
   }
 
   const handleCsvJumpTo = (idx: number) => {
-    navigate('/ps-new-seizure', {
+    navigate("/ps-new-seizure", {
       state: {
         prefillRow: csvRows[idx],
         startAtDocs: true,
@@ -1153,8 +1473,8 @@ export const PSNewSeizure = () => {
                   onClick={() => handleCsvJumpTo(i)}
                   className={`text-[10px] px-2 py-0.5 rounded-full border font-medium transition-colors whitespace-nowrap ${
                     i === csvRowIndex
-                      ? 'bg-purple-700 text-white border-purple-700'
-                      : 'bg-white text-purple-700 border-purple-300 hover:bg-purple-100'
+                      ? "bg-purple-700 text-white border-purple-700"
+                      : "bg-white text-purple-700 border-purple-300 hover:bg-purple-100"
                   }`}
                 >
                   {row.registrationNumber || `Row ${i + 1}`}
@@ -1163,7 +1483,7 @@ export const PSNewSeizure = () => {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/ps-vehicle-list')}
+              onClick={() => navigate("/ps-vehicle-list")}
               className="text-[10px] text-purple-600 hover:text-purple-800 underline whitespace-nowrap"
             >
               Exit CSV flow
@@ -1175,9 +1495,16 @@ export const PSNewSeizure = () => {
       {/* Breadcrumb */}
       <nav className="mx-auto max-w-5xl px-6 py-3">
         <ol className="flex items-center gap-1 text-xs text-slate-400">
-          <Link to="/" className="hover:text-slate-600 transition-colors">Home</Link>
+          <Link to="/" className="hover:text-slate-600 transition-colors">
+            Home
+          </Link>
           <ChevronRight size={12} strokeWidth={2} />
-          <Link to="/ps-vehicle-list" className="hover:text-slate-600 transition-colors">My Vehicles</Link>
+          <Link
+            to="/ps-vehicle-list"
+            className="hover:text-slate-600 transition-colors"
+          >
+            My Vehicles
+          </Link>
           <ChevronRight size={12} strokeWidth={2} />
           <span className="text-slate-600 font-medium">New Seizure</span>
         </ol>
@@ -1188,20 +1515,22 @@ export const PSNewSeizure = () => {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-slate-900">
-              {incomingState.prefillRow || incomingState.prefillSeizure ? 'Edit Seizure Entry' : 'New Seizure Entry'}
+              {incomingState.prefillRow || incomingState.prefillSeizure
+                ? "Edit Seizure Entry"
+                : "New Seizure Entry"}
             </h1>
             <p className="text-sm text-slate-500">
               {incomingState.prefillRow
-                ? 'Review imported data and upload the required documents'
+                ? "Review imported data and upload the required documents"
                 : incomingState.prefillSeizure
-                  ? 'Update seizure record and upload or replace documents'
-                  : 'Register a newly seized vehicle for SHO approval'}
+                  ? "Update seizure record and upload or replace documents"
+                  : "Register a newly seized vehicle for SHO approval"}
             </p>
           </div>
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate('/ps-vehicle-list')}
+            onClick={() => navigate("/ps-vehicle-list")}
             className="border border-slate-200 text-slate-600 hover:bg-slate-50"
           >
             <X size={14} strokeWidth={2} className="mr-1.5" />
@@ -1212,14 +1541,18 @@ export const PSNewSeizure = () => {
 
       {/* Stepper */}
       <div className="mx-auto max-w-5xl px-6 py-5">
-        <StepperBar steps={STEPS} activeStep={activeStep} completedSteps={completedSteps} />
+        <StepperBar
+          steps={STEPS}
+          activeStep={activeStep}
+          completedSteps={completedSteps}
+        />
       </div>
 
       {/* Form */}
       <main className="mx-auto max-w-5xl px-6 pb-28">
         <Card padding="none" className="overflow-hidden">
           <div className="p-6">
-            {currentStep.id === 'vehicle' && (
+            {currentStep.id === "vehicle" && (
               <Step1
                 form={form}
                 set={patchForm}
@@ -1228,20 +1561,30 @@ export const PSNewSeizure = () => {
                 onRegNoBlur={() => checkForDuplicate(form.registrationNumber)}
               />
             )}
-            {currentStep.id === 'seizure' && (
+            {currentStep.id === "seizure" && (
               <Step2 form={form} set={patchForm} />
             )}
-            {currentStep.id === 'owner' && (
+            {currentStep.id === "owner" && (
               <Step3 form={form} set={patchForm} ownerFetched={ownerFetched} />
             )}
-            {currentStep.id === 'documents' && (
+            {currentStep.id === "documents" && (
               <Step4 docs={docs} onUpload={handleDocUpload} />
             )}
-            {currentStep.id === 'valuation' && (
-              <Step5 form={form} set={patchForm} reportFile={reportFile} onReportUpload={setReportFile} />
+            {currentStep.id === "valuation" && (
+              <Step5
+                form={form}
+                set={patchForm}
+                reportFile={reportFile}
+                onReportUpload={setReportFile}
+              />
             )}
-            {currentStep.id === 'review' && (
-              <Step6 form={form} set={patchForm} submitting={submitting} onSubmit={handleSubmit} />
+            {currentStep.id === "review" && (
+              <Step6
+                form={form}
+                set={patchForm}
+                submitting={submitting}
+                onSubmit={handleSubmit}
+              />
             )}
           </div>
 
@@ -1250,11 +1593,13 @@ export const PSNewSeizure = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={activeStep === 0 ? () => navigate('/ps-vehicle-list') : prevStep}
+              onClick={
+                activeStep === 0 ? () => navigate("/ps-vehicle-list") : prevStep
+              }
               className="text-slate-600 hover:text-slate-900"
             >
               <X size={14} strokeWidth={2} className="mr-1.5" />
-              {activeStep === 0 ? 'Cancel' : '← Back'}
+              {activeStep === 0 ? "Cancel" : "← Back"}
             </Button>
 
             <div className="flex items-center gap-2">
@@ -1278,7 +1623,7 @@ export const PSNewSeizure = () => {
                 >
                   {inCsvFlow && csvRowIndex < csvRows.length - 1
                     ? `Save & Next Row (${csvRowIndex + 2}/${csvRows.length})`
-                    : 'Submit for SHO Approval'}
+                    : "Submit for SHO Approval"}
                 </Button>
               ) : (
                 <Button variant="primary" size="sm" onClick={nextStep}>

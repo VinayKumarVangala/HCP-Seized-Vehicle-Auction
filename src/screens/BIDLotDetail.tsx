@@ -11,11 +11,18 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Alert, StarIcon, StarFilledIcon } from '../shared/ui'
-import { apiService } from '../api/service'
-import { useAuth } from '../contexts/AuthContext'
+import { useState, useEffect } from "react"
+import { useParams, useNavigate, Link } from "react-router-dom"
+import {
+  Card,
+  Button,
+  Badge,
+  Alert,
+  StarIcon,
+  StarFilledIcon,
+} from "../shared/ui"
+import { apiService } from "../api/service"
+import { useAuth } from "../contexts/AuthContext"
 import {
   FileText,
   Truck,
@@ -27,20 +34,20 @@ import {
   X,
   ClipboardList,
   TrendingUp,
-} from 'lucide-react'
+} from "lucide-react"
 
 // -------------------------------------------------------------------
 // Bid History Data
 // -------------------------------------------------------------------
 
 const MOCK_BID_HISTORY = [
-  { time: '10:05', amount: 350000, bidder: 'B***01' },
-  { time: '10:12', amount: 355000, bidder: 'B***07' },
-  { time: '10:18', amount: 360000, bidder: 'B***01' },
-  { time: '10:25', amount: 365000, bidder: 'B***15' },
-  { time: '10:31', amount: 370000, bidder: 'B***07' },
-  { time: '10:38', amount: 375000, bidder: 'B***01' },
-  { time: '10:44', amount: 380000, bidder: 'B***23' },
+  { time: "10:05", amount: 350000, bidder: "B***01" },
+  { time: "10:12", amount: 355000, bidder: "B***07" },
+  { time: "10:18", amount: 360000, bidder: "B***01" },
+  { time: "10:25", amount: 365000, bidder: "B***15" },
+  { time: "10:31", amount: 370000, bidder: "B***07" },
+  { time: "10:38", amount: 375000, bidder: "B***01" },
+  { time: "10:44", amount: 380000, bidder: "B***23" },
 ]
 
 // -------------------------------------------------------------------
@@ -49,7 +56,8 @@ const MOCK_BID_HISTORY = [
 
 const BidHistoryChart = () => {
   const bids = MOCK_BID_HISTORY
-  const W = 480; const H = 160
+  const W = 480
+  const H = 160
   const PAD = { top: 16, right: 16, bottom: 32, left: 60 }
   const chartW = W - PAD.left - PAD.right
   const chartH = H - PAD.top - PAD.bottom
@@ -59,21 +67,43 @@ const BidHistoryChart = () => {
   const maxAmt = Math.max(...amounts) + 5000
 
   const xScale = (i: number) => PAD.left + (i / (bids.length - 1)) * chartW
-  const yScale = (v: number) => PAD.top + chartH - ((v - minAmt) / (maxAmt - minAmt)) * chartH
+  const yScale = (v: number) =>
+    PAD.top + chartH - ((v - minAmt) / (maxAmt - minAmt)) * chartH
 
-  const points = bids.map((b, i) => `${xScale(i)},${yScale(b.amount)}`).join(' ')
+  const points = bids
+    .map((b, i) => `${xScale(i)},${yScale(b.amount)}`)
+    .join(" ")
   const fillPts = `${PAD.left},${PAD.top + chartH} ${points} ${xScale(bids.length - 1)},${PAD.top + chartH}`
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: 160 }} role="img" aria-label="Bid history chart">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="w-full"
+      style={{ height: 160 }}
+      role="img"
+      aria-label="Bid history chart"
+    >
       {/* Grid lines */}
       {[0, 0.25, 0.5, 0.75, 1].map((t) => {
         const y = PAD.top + chartH * (1 - t)
         const v = minAmt + (maxAmt - minAmt) * t
         return (
           <g key={t}>
-            <line x1={PAD.left} y1={y} x2={W - PAD.right} y2={y} stroke="#e2e8f0" strokeWidth="1" />
-            <text x={PAD.left - 4} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
+            <line
+              x1={PAD.left}
+              y1={y}
+              x2={W - PAD.right}
+              y2={y}
+              stroke="#e2e8f0"
+              strokeWidth="1"
+            />
+            <text
+              x={PAD.left - 4}
+              y={y + 4}
+              textAnchor="end"
+              fontSize="10"
+              fill="#94a3b8"
+            >
               ₹{(v / 1000).toFixed(0)}K
             </text>
           </g>
@@ -93,8 +123,21 @@ const BidHistoryChart = () => {
       {/* Dots + X-axis time labels */}
       {bids.map((b, i) => (
         <g key={i}>
-          <circle cx={xScale(i)} cy={yScale(b.amount)} r="4" fill="#16a34a" stroke="white" strokeWidth="2" />
-          <text x={xScale(i)} y={H - 6} textAnchor="middle" fontSize="9" fill="#94a3b8">
+          <circle
+            cx={xScale(i)}
+            cy={yScale(b.amount)}
+            r="4"
+            fill="#16a34a"
+            stroke="white"
+            strokeWidth="2"
+          />
+          <text
+            x={xScale(i)}
+            y={H - 6}
+            textAnchor="middle"
+            fontSize="9"
+            fill="#94a3b8"
+          >
             {b.time}
           </text>
         </g>
@@ -108,7 +151,7 @@ interface LotDetail {
   lotNumber: string
   title: string
   description: string
-  status: 'draft' | 'published' | 'live' | 'paused' | 'closed' | 'sold' | 'cancelled'
+  status: "draft" | "published" | "live" | "paused" | "closed" | "sold" | "cancelled"
   reservePrice: number
   startingBid: number
   currentBid: number
@@ -133,21 +176,21 @@ interface LotDetail {
 }
 
 const LOT_STATUS_STYLES: Record<string, string> = {
-  draft: 'bg-slate-50 text-slate-700 border-slate-100',
-  published: 'bg-blue-50 text-blue-700 border-blue-100',
-  live: 'bg-green-50 text-green-700 border-green-100',
-  paused: 'bg-amber-50 text-amber-700 border-amber-100',
-  closed: 'bg-slate-50 text-slate-700 border-slate-100',
-  sold: 'bg-purple-50 text-purple-700 border-purple-100',
-  cancelled: 'bg-red-50 text-red-700 border-red-100',
+  draft: "bg-slate-50 text-slate-700 border-slate-100",
+  published: "bg-blue-50 text-blue-700 border-blue-100",
+  live: "bg-green-50 text-green-700 border-green-100",
+  paused: "bg-amber-50 text-amber-700 border-amber-100",
+  closed: "bg-slate-50 text-slate-700 border-slate-100",
+  sold: "bg-purple-50 text-purple-700 border-purple-100",
+  cancelled: "bg-red-50 text-red-700 border-red-100",
 }
 
 const MOCK_LOT: LotDetail = {
-  id: 'lot1',
-  lotNumber: 'LOT-2026-001',
-  title: 'Seized Vehicles Auction Lot 1',
-  description: 'Mixed lot of seized vehicles including 4W and 2W.',
-  status: 'live',
+  id: "lot1",
+  lotNumber: "LOT-2026-001",
+  title: "Seized Vehicles Auction Lot 1",
+  description: "Mixed lot of seized vehicles including 4W and 2W.",
+  status: "live",
   reservePrice: 400000,
   startingBid: 350000,
   currentBid: 380000,
@@ -155,31 +198,32 @@ const MOCK_LOT: LotDetail = {
   vehicleCount: 2,
   vehicles: [
     {
-      id: 'v1',
-      registrationNumber: 'TS09AB1234',
-      make: 'Maruti Suzuki',
-      model: 'Swift Dzire',
+      id: "v1",
+      registrationNumber: "TS09AB1234",
+      make: "Maruti Suzuki",
+      model: "Swift Dzire",
       year: 2019,
-      color: 'White',
-      fuelType: 'Petrol',
-      vehicleType: '4-Wheeler',
+      color: "White",
+      fuelType: "Petrol",
+      vehicleType: "4-Wheeler",
     },
     {
-      id: 'v3',
-      registrationNumber: 'TS09EF9012',
-      make: 'Tata',
-      model: 'Ace',
+      id: "v3",
+      registrationNumber: "TS09EF9012",
+      make: "Tata",
+      model: "Ace",
       year: 2018,
-      color: 'Blue',
-      fuelType: 'Diesel',
-      vehicleType: 'Commercial',
+      color: "Blue",
+      fuelType: "Diesel",
+      vehicleType: "Commercial",
     },
   ],
-  startDate: '01 Mar 2026 10:00',
-  endDate: '01 Mar 2026 12:00',
+  startDate: "01 Mar 2026 10:00",
+  endDate: "01 Mar 2026 12:00",
   autoExtendMinutes: 10,
-  terms: 'As-is where-is basis. EMD required before bidding. Payment due within 7 days of winning.',
-  location: 'Hyderabad Auction Yard',
+  terms:
+    "As-is where-is basis. EMD required before bidding. Payment due within 7 days of winning.",
+  location: "Hyderabad Auction Yard",
   emdAmount: 20000,
 }
 
@@ -187,7 +231,7 @@ const MOCK_LOT: LotDetail = {
 // Info Row
 // -------------------------------------------------------------------
 
-const InfoRow = ({ label, value }: { label: string; value: string }) => (
+const InfoRow = ({ label, value }: { label: string value: string }) => (
   <div className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
     <span className="w-24 text-xs font-semibold text-slate-500 uppercase tracking-wider flex-shrink-0">
       {label}
@@ -226,9 +270,12 @@ export const BIDLotDetail = () => {
 
   useEffect(() => {
     if (!user || !id) return
-    apiService.getWatchlist(user.employeeId).then((items) => {
-      setWatchlisted(items.some((w) => w.lotId === id))
-    }).catch(() => {})
+    apiService
+      .getWatchlist(user.employeeId)
+      .then((items) => {
+        setWatchlisted(items.some((w) => w.lotId === id))
+      })
+      .catch(() => {})
   }, [id, user])
 
   const toggleWatchlist = async () => {
@@ -254,7 +301,7 @@ export const BIDLotDetail = () => {
   }
 
   const goBack = () => {
-    navigate('/bid-browse')
+    navigate("/bid-browse")
   }
 
   if (!lot) {
@@ -274,7 +321,10 @@ export const BIDLotDetail = () => {
             Home
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
-          <Link to="/bid-browse" className="hover:text-slate-600 transition-colors">
+          <Link
+            to="/bid-browse"
+            className="hover:text-slate-600 transition-colors"
+          >
             Browse Auctions
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
@@ -297,11 +347,13 @@ export const BIDLotDetail = () => {
               onClick={toggleWatchlist}
               disabled={watchlistSaving}
               className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 transition-colors disabled:opacity-50"
-              title={watchlisted ? 'Remove from watchlist' : 'Add to watchlist'}
+              title={watchlisted ? "Remove from watchlist" : "Add to watchlist"}
             >
-              {watchlisted
-                ? <StarFilledIcon size={18} className="text-amber-500" />
-                : <StarIcon size={18} className="text-slate-400" />}
+              {watchlisted ? (
+                <StarFilledIcon size={18} className="text-amber-500" />
+              ) : (
+                <StarIcon size={18} className="text-slate-400" />
+              )}
             </button>
             <Button variant="ghost" size="sm" onClick={goBack}>
               <Search size={16} strokeWidth={2} className="mr-2" />
@@ -363,15 +415,30 @@ export const BIDLotDetail = () => {
           {/* Vehicle Details */}
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <Building2 size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Vehicle Details</h3>
+              <Building2
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
+              <h3 className="text-sm font-bold text-slate-900">
+                Vehicle Details
+              </h3>
             </div>
             <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
               {lot.vehicles.map((v) => (
-                <div key={v.id} className="p-4 rounded-lg border border-slate-100 bg-white">
+                <div
+                  key={v.id}
+                  className="p-4 rounded-lg border border-slate-100 bg-white"
+                >
                   <div className="flex items-start gap-2 mb-2">
-                    <InfoRow label="Registration" value={v.registrationNumber} />
-                    <InfoRow label="Make / Model" value={`${v.make} ${v.model}`} />
+                    <InfoRow
+                      label="Registration"
+                      value={v.registrationNumber}
+                    />
+                    <InfoRow
+                      label="Make / Model"
+                      value={`${v.make} ${v.model}`}
+                    />
                     <InfoRow label="Year" value={String(v.year)} />
                     <InfoRow label="Color" value={v.color} />
                     <InfoRow label="Fuel Type" value={v.fuelType} />
@@ -385,17 +452,35 @@ export const BIDLotDetail = () => {
           {/* Auction Details */}
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <DollarSign size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Auction Details</h3>
+              <DollarSign
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
+              <h3 className="text-sm font-bold text-slate-900">
+                Auction Details
+              </h3>
             </div>
             <div className="p-4">
-              <InfoRow label="Starting Bid" value={`₹${lot.startingBid.toLocaleString()}`} />
-              <InfoRow label="Bid Increment" value={`₹${lot.bidIncrement.toLocaleString()}`} />
-              <InfoRow label="EMD Required" value={`₹${lot.emdAmount.toLocaleString()}`} />
+              <InfoRow
+                label="Starting Bid"
+                value={`₹${lot.startingBid.toLocaleString()}`}
+              />
+              <InfoRow
+                label="Bid Increment"
+                value={`₹${lot.bidIncrement.toLocaleString()}`}
+              />
+              <InfoRow
+                label="EMD Required"
+                value={`₹${lot.emdAmount.toLocaleString()}`}
+              />
               <InfoRow label="Location" value={lot.location} />
               <InfoRow label="Starts" value={lot.startDate} />
               <InfoRow label="Ends" value={lot.endDate} />
-              <InfoRow label="Auto-Extend" value={`${lot.autoExtendMinutes} min`} />
+              <InfoRow
+                label="Auto-Extend"
+                value={`${lot.autoExtendMinutes} min`}
+              />
             </div>
           </Card>
         </div>
@@ -404,15 +489,22 @@ export const BIDLotDetail = () => {
         <Card className="overflow-hidden mb-6">
           <div className="p-4 border-b border-slate-100 flex items-center gap-2">
             <FileText size={16} strokeWidth={2} className="text-police-green" />
-            <h3 className="text-sm font-bold text-slate-900">Terms & Conditions</h3>
+            <h3 className="text-sm font-bold text-slate-900">
+              Terms & Conditions
+            </h3>
           </div>
           <div className="p-4">
             <Alert type="info">
               <div className="flex items-start gap-3">
-                <Info size={18} strokeWidth={2} className="mt-0.5 flex-shrink-0" />
+                <Info
+                  size={18}
+                  strokeWidth={2}
+                  className="mt-0.5 flex-shrink-0"
+                />
                 <div>
                   <p className="text-sm text-slate-700 font-medium">
-                    EMD of ₹{lot.emdAmount.toLocaleString()} required before bidding.
+                    EMD of ₹{lot.emdAmount.toLocaleString()} required before
+                    bidding.
                   </p>
                   <p className="text-sm text-slate-500 mt-1">
                     Payment due within 7 days of winning. As-is where-is basis.
@@ -432,26 +524,40 @@ export const BIDLotDetail = () => {
         {/* Condition Assessment */}
         <Card className="overflow-hidden mb-6">
           <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-            <ClipboardList size={16} strokeWidth={2} className="text-police-green" />
-            <h3 className="text-sm font-bold text-slate-900">Condition Assessment</h3>
+            <ClipboardList
+              size={16}
+              strokeWidth={2}
+              className="text-police-green"
+            />
+            <h3 className="text-sm font-bold text-slate-900">
+              Condition Assessment
+            </h3>
           </div>
           <div className="p-4">
             <Alert type="info">
               <p className="text-sm text-slate-600">
-                Vehicles are sold on an <strong>as-is where-is</strong> basis. Condition reports are filed at the time of seizure and may be inspected at the auction yard.
+                Vehicles are sold on an <strong>as-is where-is</strong> basis.
+                Condition reports are filed at the time of seizure and may be
+                inspected at the auction yard.
               </p>
             </Alert>
             <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
               <div className="p-3 rounded-lg border border-slate-100 bg-slate-50">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Overall Condition</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Overall Condition
+                </p>
                 <p className="font-medium text-slate-700">Fair</p>
               </div>
               <div className="p-3 rounded-lg border border-slate-100 bg-slate-50">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Inspection Date</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Inspection Date
+                </p>
                 <p className="font-medium text-slate-700">01 Mar 2026</p>
               </div>
               <div className="p-3 rounded-lg border border-slate-100 bg-slate-50">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Parts Present</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Parts Present
+                </p>
                 <p className="font-medium text-slate-700">Spare tyre, jack</p>
               </div>
             </div>
@@ -461,25 +567,48 @@ export const BIDLotDetail = () => {
         {/* Bid History Chart */}
         <Card className="overflow-hidden mb-6">
           <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-            <TrendingUp size={16} strokeWidth={2} className="text-police-green" />
+            <TrendingUp
+              size={16}
+              strokeWidth={2}
+              className="text-police-green"
+            />
             <h3 className="text-sm font-bold text-slate-900">Bid History</h3>
-            <span className="ml-auto text-xs text-slate-400">{MOCK_BID_HISTORY.length} bids</span>
+            <span className="ml-auto text-xs text-slate-400">
+              {MOCK_BID_HISTORY.length} bids
+            </span>
           </div>
           <div className="p-4">
             <BidHistoryChart />
             <div className="mt-4 border-t border-slate-100 pt-3 space-y-0">
-              {MOCK_BID_HISTORY.slice().reverse().map((b, i) => (
-                <div key={i} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-green-500' : 'bg-slate-300'}`} />
-                    <span className="text-xs text-slate-400 font-mono w-10">{b.time}</span>
-                    <span className="text-xs font-medium text-slate-600">{b.bidder}</span>
+              {MOCK_BID_HISTORY.slice()
+                .reverse()
+                .map((b, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          i === 0 ? "bg-green-500" : "bg-slate-300"
+                        }`}
+                      />
+                      <span className="text-xs text-slate-400 font-mono w-10">
+                        {b.time}
+                      </span>
+                      <span className="text-xs font-medium text-slate-600">
+                        {b.bidder}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-sm font-semibold ${
+                        i === 0 ? "text-police-green" : "text-slate-700"
+                      }`}
+                    >
+                      ₹{b.amount.toLocaleString()}
+                    </span>
                   </div>
-                  <span className={`text-sm font-semibold ${i === 0 ? 'text-police-green' : 'text-slate-700'}`}>
-                    ₹{b.amount.toLocaleString()}
-                  </span>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         </Card>

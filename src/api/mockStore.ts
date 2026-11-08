@@ -37,13 +37,7 @@ import type {
 // Activity Log Types
 // -----------------------------------------------------------------------
 
-export type ActivityLogType =
-  | 'manual_seizure'
-  | 'csv_import'
-  | 'doc_upload'
-  | 'notice_recorded'
-  | 'status_change'
-  | 'doc_edit'
+export type ActivityLogType = "manual_seizure" | "csv_import" | "doc_upload" | "notice_recorded" | "status_change" | "doc_edit"
 
 export interface ActivityLogEntry {
   id: string
@@ -68,7 +62,7 @@ const MOCK_DELAY = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? 300)
 // -----------------------------------------------------------------------
 
 const USER_PASSWORDS: Record<string, string> = {
-  "TS-PS-0312":  "PS@2026",
+  "TS-PS-0312": "PS@2026",
   "TS-SHO-0087": "SHO@2026",
   "TS-LEG-0024": "Legal@2026",
   "TS-AUC-0011": "AUC@2026",
@@ -602,7 +596,8 @@ const seizures: Seizure[] = [
     firDate: "2026-01-17T00:00:00Z",
     courtCaseNumber: "CC-2026-089",
     courtStay: true,
-    courtStayDetails: "Owner filed writ petition WP-2026-0089 in HC challenging seizure.",
+    courtStayDetails:
+      "Owner filed writ petition WP-2026-0089 in HC challenging seizure.",
     status: "court_stay",
     documents: [],
     notices: [],
@@ -914,8 +909,16 @@ const vehicleConditions: VehicleConditionRecord[] = [
     id: "vc1",
     seizureId: "s1",
     overallCondition: "fair",
-    removablePartsPresent: ["battery", "spare_tyre", "mirrors", "headlights", "tail_lights", "seats"],
-    damageNotes: "Minor dents on left door. Windshield cracked. Engine starts normally.",
+    removablePartsPresent: [
+      "battery",
+      "spare_tyre",
+      "mirrors",
+      "headlights",
+      "tail_lights",
+      "seats",
+    ],
+    damageNotes:
+      "Minor dents on left door. Windshield cracked. Engine starts normally.",
     conditionPhotoUrls: ["/mock/photo1.jpg", "/mock/photo2.jpg"],
     recordedBy: "TS-PS-0312",
     recordedAt: "2026-02-01T10:00:00Z",
@@ -925,7 +928,8 @@ const vehicleConditions: VehicleConditionRecord[] = [
     seizureId: "s2",
     overallCondition: "poor",
     removablePartsPresent: ["headlights", "seats"],
-    damageNotes: "Heavy rear collision damage. Missing front wheel. Requires towing.",
+    damageNotes:
+      "Heavy rear collision damage. Missing front wheel. Requires towing.",
     conditionPhotoUrls: ["/mock/photo3.jpg", "/mock/photo4.jpg"],
     recordedBy: "TS-PS-0312",
     recordedAt: "2026-02-03T11:30:00Z",
@@ -1061,7 +1065,8 @@ const activityLog: ActivityLogEntry[] = [
     id: "al1",
     type: "manual_seizure",
     title: "New seizure registered",
-    description: "Vehicle TS09EA1234 (Honda Activa 6G) manually entered and submitted for SHO approval",
+    description:
+      "Vehicle TS09EA1234 (Honda Activa 6G) manually entered and submitted for SHO approval",
     seizureId: "s1",
     seizureNumber: "SEZ-2026-0001",
     registrationNumber: "TS09EA1234",
@@ -1111,7 +1116,8 @@ const activityLog: ActivityLogEntry[] = [
     id: "al5",
     type: "csv_import",
     title: "Bulk CSV import",
-    description: "3 vehicles imported via CSV: TS09KL2468, TS09MN3579, TS09PQ4680",
+    description:
+      "3 vehicles imported via CSV: TS09KL2468, TS09MN3579, TS09PQ4680",
     performedBy: "Ravi Kumar",
     performedByRole: "PS",
     timestamp: "2026-02-01T08:45:00Z",
@@ -1222,18 +1228,26 @@ export class MockStore {
     if (params?.status) {
       let vehicleIds: string[]
       if (params.status === "eligible") {
-        vehicleIds = seizures.filter((s) => s.eligibleForAuction).map((s) => s.vehicleId)
+        vehicleIds = seizures
+          .filter((s) => s.eligibleForAuction)
+          .map((s) => s.vehicleId)
       } else if (params.status === "auctioned") {
-        vehicleIds = seizures.filter((s) => s.status === "auctioned" || s.status === "sold").map((s) => s.vehicleId)
+        vehicleIds = seizures
+          .filter((s) => s.status === "auctioned" || s.status === "sold")
+          .map((s) => s.vehicleId)
       } else if (params.status === "court_stay") {
         vehicleIds = seizures.filter((s) => s.courtStay).map((s) => s.vehicleId)
       } else {
-        vehicleIds = seizures.filter((s) => s.status === params.status).map((s) => s.vehicleId)
+        vehicleIds = seizures
+          .filter((s) => s.status === params.status)
+          .map((s) => s.vehicleId)
       }
       result = result.filter((v) => vehicleIds.includes(v.id))
     }
     if (params?.policeStation) {
-      const stationVehicleIds = seizures.filter((s) => s.policeStation === params.policeStation).map((s) => s.vehicleId)
+      const stationVehicleIds = seizures
+        .filter((s) => s.policeStation === params.policeStation)
+        .map((s) => s.vehicleId)
       result = result.filter((v) => stationVehicleIds.includes(v.id))
     }
     const page = params?.page ?? 1
@@ -1267,21 +1281,36 @@ export class MockStore {
     await delay(MOCK_DELAY)
     const now = Date.now()
     const fourteenDays = 14 * 24 * 60 * 60 * 1000
-    const activeSeizures = seizures.filter((s) => s.status !== "auctioned" && s.status !== "sold")
+    const activeSeizures = seizures.filter(
+      (s) => s.status !== "auctioned" && s.status !== "sold",
+    )
     const activeVehicleIds = activeSeizures.map((s) => s.vehicleId)
     return {
       totalSeized: seizures.length,
-      pendingNotices: seizures.filter((s) => s.complianceNoticeCount < 3 && s.status !== "auctioned" && s.status !== "sold").length,
+      pendingNotices: seizures.filter(
+        (s) =>
+          s.complianceNoticeCount < 3 &&
+          s.status !== "auctioned" &&
+          s.status !== "sold",
+      ).length,
       eligibleForAuction: seizures.filter((s) => s.eligibleForAuction).length,
-      auctionedOrSold: seizures.filter((s) => s.status === "auctioned" || s.status === "sold").length,
+      auctionedOrSold: seizures.filter(
+        (s) => s.status === "auctioned" || s.status === "sold",
+      ).length,
       claimPeriodExpiring: seizures.filter((s) => {
         if (!s.claimPeriodEndDate) return false
         const ms = new Date(s.claimPeriodEndDate).getTime() - now
         return ms >= 0 && ms <= fourteenDays
       }).length,
-      shoApprovalsPending: seizures.filter((s) => s.status === "pending_approval").length,
-      courtStayActive: seizures.filter((s) => s.courtStay && s.status === "court_stay").length,
-      totalValuation: vehicles.filter((v) => activeVehicleIds.includes(v.id)).reduce((sum, v) => sum + v.currentValue, 0),
+      shoApprovalsPending: seizures.filter(
+        (s) => s.status === "pending_approval",
+      ).length,
+      courtStayActive: seizures.filter(
+        (s) => s.courtStay && s.status === "court_stay",
+      ).length,
+      totalValuation: vehicles
+        .filter((v) => activeVehicleIds.includes(v.id))
+        .reduce((sum, v) => sum + v.currentValue, 0),
     }
   }
 
@@ -1540,16 +1569,25 @@ export class MockStore {
 
   // ── Vehicle Condition ────────────────────────────────────────────────
 
-  async getVehicleCondition(seizureId: string): Promise<VehicleConditionRecord | undefined> {
+  async getVehicleCondition(
+    seizureId: string,
+  ): Promise<VehicleConditionRecord | undefined> {
     await delay(MOCK_DELAY)
     return vehicleConditions.find((c) => c.seizureId === seizureId)
   }
 
-  async createVehicleCondition(data: VehicleConditionCreateInput & { recordedBy: string }): Promise<VehicleConditionRecord> {
+  async createVehicleCondition(
+    data: VehicleConditionCreateInput & { recordedBy: string },
+  ): Promise<VehicleConditionRecord> {
     await delay(MOCK_DELAY)
-    const existing = vehicleConditions.findIndex((c) => c.seizureId === data.seizureId)
+    const existing = vehicleConditions.findIndex(
+      (c) => c.seizureId === data.seizureId,
+    )
     const record: VehicleConditionRecord = {
-      id: existing >= 0 ? vehicleConditions[existing].id : `vc${vehicleConditions.length + 1}`,
+      id:
+        existing >= 0
+          ? vehicleConditions[existing].id
+          : `vc${vehicleConditions.length + 1}`,
       recordedAt: new Date().toISOString(),
       ...data,
     }
@@ -1561,7 +1599,10 @@ export class MockStore {
     return record
   }
 
-  async updateVehicleCondition(conditionId: string, data: Partial<VehicleConditionRecord>): Promise<VehicleConditionRecord> {
+  async updateVehicleCondition(
+    conditionId: string,
+    data: Partial<VehicleConditionRecord>,
+  ): Promise<VehicleConditionRecord> {
     await delay(MOCK_DELAY)
     const idx = vehicleConditions.findIndex((c) => c.id === conditionId)
     if (idx === -1) throw new Error("Condition record not found")
@@ -1576,7 +1617,9 @@ export class MockStore {
     const idx = seizures.findIndex((s) => s.id === seizureId)
     if (idx === -1) throw new Error("Seizure not found")
     const start = new Date().toISOString()
-    const end = new Date(Date.now() + systemConfig.claimPeriodDays * 86400000).toISOString()
+    const end = new Date(
+      Date.now() + systemConfig.claimPeriodDays * 86400000,
+    ).toISOString()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const s = seizures[idx] as any
     s.claimPeriodStatus = "active"
@@ -1586,7 +1629,11 @@ export class MockStore {
     return seizures[idx]
   }
 
-  async waiveClaimPeriod(seizureId: string, reason: string, approvedBy: string): Promise<Seizure> {
+  async waiveClaimPeriod(
+    seizureId: string,
+    reason: string,
+    approvedBy: string,
+  ): Promise<Seizure> {
     await delay(MOCK_DELAY)
     const idx = seizures.findIndex((s) => s.id === seizureId)
     if (idx === -1) throw new Error("Seizure not found")
@@ -1601,17 +1648,22 @@ export class MockStore {
 
   // ── Court Stays ──────────────────────────────────────────────────────
 
-  async getCourtStays(filters?: CourtStayFilters): Promise<PaginatedResponse<CourtStay>> {
+  async getCourtStays(
+    filters?: CourtStayFilters,
+  ): Promise<PaginatedResponse<CourtStay>> {
     await delay(MOCK_DELAY)
     let result = [...courtStays]
-    if (filters?.status) result = result.filter((c) => c.status === filters.status)
-    if (filters?.seizureId) result = result.filter((c) => c.seizureId === filters.seizureId)
+    if (filters?.status)
+      result = result.filter((c) => c.status === filters.status)
+    if (filters?.seizureId)
+      result = result.filter((c) => c.seizureId === filters.seizureId)
     if (filters?.lotId) result = result.filter((c) => c.lotId === filters.lotId)
     if (filters?.search) {
       const q = filters.search.toLowerCase()
-      result = result.filter((c) =>
-        c.caseNumber.toLowerCase().includes(q) ||
-        c.courtName.toLowerCase().includes(q)
+      result = result.filter(
+        (c) =>
+          c.caseNumber.toLowerCase().includes(q) ||
+          c.courtName.toLowerCase().includes(q),
       )
     }
     const page = filters?.page ?? 1
@@ -1626,7 +1678,9 @@ export class MockStore {
     }
   }
 
-  async createCourtStay(data: CourtStayCreateInput & { recordedBy: string }): Promise<CourtStay> {
+  async createCourtStay(
+    data: CourtStayCreateInput & { recordedBy: string },
+  ): Promise<CourtStay> {
     await delay(MOCK_DELAY)
     const stay: CourtStay = {
       id: `cs${courtStays.length + 1}`,
@@ -1639,7 +1693,8 @@ export class MockStore {
     const szIdx = seizures.findIndex((s) => s.id === data.seizureId)
     if (szIdx >= 0) {
       seizures[szIdx].courtStay = true
-      seizures[szIdx].courtStayDetails = `${data.courtName} — ${data.caseNumber}`
+      seizures[szIdx].courtStayDetails =
+        `${data.courtName} — ${data.caseNumber}`
     }
     // place lot on hold if lotId provided
     if (data.lotId) {
@@ -1650,7 +1705,11 @@ export class MockStore {
     return stay
   }
 
-  async vacateCourtStay(stayId: string, vacateReason: string, vacatedBy: string): Promise<CourtStay> {
+  async vacateCourtStay(
+    stayId: string,
+    vacateReason: string,
+    vacatedBy: string,
+  ): Promise<CourtStay> {
     await delay(MOCK_DELAY)
     const idx = courtStays.findIndex((c) => c.id === stayId)
     if (idx === -1) throw new Error("Court stay not found")
@@ -1664,7 +1723,10 @@ export class MockStore {
     return courtStays[idx]
   }
 
-  async placeLotOnCourtHold(lotId: string, stayId: string): Promise<AuctionLot> {
+  async placeLotOnCourtHold(
+    lotId: string,
+    stayId: string,
+  ): Promise<AuctionLot> {
     await delay(MOCK_DELAY)
     const idx = lots.findIndex((l) => l.id === lotId)
     if (idx === -1) throw new Error("Lot not found")
@@ -1672,14 +1734,19 @@ export class MockStore {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const lot = lots[idx] as any
     lot.courtHold = true
-    lot.courtHoldReason = stay ? `${stay.courtName} — ${stay.caseNumber}` : "Court order"
+    lot.courtHoldReason = stay
+      ? `${stay.courtName} — ${stay.caseNumber}`
+      : "Court order"
     lot.courtHoldPlacedAt = new Date().toISOString()
     lot.confirmationStatus = "held_by_court"
     lot.updatedAt = new Date().toISOString()
     return lots[idx]
   }
 
-  async releaseLotFromCourtHold(lotId: string, resolution: "confirm_winner" | "cancel_and_relist"): Promise<AuctionLot> {
+  async releaseLotFromCourtHold(
+    lotId: string,
+    resolution: "confirm_winner" | "cancel_and_relist",
+  ): Promise<AuctionLot> {
     await delay(MOCK_DELAY)
     const idx = lots.findIndex((l) => l.id === lotId)
     if (idx === -1) throw new Error("Lot not found")
@@ -1700,7 +1767,12 @@ export class MockStore {
 
   // ── Atomic Bid (B1 + B2) ─────────────────────────────────────────────
 
-  async placeBidAtomic(lotId: string, bidderId: string, amount: number, opts?: { isProxy?: boolean }): Promise<BidResult> {
+  async placeBidAtomic(
+    lotId: string,
+    bidderId: string,
+    amount: number,
+    opts?: { isProxy?: boolean },
+  ): Promise<BidResult> {
     await delay(MOCK_DELAY)
     const lot = lots.find((l) => l.id === lotId)
     if (!lot) return { success: false, reason: "LOT_NOT_FOUND" }
@@ -1709,20 +1781,30 @@ export class MockStore {
     if ((lot as any).courtHold) return { success: false, reason: "COURT_HOLD" }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const hardClose = (lot as any).hardCloseTime
-    if (hardClose && new Date() >= new Date(hardClose)) return { success: false, reason: "HARD_CLOSED" }
+    if (hardClose && new Date() >= new Date(hardClose))
+      return { success: false, reason: "HARD_CLOSED" }
 
     // Rate limit check
     if (!opts?.isProxy) {
       const last = lastBidTimestamp[bidderId] ?? 0
-      if (Date.now() - last < systemConfig.bidRateLimitMs) return { success: false, reason: "RATE_LIMITED" }
+      if (Date.now() - last < systemConfig.bidRateLimitMs)
+        return { success: false, reason: "RATE_LIMITED" }
     }
 
-    const currentHighestBid = bids.filter((b) => b.lotId === lotId).sort((a, b) => b.amount - a.amount)[0]
+    const currentHighestBid = bids
+      .filter((b) => b.lotId === lotId)
+      .sort((a, b) => b.amount - a.amount)[0]
     const currentHighest = currentHighestBid?.amount ?? lot.startingBid
     const minNext = currentHighest + lot.bidIncrement
 
-    if (amount < minNext) return { success: false, reason: "BELOW_MIN_INCREMENT", minimumRequired: minNext }
-    if (currentHighestBid?.bidderId === bidderId) return { success: false, reason: "SELF_OUTBID" }
+    if (amount < minNext)
+      return {
+        success: false,
+        reason: "BELOW_MIN_INCREMENT",
+        minimumRequired: minNext,
+      }
+    if (currentHighestBid?.bidderId === bidderId)
+      return { success: false, reason: "SELF_OUTBID" }
 
     const bidder = users.find((u) => u.id === bidderId)
     const bid: Bid = {
@@ -1754,8 +1836,10 @@ export class MockStore {
     let newEndDate: string | undefined
     const extCount: number = extLot.extensionCount ?? 0
     const maxExt: number = extLot.maxExtensions ?? systemConfig.maxExtensions
-    const windowMin: number = extLot.autoExtendWindowMinutes ?? systemConfig.autoExtendWindowMinutes
-    const extMin: number = extLot.autoExtendMinutes ?? systemConfig.autoExtendMinutes
+    const windowMin: number =
+      extLot.autoExtendWindowMinutes ?? systemConfig.autoExtendWindowMinutes
+    const extMin: number =
+      extLot.autoExtendMinutes ?? systemConfig.autoExtendMinutes
     const endMs = new Date(lot.endDate).getTime()
     const windowStart = endMs - windowMin * 60000
     if (Date.now() >= windowStart && extCount < maxExt) {
@@ -1786,14 +1870,22 @@ export class MockStore {
     if (!lot) return
     const activeBids = autoBids
       .filter((a) => a.lotId === lotId && a.isActive)
-      .sort((a, b) => b.maxAmount !== a.maxAmount ? b.maxAmount - a.maxAmount : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-    const currentHighest = bids.filter((b) => b.lotId === lotId).sort((a, b) => b.amount - a.amount)[0]
+      .sort((a, b) =>
+        b.maxAmount !== a.maxAmount
+          ? b.maxAmount - a.maxAmount
+          : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      )
+    const currentHighest = bids
+      .filter((b) => b.lotId === lotId)
+      .sort((a, b) => b.amount - a.amount)[0]
     if (!currentHighest) return
     for (const auto of activeBids) {
       if (currentHighest.bidderId === auto.bidderId) break
       const minNext = currentHighest.amount + lot.bidIncrement
       if (auto.maxAmount >= minNext) {
-        await this.placeBidAtomic(lotId, auto.bidderId, minNext, { isProxy: true })
+        await this.placeBidAtomic(lotId, auto.bidderId, minNext, {
+          isProxy: true,
+        })
         auto.lastExecutedAt = new Date().toISOString()
         break
       }
@@ -1802,14 +1894,25 @@ export class MockStore {
 
   // ── Auto-Bid ──────────────────────────────────────────────────────────
 
-  async getAutoBid(lotId: string, bidderId: string): Promise<AutoBidConfig | undefined> {
+  async getAutoBid(
+    lotId: string,
+    bidderId: string,
+  ): Promise<AutoBidConfig | undefined> {
     await delay(MOCK_DELAY)
-    return autoBids.find((a) => a.lotId === lotId && a.bidderId === bidderId && a.isActive)
+    return autoBids.find(
+      (a) => a.lotId === lotId && a.bidderId === bidderId && a.isActive,
+    )
   }
 
-  async setAutoBid(lotId: string, bidderId: string, maxAmount: number): Promise<AutoBidConfig> {
+  async setAutoBid(
+    lotId: string,
+    bidderId: string,
+    maxAmount: number,
+  ): Promise<AutoBidConfig> {
     await delay(MOCK_DELAY)
-    const existing = autoBids.findIndex((a) => a.lotId === lotId && a.bidderId === bidderId)
+    const existing = autoBids.findIndex(
+      (a) => a.lotId === lotId && a.bidderId === bidderId,
+    )
     if (existing >= 0) {
       autoBids[existing].maxAmount = maxAmount
       autoBids[existing].isActive = true
@@ -1829,21 +1932,32 @@ export class MockStore {
 
   async cancelAutoBid(lotId: string, bidderId: string): Promise<void> {
     await delay(MOCK_DELAY)
-    const idx = autoBids.findIndex((a) => a.lotId === lotId && a.bidderId === bidderId)
+    const idx = autoBids.findIndex(
+      (a) => a.lotId === lotId && a.bidderId === bidderId,
+    )
     if (idx >= 0) autoBids[idx].isActive = false
   }
 
   // ── EMD Refunds ───────────────────────────────────────────────────────
 
-  async getEMDRefunds(filters?: EMDRefundFilters): Promise<PaginatedResponse<EMDRefund>> {
+  async getEMDRefunds(
+    filters?: EMDRefundFilters,
+  ): Promise<PaginatedResponse<EMDRefund>> {
     await delay(MOCK_DELAY)
     let result = [...emdRefunds]
-    if (filters?.status) result = result.filter((r) => r.status === filters.status)
+    if (filters?.status)
+      result = result.filter((r) => r.status === filters.status)
     if (filters?.lotId) result = result.filter((r) => r.lotId === filters.lotId)
-    if (filters?.bidderId) result = result.filter((r) => r.bidderId === filters.bidderId)
+    if (filters?.bidderId)
+      result = result.filter((r) => r.bidderId === filters.bidderId)
     if (filters?.search) {
       const q = filters.search.toLowerCase()
-      result = result.filter((r) => r.bidderName.toLowerCase().includes(q) || r.lotId.toLowerCase().includes(q) || (r.utrNumber ?? "").toLowerCase().includes(q))
+      result = result.filter(
+        (r) =>
+          r.bidderName.toLowerCase().includes(q) ||
+          r.lotId.toLowerCase().includes(q) ||
+          (r.utrNumber ?? "").toLowerCase().includes(q),
+      )
     }
     const page = filters?.page ?? 1
     const limit = filters?.limit ?? 20
@@ -1857,7 +1971,10 @@ export class MockStore {
     }
   }
 
-  async initiateRefund(refundId: string, initiatedBy: string): Promise<EMDRefund> {
+  async initiateRefund(
+    refundId: string,
+    initiatedBy: string,
+  ): Promise<EMDRefund> {
     await delay(MOCK_DELAY)
     const idx = emdRefunds.findIndex((r) => r.id === refundId)
     if (idx === -1) throw new Error("Refund not found")
@@ -1867,7 +1984,10 @@ export class MockStore {
     return emdRefunds[idx]
   }
 
-  async completeRefund(refundId: string, utrNumber: string): Promise<EMDRefund> {
+  async completeRefund(
+    refundId: string,
+    utrNumber: string,
+  ): Promise<EMDRefund> {
     await delay(MOCK_DELAY)
     const idx = emdRefunds.findIndex((r) => r.id === refundId)
     if (idx === -1) throw new Error("Refund not found")
@@ -1877,7 +1997,10 @@ export class MockStore {
     return emdRefunds[idx]
   }
 
-  async failRefund(refundId: string, failureReason: string): Promise<EMDRefund> {
+  async failRefund(
+    refundId: string,
+    failureReason: string,
+  ): Promise<EMDRefund> {
     await delay(MOCK_DELAY)
     const idx = emdRefunds.findIndex((r) => r.id === refundId)
     if (idx === -1) throw new Error("Refund not found")
@@ -1886,7 +2009,10 @@ export class MockStore {
     return emdRefunds[idx]
   }
 
-  async forfeitEMD(refundId: string, forfeitReason: string): Promise<EMDRefund> {
+  async forfeitEMD(
+    refundId: string,
+    forfeitReason: string,
+  ): Promise<EMDRefund> {
     await delay(MOCK_DELAY)
     const idx = emdRefunds.findIndex((r) => r.id === refundId)
     if (idx === -1) throw new Error("Refund not found")
@@ -1897,15 +2023,21 @@ export class MockStore {
 
   // ── Sale Confirmations ────────────────────────────────────────────────
 
-  async getSaleConfirmations(filters?: SaleConfirmationFilters): Promise<PaginatedResponse<SaleConfirmation>> {
+  async getSaleConfirmations(
+    filters?: SaleConfirmationFilters,
+  ): Promise<PaginatedResponse<SaleConfirmation>> {
     await delay(MOCK_DELAY)
     let result = [...saleConfirmations]
-    if (filters?.paymentStatus) result = result.filter((s) => s.paymentStatus === filters.paymentStatus)
+    if (filters?.paymentStatus)
+      result = result.filter((s) => s.paymentStatus === filters.paymentStatus)
     if (filters?.lotId) result = result.filter((s) => s.lotId === filters.lotId)
     // mock: check for overdue
     const now = new Date()
     result.forEach((sc) => {
-      if (sc.paymentStatus === "pending" && now > new Date(sc.paymentDeadline)) {
+      if (
+        sc.paymentStatus === "pending" &&
+        now > new Date(sc.paymentDeadline)
+      ) {
         sc.paymentStatus = "overdue"
       }
     })
@@ -1921,7 +2053,11 @@ export class MockStore {
     }
   }
 
-  async markSalePaid(confirmationId: string, utrNumber: string, amount: number): Promise<SaleConfirmation> {
+  async markSalePaid(
+    confirmationId: string,
+    utrNumber: string,
+    amount: number,
+  ): Promise<SaleConfirmation> {
     await delay(MOCK_DELAY)
     const idx = saleConfirmations.findIndex((s) => s.id === confirmationId)
     if (idx === -1) throw new Error("Sale confirmation not found")
@@ -1932,7 +2068,10 @@ export class MockStore {
     return saleConfirmations[idx]
   }
 
-  async handleDefault(confirmationId: string, action: "offered_to_h2" | "relisted" | "cancelled"): Promise<SaleConfirmation> {
+  async handleDefault(
+    confirmationId: string,
+    action: "offered_to_h2" | "relisted" | "cancelled",
+  ): Promise<SaleConfirmation> {
     await delay(MOCK_DELAY)
     const idx = saleConfirmations.findIndex((s) => s.id === confirmationId)
     if (idx === -1) throw new Error("Sale confirmation not found")
@@ -1940,7 +2079,11 @@ export class MockStore {
     saleConfirmations[idx].defaultedAt = new Date().toISOString()
     saleConfirmations[idx].defaultAction = action
     // forfeit winner EMD
-    const winnerRefundIdx = emdRefunds.findIndex((r) => r.lotId === saleConfirmations[idx].lotId && r.bidderId === saleConfirmations[idx].winnerBidderId)
+    const winnerRefundIdx = emdRefunds.findIndex(
+      (r) =>
+        r.lotId === saleConfirmations[idx].lotId &&
+        r.bidderId === saleConfirmations[idx].winnerBidderId,
+    )
     if (winnerRefundIdx >= 0) {
       emdRefunds[winnerRefundIdx].status = "forfeited"
       emdRefunds[winnerRefundIdx].forfeitReason = "Payment default"
@@ -1955,9 +2098,14 @@ export class MockStore {
     return watchlist.filter((w) => w.bidderId === bidderId)
   }
 
-  async addToWatchlist(bidderId: string, lotId: string): Promise<WatchlistItem> {
+  async addToWatchlist(
+    bidderId: string,
+    lotId: string,
+  ): Promise<WatchlistItem> {
     await delay(MOCK_DELAY)
-    const existing = watchlist.find((w) => w.bidderId === bidderId && w.lotId === lotId)
+    const existing = watchlist.find(
+      (w) => w.bidderId === bidderId && w.lotId === lotId,
+    )
     if (existing) return existing
     const item: WatchlistItem = {
       id: `wl${watchlist.length + 1}`,
@@ -1971,7 +2119,9 @@ export class MockStore {
 
   async removeFromWatchlist(bidderId: string, lotId: string): Promise<void> {
     await delay(MOCK_DELAY)
-    const idx = watchlist.findIndex((w) => w.bidderId === bidderId && w.lotId === lotId)
+    const idx = watchlist.findIndex(
+      (w) => w.bidderId === bidderId && w.lotId === lotId,
+    )
     if (idx >= 0) watchlist.splice(idx, 1)
   }
 
@@ -1995,7 +2145,9 @@ export class MockStore {
     return activityLog.slice(0, limit)
   }
 
-  async addActivityLog(entry: Omit<ActivityLogEntry, 'id'>): Promise<ActivityLogEntry> {
+  async addActivityLog(
+    entry: Omit<ActivityLogEntry, "id">,
+  ): Promise<ActivityLogEntry> {
     await delay(0)
     const full: ActivityLogEntry = {
       ...entry,
@@ -2010,14 +2162,17 @@ export class MockStore {
   async getEligibleVehicles(): Promise<Seizure[]> {
     await delay(MOCK_DELAY)
     const activeStaySeizureIds = new Set(
-      courtStays.filter((c) => c.status === "active").map((c) => c.seizureId)
+      courtStays.filter((c) => c.status === "active").map((c) => c.seizureId),
     )
     return seizures.filter((s) => {
       if (activeStaySeizureIds.has(s.id)) return false
       if (s.courtStay) return false
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const ext = s as any
-      const claimOk = !ext.claimPeriodStatus || ext.claimPeriodStatus === "expired" || ext.claimPeriodStatus === "waived"
+      const claimOk =
+        !ext.claimPeriodStatus ||
+        ext.claimPeriodStatus === "expired" ||
+        ext.claimPeriodStatus === "waived"
       return s.complianceNoticeCount >= 3 && s.eligibleForAuction && claimOk
     })
   }

@@ -11,10 +11,10 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input } from '../shared/ui'
-import { apiService } from '../api/service'
+import { useState, useMemo, useEffect } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Input } from "../shared/ui"
+import { apiService } from "../api/service"
 import {
   LayoutDashboard,
   FileText,
@@ -27,115 +27,115 @@ import {
   AlertTriangle,
   Building2,
   RefreshCw,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface UserRow {
   id: string
   employeeId: string
   name: string
-  role: 'PS' | 'SHO' | 'Legal' | 'AuctionCell' | 'Finance' | 'Admin' | 'Bidder'
+  role: "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder"
   policeStation?: string
   email: string
   phone: string
-  status: 'active' | 'inactive' | 'suspended'
+  status: "active" | "inactive" | "suspended"
   lastLogin?: string
 }
 
 const MOCK_USERS: UserRow[] = [
   {
-    id: 'u1',
-    employeeId: 'TS-PS-0312',
-    name: 'Ravi Kumar',
-    role: 'PS',
-    policeStation: 'Banjara Hills PS',
-    email: 'ravi.kumar@telangana.gov.in',
-    phone: '+91 90000 00312',
-    status: 'active',
-    lastLogin: '01 Mar 2026 09:15',
+    id: "u1",
+    employeeId: "TS-PS-0312",
+    name: "Ravi Kumar",
+    role: "PS",
+    policeStation: "Banjara Hills PS",
+    email: "ravi.kumar@telangana.gov.in",
+    phone: "+91 90000 00312",
+    status: "active",
+    lastLogin: "01 Mar 2026 09:15",
   },
   {
-    id: 'u2',
-    employeeId: 'TS-SHO-0087',
-    name: 'Suresh Reddy',
-    role: 'SHO',
-    policeStation: 'Banjara Hills PS',
-    email: 'suresh.reddy@telangana.gov.in',
-    phone: '+91 90000 00087',
-    status: 'active',
-    lastLogin: '01 Mar 2026 08:45',
+    id: "u2",
+    employeeId: "TS-SHO-0087",
+    name: "Suresh Reddy",
+    role: "SHO",
+    policeStation: "Banjara Hills PS",
+    email: "suresh.reddy@telangana.gov.in",
+    phone: "+91 90000 00087",
+    status: "active",
+    lastLogin: "01 Mar 2026 08:45",
   },
   {
-    id: 'u3',
-    employeeId: 'TS-LEG-0024',
-    name: 'Anita Rao',
-    role: 'Legal',
-    email: 'anita.rao@telangana.gov.in',
-    phone: '+91 90000 00024',
-    status: 'active',
-    lastLogin: '28 Feb 2026 16:30',
+    id: "u3",
+    employeeId: "TS-LEG-0024",
+    name: "Anita Rao",
+    role: "Legal",
+    email: "anita.rao@telangana.gov.in",
+    phone: "+91 90000 00024",
+    status: "active",
+    lastLogin: "28 Feb 2026 16:30",
   },
   {
-    id: 'u4',
-    employeeId: 'TS-AUC-0011',
-    name: 'Karthik Naidu',
-    role: 'AuctionCell',
-    email: 'karthik.naidu@telangana.gov.in',
-    phone: '+91 90000 00011',
-    status: 'active',
-    lastLogin: '01 Mar 2026 10:00',
+    id: "u4",
+    employeeId: "TS-AUC-0011",
+    name: "Karthik Naidu",
+    role: "AuctionCell",
+    email: "karthik.naidu@telangana.gov.in",
+    phone: "+91 90000 00011",
+    status: "active",
+    lastLogin: "01 Mar 2026 10:00",
   },
   {
-    id: 'u5',
-    employeeId: 'TS-FIN-0033',
-    name: 'Lakshmi Devi',
-    role: 'Finance',
-    email: 'lakshmi.devi@telangana.gov.in',
-    phone: '+91 90000 00033',
-    status: 'active',
-    lastLogin: '01 Mar 2026 09:45',
+    id: "u5",
+    employeeId: "TS-FIN-0033",
+    name: "Lakshmi Devi",
+    role: "Finance",
+    email: "lakshmi.devi@telangana.gov.in",
+    phone: "+91 90000 00033",
+    status: "active",
+    lastLogin: "01 Mar 2026 09:45",
   },
   {
-    id: 'u6',
-    employeeId: 'TS-ADM-0001',
-    name: 'Srinivas IPS',
-    role: 'Admin',
-    email: 'srinivas@telangana.gov.in',
-    phone: '+91 90000 00001',
-    status: 'active',
-    lastLogin: '01 Mar 2026 08:00',
+    id: "u6",
+    employeeId: "TS-ADM-0001",
+    name: "Srinivas IPS",
+    role: "Admin",
+    email: "srinivas@telangana.gov.in",
+    phone: "+91 90000 00001",
+    status: "active",
+    lastLogin: "01 Mar 2026 08:00",
   },
 ] as const
 
 const ROLE_STYLES: Record<string, string> = {
-  PS: 'bg-blue-50 text-blue-700 border-blue-100',
-  SHO: 'bg-indigo-50 text-indigo-700 border-indigo-100',
-  Legal: 'bg-purple-50 text-purple-700 border-purple-100',
-  AuctionCell: 'bg-green-50 text-green-700 border-green-100',
-  Finance: 'bg-amber-50 text-amber-700 border-amber-100',
-  Admin: 'bg-red-50 text-red-700 border-red-100',
-  Bidder: 'bg-slate-50 text-slate-700 border-slate-100',
+  PS: "bg-blue-50 text-blue-700 border-blue-100",
+  SHO: "bg-indigo-50 text-indigo-700 border-indigo-100",
+  Legal: "bg-purple-50 text-purple-700 border-purple-100",
+  AuctionCell: "bg-green-50 text-green-700 border-green-100",
+  Finance: "bg-amber-50 text-amber-700 border-amber-100",
+  Admin: "bg-red-50 text-red-700 border-red-100",
+  Bidder: "bg-slate-50 text-slate-700 border-slate-100",
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-green-50 text-green-700 border-green-100',
-  inactive: 'bg-slate-50 text-slate-700 border-slate-100',
-  suspended: 'bg-red-50 text-red-700 border-red-100',
+  active: "bg-green-50 text-green-700 border-green-100",
+  inactive: "bg-slate-50 text-slate-700 border-slate-100",
+  suspended: "bg-red-50 text-red-700 border-red-100",
 }
 
 const ROLE_LABELS: Record<string, string> = {
-  PS: 'Police Station',
-  SHO: 'Station House Officer',
-  Legal: 'Legal Officer',
-  AuctionCell: 'Auction Cell',
-  Finance: 'Finance Officer',
-  Admin: 'Administrator',
-  Bidder: 'Bidder',
+  PS: "Police Station",
+  SHO: "Station House Officer",
+  Legal: "Legal Officer",
+  AuctionCell: "Auction Cell",
+  Finance: "Finance Officer",
+  Admin: "Administrator",
+  Bidder: "Bidder",
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  active: 'Active',
-  inactive: 'Inactive',
-  suspended: 'Suspended',
+  active: "Active",
+  inactive: "Inactive",
+  suspended: "Suspended",
 }
 
 interface KPICardProps {
@@ -143,7 +143,7 @@ interface KPICardProps {
   value: number | string
   subtitle: string
   trend: string
-  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600' | 'text-slate-600'
+  trendColor: "text-green-600" | "text-red-600" | "text-blue-600" | "text-amber-600" | "text-slate-600"
   Icon: React.ElementType
   iconBg: string
   iconColor: string
@@ -181,26 +181,33 @@ export const AdmDashboard = () => {
   const navigate = useNavigate()
   const [users, setUsers] = useState<UserRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [roleFilter, setRoleFilter] = useState<'all' | 'PS' | 'SHO' | 'Legal' | 'AuctionCell' | 'Finance' | 'Admin' | 'Bidder'>('all')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'suspended'>('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [roleFilter, setRoleFilter] =
+    useState<"all" | "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder">(
+      "all",
+    )
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "active" | "inactive" | "suspended">("all")
+  const [searchQuery, setSearchQuery] = useState("")
 
   useEffect(() => {
     const load = async () => {
       try {
         const res = await apiService.getUsers()
         setUsers(
-          res.data.map((u: any) => ({
-            id: u.id,
-            employeeId: u.employeeId,
-            name: u.name,
-            role: u.role,
-            policeStation: u.policeStation,
-            email: u.email,
-            phone: u.phone,
-            status: u.status,
-            lastLogin: u.lastLogin,
-          } as UserRow)),
+          res.data.map(
+            (u: any) =>
+              ({
+                id: u.id,
+                employeeId: u.employeeId,
+                name: u.name,
+                role: u.role,
+                policeStation: u.policeStation,
+                email: u.email,
+                phone: u.phone,
+                status: u.status,
+                lastLogin: u.lastLogin,
+              }) as UserRow,
+          ),
         )
       } catch {
         setUsers([...MOCK_USERS])
@@ -213,8 +220,8 @@ export const AdmDashboard = () => {
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
-      const matchesRole = roleFilter === 'all' || u.role === roleFilter
-      const matchesStatus = statusFilter === 'all' || u.status === statusFilter
+      const matchesRole = roleFilter === "all" || u.role === roleFilter
+      const matchesStatus = statusFilter === "all" || u.status === statusFilter
       const matchesSearch =
         u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         u.employeeId.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -223,18 +230,18 @@ export const AdmDashboard = () => {
     })
   }, [users, roleFilter, statusFilter, searchQuery])
 
-  const activeCount = users.filter((u) => u.status === 'active').length
+  const activeCount = users.filter((u) => u.status === "active").length
   const byRole = (role: string) => users.filter((u) => u.role === role).length
 
   const toggleStatus = async (id: string, currentStatus: string) => {
     try {
-      const newStatus = currentStatus === 'active' ? 'inactive' : 'active'
+      const newStatus = currentStatus === "active" ? "inactive" : "active"
       setUsers((prev) =>
         prev.map((u) => (u.id === id ? { ...u, status: newStatus } : u)),
       )
     } catch {
       // eslint-disable-next-line no-console
-      console.error('Status update failed')
+      console.error("Status update failed")
     }
   }
 
@@ -266,7 +273,9 @@ export const AdmDashboard = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Admin Dashboard</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Admin Dashboard
+            </h1>
             <p className="text-sm text-slate-500">
               System overview and metrics
             </p>
@@ -275,7 +284,7 @@ export const AdmDashboard = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate('/ps-dashboard')}
+              onClick={() => navigate("/ps-dashboard")}
             >
               <LayoutDashboard size={16} strokeWidth={2} className="mr-2" />
               Back to Dashboard
@@ -283,7 +292,7 @@ export const AdmDashboard = () => {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => navigate('/adm-users')}
+              onClick={() => navigate("/adm-users")}
             >
               <Users size={16} strokeWidth={2} className="mr-2" />
               Manage Users
@@ -299,7 +308,7 @@ export const AdmDashboard = () => {
             title="Total Users"
             value={users.length}
             subtitle="Registered officers"
-            trend={byRole('PS') + byRole('SHO') + ' field officers'}
+            trend={byRole("PS") + byRole("SHO") + " field officers"}
             trendColor="text-blue-600"
             Icon={Users}
             iconBg="bg-blue-50"
@@ -343,14 +352,22 @@ export const AdmDashboard = () => {
         <Card className="overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-2">
-              <Building2 size={16} strokeWidth={2} className="text-police-green" />
+              <Building2
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
               <h3 className="text-sm font-bold text-slate-900">
                 User Management ({filtered.length})
               </h3>
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={16}
+                  strokeWidth={2}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
                 <Input
                   id="search"
                   placeholder="Search name, employee ID, email…"
@@ -360,7 +377,11 @@ export const AdmDashboard = () => {
                 />
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <Filter size={14} strokeWidth={2} className="text-slate-400 mr-2" />
+                <Filter
+                  size={14}
+                  strokeWidth={2}
+                  className="text-slate-400 mr-2"
+                />
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value as any)}
@@ -385,7 +406,11 @@ export const AdmDashboard = () => {
                   <option value="inactive">Inactive</option>
                   <option value="suspended">Suspended</option>
                 </select>
-                <ChevronRight size={14} strokeWidth={2} className="ml-auto text-slate-400" />
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="ml-auto text-slate-400"
+                />
               </div>
             </div>
           </div>
@@ -393,7 +418,11 @@ export const AdmDashboard = () => {
           {filtered.length === 0 ? (
             <div className="p-12 text-center">
               <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle size={32} strokeWidth={2} className="text-slate-400" />
+                <AlertTriangle
+                  size={32}
+                  strokeWidth={2}
+                  className="text-slate-400"
+                />
               </div>
               <h3 className="text-sm font-bold text-slate-900 mb-2">
                 No users found
@@ -402,11 +431,15 @@ export const AdmDashboard = () => {
                 No users match your current filters. Adjust your search or
                 filter criteria.
               </p>
-              <Button variant="primary" size="sm" onClick={() => {
-                setRoleFilter('all')
-                setStatusFilter('all')
-                setSearchQuery('')
-              }}>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setRoleFilter("all")
+                  setStatusFilter("all")
+                  setSearchQuery("")
+                }}
+              >
                 <RefreshCw size={16} strokeWidth={2} className="mr-2" />
                 Reset Filters
               </Button>
@@ -417,23 +450,21 @@ export const AdmDashboard = () => {
                 <thead>
                   <tr className="border-b border-slate-200">
                     {[
-                      'Employee ID',
-                      'Name',
-                      'Role',
-                      'Station',
-                      'Status',
-                      'Last Login',
-                      'Actions',
-                    ].map(
-                      (col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                        >
-                          {col}
-                        </th>
-                      ),
-                    )}
+                      "Employee ID",
+                      "Name",
+                      "Role",
+                      "Station",
+                      "Status",
+                      "Last Login",
+                      "Actions",
+                    ].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -441,7 +472,7 @@ export const AdmDashboard = () => {
                     <tr
                       key={row.id}
                       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                        idx % 2 === 1 ? 'bg-white' : ''
+                        idx % 2 === 1 ? "bg-white" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5 text-sm font-medium text-slate-700 font-mono">
@@ -451,12 +482,14 @@ export const AdmDashboard = () => {
                         {row.name}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className={`px-2.5 py-1 text-xs font-medium border rounded-full ${ROLE_STYLES[row.role]}`}>
+                        <span
+                          className={`px-2.5 py-1 text-xs font-medium border rounded-full ${ROLE_STYLES[row.role]}`}
+                        >
                           {ROLE_LABELS[row.role]}
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600">
-                        {row.policeStation || '—'}
+                        {row.policeStation || "—"}
                       </td>
                       <td className="px-4 py-3.5">
                         <Badge
@@ -467,7 +500,7 @@ export const AdmDashboard = () => {
                         </Badge>
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">
-                        {row.lastLogin || '—'}
+                        {row.lastLogin || "—"}
                       </td>
                       <td className="px-4 py-3.5">
                         <Button
@@ -476,10 +509,14 @@ export const AdmDashboard = () => {
                           onClick={() => toggleStatus(row.id, row.status)}
                           className="w-10 h-10 p-0 text-slate-400 hover:text-police-green"
                         >
-                          {row.status === 'active' ? (
+                          {row.status === "active" ? (
                             <AlertTriangle size={16} strokeWidth={2} />
                           ) : (
-                            <AlertTriangle size={16} strokeWidth={2} className="text-green-600" />
+                            <AlertTriangle
+                              size={16}
+                              strokeWidth={2}
+                              className="text-green-600"
+                            />
                           )}
                         </Button>
                       </td>

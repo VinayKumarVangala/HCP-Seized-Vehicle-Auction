@@ -417,19 +417,7 @@ export interface WebSocketMessage<T = unknown> {
 
 export type OverallCondition = "good" | "fair" | "poor" | "scrap"
 
-export type RemovablePart =
-  | "battery"
-  | "spare_tyre"
-  | "stereo"
-  | "catalytic_converter"
-  | "mirrors"
-  | "tools"
-  | "fuel_cap"
-  | "wiper_blades"
-  | "headlights"
-  | "tail_lights"
-  | "seats"
-  | "floor_mats"
+export type RemovablePart = "battery" | "spare_tyre" | "stereo" | "catalytic_converter" | "mirrors" | "tools" | "fuel_cap" | "wiper_blades" | "headlights" | "tail_lights" | "seats" | "floor_mats"
 
 export interface VehicleConditionRecord {
   id: string
@@ -506,15 +494,7 @@ export interface CourtStayFilters extends PaginationParams {
 /* Part B — Bid Atomicity & Result                                     */
 /* ------------------------------------------------------------------ */
 
-export type BidRejectionReason =
-  | "LOT_NOT_FOUND"
-  | "LOT_NOT_LIVE"
-  | "COURT_HOLD"
-  | "HARD_CLOSED"
-  | "BELOW_MIN_INCREMENT"
-  | "EMD_NOT_PAID"
-  | "SELF_OUTBID"
-  | "RATE_LIMITED"
+export type BidRejectionReason = "LOT_NOT_FOUND" | "LOT_NOT_LIVE" | "COURT_HOLD" | "HARD_CLOSED" | "BELOW_MIN_INCREMENT" | "EMD_NOT_PAID" | "SELF_OUTBID" | "RATE_LIMITED"
 
 export interface BidResult {
   success: boolean
@@ -544,13 +524,7 @@ export interface AutoBidConfig {
 /* Part C — EMD Refund Queue                                          */
 /* ------------------------------------------------------------------ */
 
-export type RefundStatus =
-  | "not_eligible"
-  | "eligible"
-  | "initiated"
-  | "completed"
-  | "failed"
-  | "forfeited"
+export type RefundStatus = "not_eligible" | "eligible" | "initiated" | "completed" | "failed" | "forfeited"
 
 export interface EMDRefund {
   id: string

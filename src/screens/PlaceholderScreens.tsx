@@ -7,7 +7,7 @@ import { useParams } from "react-router-dom"
 import { Card, PageHeader, Badge, Alert, Button } from "../shared/ui"
 import { useAuth } from "../contexts/AuthContext"
 
-type PlaceholderProps = { title: string; subtitle?: string; role?: string }
+type PlaceholderProps = { title: string subtitle?: string role?: string }
 
 const PlaceholderScreen = ({ title, subtitle, role }: PlaceholderProps) => {
   const { user } = useAuth()

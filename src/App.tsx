@@ -30,6 +30,7 @@ import {
   PSVehicleDetail,
   PSNoticeTracking,
   PSActivityLog,
+  PSPrintMemo,
   SHOApprovalQueue,
   SHOReviewVehicle,
   LegalDashboard,
@@ -80,6 +81,13 @@ const ProtectedLayout = () => (
         <Outlet />
       </AppShell>
     </NavProvider>
+  </RequireAuth>
+)
+
+/** Print routes — auth required but no AppShell (R-023) */
+const ProtectedPrintLayout = () => (
+  <RequireAuth>
+    <Outlet />
   </RequireAuth>
 )
 
@@ -198,13 +206,29 @@ const PROTECTED_ROUTES: Array<{
     roles: ["Bidder"],
   },
 
-  { path: "/legal-court-stays", element: <CourtStayRegister />, roles: ["Legal", "Admin"] },
+  {
+    path: "/legal-court-stays",
+    element: <CourtStayRegister />,
+    roles: ["Legal", "Admin"],
+  },
 
-  { path: "/fin-emd-refunds", element: <FinEMDRefundQueue />, roles: ["Finance", "Admin"] },
+  {
+    path: "/fin-emd-refunds",
+    element: <FinEMDRefundQueue />,
+    roles: ["Finance", "Admin"],
+  },
 
-  { path: "/fin-payment-defaults", element: <FinPaymentDefaults />, roles: ["Finance", "AuctionCell", "Admin"] },
+  {
+    path: "/fin-payment-defaults",
+    element: <FinPaymentDefaults />,
+    roles: ["Finance", "AuctionCell", "Admin"],
+  },
 
-  { path: "/adm-auction-parameters", element: <AdmAuctionParameters />, roles: ["Admin"] },
+  {
+    path: "/adm-auction-parameters",
+    element: <AdmAuctionParameters />,
+    roles: ["Admin"],
+  },
 ]
 
 export const App = () => {
@@ -242,6 +266,17 @@ export const App = () => {
                   }
                 />
               ))}
+            </Route>
+            {/* Print routes — auth required, no AppShell (R-023) */}
+            <Route element={<ProtectedPrintLayout />}>
+              <Route
+                path="/ps-print-memo/:id"
+                element={
+                  <RouteGuard roles={["PS"]}>
+                    <PSPrintMemo />
+                  </RouteGuard>
+                }
+              />
             </Route>
             <Route path="/" element={<DefaultRoute />} />
             <Route path="*" element={<DefaultRoute />} />

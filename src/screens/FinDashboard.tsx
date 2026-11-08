@@ -11,10 +11,10 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input } from '../shared/ui'
-import { apiService } from '../api/service'
+import { useState, useMemo, useEffect } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Input } from "../shared/ui"
+import { apiService } from "../api/service"
 import {
   LayoutDashboard,
   DollarSign,
@@ -25,85 +25,85 @@ import {
   RefreshCw,
   Clock,
   AlertTriangle,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface PaymentRow {
   id: string
   bidderName: string
   lotNumber: string
   vehicleReg: string
-  type: 'EMD' | 'Sale Payment' | 'Refund'
+  type: "EMD" | "Sale Payment" | "Refund"
   amount: number
-  status: 'paid' | 'pending' | 'failed' | 'refunded'
+  status: "paid" | "pending" | "failed" | "refunded"
   paymentDate: string
   transactionId?: string
 }
 
 const MOCK_PAYMENTS: PaymentRow[] = [
   {
-    id: 'p1',
-    bidderName: 'Mohammed Ismail',
-    lotNumber: 'LOT-2026-001',
-    vehicleReg: 'TS09AB1234',
-    type: 'EMD',
+    id: "p1",
+    bidderName: "Mohammed Ismail",
+    lotNumber: "LOT-2026-001",
+    vehicleReg: "TS09AB1234",
+    type: "EMD",
     amount: 20000,
-    status: 'paid',
-    paymentDate: '01 Mar 2026 10:30',
-    transactionId: 'TXN-2026-001',
+    status: "paid",
+    paymentDate: "01 Mar 2026 10:30",
+    transactionId: "TXN-2026-001",
   },
   {
-    id: 'p2',
-    bidderName: 'Mohammed Ismail',
-    lotNumber: 'LOT-2026-001',
-    vehicleReg: 'TS09AB1234',
-    type: 'Sale Payment',
+    id: "p2",
+    bidderName: "Mohammed Ismail",
+    lotNumber: "LOT-2026-001",
+    vehicleReg: "TS09AB1234",
+    type: "Sale Payment",
     amount: 380000,
-    status: 'pending',
-    paymentDate: '01 Mar 2026 11:00',
-    transactionId: 'TXN-2026-002',
+    status: "pending",
+    paymentDate: "01 Mar 2026 11:00",
+    transactionId: "TXN-2026-002",
   },
   {
-    id: 'p3',
-    bidderName: 'Priya Sharma',
-    lotNumber: 'LOT-2026-002',
-    vehicleReg: 'TS09CD5678',
-    type: 'EMD',
+    id: "p3",
+    bidderName: "Priya Sharma",
+    lotNumber: "LOT-2026-002",
+    vehicleReg: "TS09CD5678",
+    type: "EMD",
     amount: 10000,
-    status: 'paid',
-    paymentDate: '28 Feb 2026 09:15',
-    transactionId: 'TXN-2026-003',
+    status: "paid",
+    paymentDate: "28 Feb 2026 09:15",
+    transactionId: "TXN-2026-003",
   },
   {
-    id: 'p4',
-    bidderName: 'Suresh Reddy',
-    lotNumber: 'LOT-2026-003',
-    vehicleReg: 'TS09EF9012',
-    type: 'Refund',
+    id: "p4",
+    bidderName: "Suresh Reddy",
+    lotNumber: "LOT-2026-003",
+    vehicleReg: "TS09EF9012",
+    type: "Refund",
     amount: 15000,
-    status: 'refunded',
-    paymentDate: '25 Feb 2026 14:20',
-    transactionId: 'TXN-2026-004',
+    status: "refunded",
+    paymentDate: "25 Feb 2026 14:20",
+    transactionId: "TXN-2026-004",
   },
 ] as const
 
 const PAYMENT_TYPE_STYLES: Record<string, string> = {
-  EMD: 'bg-blue-50 text-blue-700 border-blue-100',
-  'Sale Payment': 'bg-green-50 text-green-700 border-green-100',
-  Refund: 'bg-purple-50 text-purple-700 border-purple-100',
+  EMD: "bg-blue-50 text-blue-700 border-blue-100",
+  "Sale Payment": "bg-green-50 text-green-700 border-green-100",
+  Refund: "bg-purple-50 text-purple-700 border-purple-100",
 }
 
 const PAYMENT_STATUS_STYLES: Record<string, string> = {
-  paid: 'bg-green-50 text-green-700 border-green-100',
-  pending: 'bg-amber-50 text-amber-700 border-amber-100',
-  failed: 'bg-red-50 text-red-700 border-red-100',
-  refunded: 'bg-slate-50 text-slate-700 border-slate-100',
+  paid: "bg-green-50 text-green-700 border-green-100",
+  pending: "bg-amber-50 text-amber-700 border-amber-100",
+  failed: "bg-red-50 text-red-700 border-red-100",
+  refunded: "bg-slate-50 text-slate-700 border-slate-100",
 }
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  paid: 'Paid',
-  pending: 'Pending',
-  failed: 'Failed',
-  refunded: 'Refunded',
+  paid: "Paid",
+  pending: "Pending",
+  failed: "Failed",
+  refunded: "Refunded",
 }
 
 interface KPICardProps {
@@ -111,7 +111,7 @@ interface KPICardProps {
   value: number | string
   subtitle: string
   trend: string
-  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600' | 'text-slate-600'
+  trendColor: "text-green-600" | "text-red-600" | "text-blue-600" | "text-amber-600" | "text-slate-600"
   Icon: React.ElementType
   iconBg: string
   iconColor: string
@@ -149,9 +149,11 @@ export const FinDashboard = () => {
   const navigate = useNavigate()
   const [payments, setPayments] = useState<PaymentRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [typeFilter, setTypeFilter] = useState<'all' | 'EMD' | 'Sale Payment' | 'Refund'>('all')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending' | 'failed' | 'refunded'>('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [typeFilter, setTypeFilter] =
+    useState<"all" | "EMD" | "Sale Payment" | "Refund">("all")
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "paid" | "pending" | "failed" | "refunded">("all")
+  const [searchQuery, setSearchQuery] = useState("")
 
   // Live KPIs from service
   const [pendingEMDCount, setPendingEMDCount] = useState(0)
@@ -166,9 +168,17 @@ export const FinDashboard = () => {
           apiService.getEMDRefunds({}),
           apiService.getSaleConfirmations(),
         ])
-        setPendingEMDCount(refunds.data.filter((r) => r.status === 'eligible' || r.status === 'initiated').length)
-        setOverduePayCount(saleConfs.data.filter((s) => s.paymentStatus === 'overdue').length)
-        setForfeitedEMDCount(refunds.data.filter((r) => r.status === 'forfeited').length)
+        setPendingEMDCount(
+          refunds.data.filter(
+            (r) => r.status === "eligible" || r.status === "initiated",
+          ).length,
+        )
+        setOverduePayCount(
+          saleConfs.data.filter((s) => s.paymentStatus === "overdue").length,
+        )
+        setForfeitedEMDCount(
+          refunds.data.filter((r) => r.status === "forfeited").length,
+        )
       } catch {
         setPayments([...MOCK_PAYMENTS])
       } finally {
@@ -180,8 +190,8 @@ export const FinDashboard = () => {
 
   const filtered = useMemo(() => {
     return payments.filter((p) => {
-      const matchesType = typeFilter === 'all' || p.type === typeFilter
-      const matchesStatus = statusFilter === 'all' || p.status === statusFilter
+      const matchesType = typeFilter === "all" || p.type === typeFilter
+      const matchesStatus = statusFilter === "all" || p.status === statusFilter
       const matchesSearch =
         p.bidderName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.lotNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -191,16 +201,16 @@ export const FinDashboard = () => {
   }, [payments, typeFilter, statusFilter, searchQuery])
 
   const totalRevenue = filtered
-    .filter((p) => p.status === 'paid')
+    .filter((p) => p.status === "paid")
     .reduce((sum, p) => sum + p.amount, 0)
   const emdCollected = filtered
-    .filter((p) => p.type === 'EMD' && p.status === 'paid')
+    .filter((p) => p.type === "EMD" && p.status === "paid")
     .reduce((sum, p) => sum + p.amount, 0)
   const pendingPayments = filtered
-    .filter((p) => p.status === 'pending')
+    .filter((p) => p.status === "pending")
     .reduce((sum, p) => sum + p.amount, 0)
   const refundsProcessed = filtered
-    .filter((p) => p.type === 'Refund' && p.status === 'refunded')
+    .filter((p) => p.type === "Refund" && p.status === "refunded")
     .reduce((sum, p) => sum + p.amount, 0)
 
   if (loading) {
@@ -231,7 +241,9 @@ export const FinDashboard = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Finance Dashboard</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Finance Dashboard
+            </h1>
             <p className="text-sm text-slate-500">
               Payments, EMD, Refunds, Reconciliation
             </p>
@@ -240,7 +252,7 @@ export const FinDashboard = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate('/ps-dashboard')}
+              onClick={() => navigate("/ps-dashboard")}
             >
               <LayoutDashboard size={16} strokeWidth={2} className="mr-2" />
               Back to Dashboard
@@ -276,7 +288,7 @@ export const FinDashboard = () => {
             title="Pending Payments"
             value={`₹${pendingPayments.toLocaleString()}`}
             subtitle="Awaiting confirmation"
-            trend={pendingPayments > 0 ? '⚠ Needs attention' : 'All clear'}
+            trend={pendingPayments > 0 ? "⚠ Needs attention" : "All clear"}
             trendColor="text-amber-600"
             Icon={Clock}
             iconBg="bg-amber-50"
@@ -299,8 +311,10 @@ export const FinDashboard = () => {
               title="Pending EMD Refunds"
               value={pendingEMDCount}
               subtitle="Eligible or initiated"
-              trend={pendingEMDCount > 0 ? '⚠ Action needed' : 'All clear'}
-              trendColor={pendingEMDCount > 0 ? 'text-amber-600' : 'text-slate-600'}
+              trend={pendingEMDCount > 0 ? "⚠ Action needed" : "All clear"}
+              trendColor={
+                pendingEMDCount > 0 ? "text-amber-600" : "text-slate-600"
+              }
               Icon={CreditCard}
               iconBg="bg-amber-50"
               iconColor="text-amber-600"
@@ -311,8 +325,10 @@ export const FinDashboard = () => {
               title="Overdue Sale Payments"
               value={overduePayCount}
               subtitle="Deadline passed, unpaid"
-              trend={overduePayCount > 0 ? '⚠ Action needed' : 'All clear'}
-              trendColor={overduePayCount > 0 ? 'text-red-600' : 'text-slate-600'}
+              trend={overduePayCount > 0 ? "⚠ Action needed" : "All clear"}
+              trendColor={
+                overduePayCount > 0 ? "text-red-600" : "text-slate-600"
+              }
               Icon={AlertTriangle}
               iconBg="bg-red-50"
               iconColor="text-red-600"
@@ -338,14 +354,22 @@ export const FinDashboard = () => {
         <Card className="overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-2">
-              <CreditCard size={16} strokeWidth={2} className="text-police-green" />
+              <CreditCard
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
               <h3 className="text-sm font-bold text-slate-900">
                 Recent Payments ({filtered.length})
               </h3>
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={16}
+                  strokeWidth={2}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
                 <Input
                   id="search"
                   placeholder="Search bidder, lot, transaction ID…"
@@ -355,7 +379,11 @@ export const FinDashboard = () => {
                 />
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <Filter size={14} strokeWidth={2} className="text-slate-400 mr-2" />
+                <Filter
+                  size={14}
+                  strokeWidth={2}
+                  className="text-slate-400 mr-2"
+                />
                 <select
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value as any)}
@@ -377,7 +405,11 @@ export const FinDashboard = () => {
                   <option value="failed">Failed</option>
                   <option value="refunded">Refunded</option>
                 </select>
-                <ChevronRight size={14} strokeWidth={2} className="ml-auto text-slate-400" />
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="ml-auto text-slate-400"
+                />
               </div>
             </div>
           </div>
@@ -385,7 +417,11 @@ export const FinDashboard = () => {
           {filtered.length === 0 ? (
             <div className="p-12 text-center">
               <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle size={32} strokeWidth={2} className="text-slate-400" />
+                <AlertTriangle
+                  size={32}
+                  strokeWidth={2}
+                  className="text-slate-400"
+                />
               </div>
               <h3 className="text-sm font-bold text-slate-900 mb-2">
                 No payments found
@@ -394,11 +430,15 @@ export const FinDashboard = () => {
                 No payments match your current filters. Adjust your search or
                 filter criteria.
               </p>
-              <Button variant="primary" size="sm" onClick={() => {
-                setTypeFilter('all')
-                setStatusFilter('all')
-                setSearchQuery('')
-              }}>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setTypeFilter("all")
+                  setStatusFilter("all")
+                  setSearchQuery("")
+                }}
+              >
                 <RefreshCw size={16} strokeWidth={2} className="mr-2" />
                 Reset Filters
               </Button>
@@ -409,24 +449,22 @@ export const FinDashboard = () => {
                 <thead>
                   <tr className="border-b border-slate-200">
                     {[
-                      'Bidder',
-                      'Lot',
-                      'Vehicle',
-                      'Type',
-                      'Amount',
-                      'Status',
-                      'Date',
-                      'Transaction',
-                    ].map(
-                      (col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                        >
-                          {col}
-                        </th>
-                      ),
-                    )}
+                      "Bidder",
+                      "Lot",
+                      "Vehicle",
+                      "Type",
+                      "Amount",
+                      "Status",
+                      "Date",
+                      "Transaction",
+                    ].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -434,7 +472,7 @@ export const FinDashboard = () => {
                     <tr
                       key={row.id}
                       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                        idx % 2 === 1 ? 'bg-white' : ''
+                        idx % 2 === 1 ? "bg-white" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5 text-sm font-medium text-slate-700">
@@ -447,7 +485,9 @@ export const FinDashboard = () => {
                         {row.vehicleReg}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className={`px-2.5 py-1 text-xs font-medium border rounded-full ${PAYMENT_TYPE_STYLES[row.type]}`}>
+                        <span
+                          className={`px-2.5 py-1 text-xs font-medium border rounded-full ${PAYMENT_TYPE_STYLES[row.type]}`}
+                        >
                           {row.type}
                         </span>
                       </td>
@@ -466,7 +506,7 @@ export const FinDashboard = () => {
                         {row.paymentDate}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-slate-500 font-mono">
-                        {row.transactionId || '—'}
+                        {row.transactionId || "—"}
                       </td>
                     </tr>
                   ))}

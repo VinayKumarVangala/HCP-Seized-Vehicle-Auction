@@ -4,30 +4,30 @@
  * instead of a blank white screen.
  */
 
-import { Component, ErrorInfo, ReactNode } from "react";
+import { Component, ErrorInfo, ReactNode } from "react"
 
 interface Props {
-  children: ReactNode;
-  fallback?: ReactNode;
+  children: ReactNode
+  fallback?: ReactNode
 }
 
 interface State {
-  hasError: boolean;
-  error: Error | null;
+  hasError: boolean
+  error: Error | null
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
-    super(props);
-    this.state = { hasError: false, error: null };
+    super(props)
+    this.state = { hasError: false, error: null }
   }
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return { hasError: true, error }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    console.error("SVAMS ErrorBoundary caught an error:", error, errorInfo);
+    console.error("SVAMS ErrorBoundary caught an error:", error, errorInfo)
   }
 
   render(): ReactNode {
@@ -44,8 +44,8 @@ export class ErrorBoundary extends Component<Props, State> {
               </p>
               <button
                 onClick={() => {
-                  this.setState({ hasError: false, error: null });
-                  window.location.reload();
+                  this.setState({ hasError: false, error: null })
+                  window.location.reload()
                 }}
                 className="px-4 py-2 bg-police-green text-white rounded hover:bg-police-green-hover"
               >
@@ -54,9 +54,9 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
           </div>
         )
-      );
+      )
     }
 
-    return this.props.children;
+    return this.props.children
   }
 }

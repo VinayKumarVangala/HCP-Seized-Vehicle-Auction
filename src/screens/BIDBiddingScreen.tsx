@@ -11,13 +11,13 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Input, Badge } from '../shared/ui'
-import { wsService } from '../api/websocket'
-import { apiService } from '../api/service'
-import { useAuth } from '../contexts/AuthContext'
-import type { WebSocketMessageType, BidResult } from '../api/types'
+import { useState, useEffect } from "react"
+import { useParams, useNavigate, Link } from "react-router-dom"
+import { Card, Button, Input, Badge } from "../shared/ui"
+import { wsService } from "../api/websocket"
+import { apiService } from "../api/service"
+import { useAuth } from "../contexts/AuthContext"
+import type { WebSocketMessageType, BidResult } from "../api/types"
 import {
   DollarSign,
   ChevronRight,
@@ -28,16 +28,14 @@ import {
   RefreshCw,
   Activity,
   Gavel,
-} from 'lucide-react'
-
-
+} from "lucide-react"
 
 // -------------------------------------------------------------------
 // Timer
 // -------------------------------------------------------------------
 
 const Timer = ({ endDate }: { endDate: string }) => {
-  const [timeLeft, setTimeLeft] = useState('00:00:00')
+  const [timeLeft, setTimeLeft] = useState("00:00:00")
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -45,22 +43,28 @@ const Timer = ({ endDate }: { endDate: string }) => {
       const now = new Date().getTime()
       const diff = end - now
       if (diff <= 0) {
-        setTimeLeft('00:00:00')
+        setTimeLeft("00:00:00")
         clearInterval(interval)
         return
       }
       const h = Math.floor(diff / (1000 * 60 * 60))
       const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
       const s = Math.floor((diff % (1000 * 60)) / 1000)
-      setTimeLeft(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`)
+      setTimeLeft(
+        `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
+      )
     }, 1000)
     return () => clearInterval(interval)
   }, [endDate])
 
   return (
     <div className="flex flex-col items-center">
-      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time Remaining</span>
-      <span className="text-3xl font-mono font-bold text-police-green">{timeLeft}</span>
+      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        Time Remaining
+      </span>
+      <span className="text-3xl font-mono font-bold text-police-green">
+        {timeLeft}
+      </span>
     </div>
   )
 }
@@ -74,8 +78,8 @@ export const BIDBiddingScreen = () => {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [currentBid, setCurrentBid] = useState(380000)
-  const [myBid, setMyBid] = useState('')
-  const [maxBid, setMaxBid] = useState('')
+  const [myBid, setMyBid] = useState("")
+  const [maxBid, setMaxBid] = useState("")
   const [autoBid, setAutoBid] = useState(false)
   const [autoBidSaving, setAutoBidSaving] = useState(false)
   const [isWinning, setIsWinning] = useState(true)
@@ -89,7 +93,7 @@ export const BIDBiddingScreen = () => {
 
   useEffect(() => {
     const unsub = wsService.subscribe(
-      'auction:bid_placed' as WebSocketMessageType,
+      "auction:bid_placed" as WebSocketMessageType,
       (msg: any) => {
         setCurrentBid(msg.payload.amount)
         if (msg.payload.bidderId !== user?.employeeId) {
@@ -99,12 +103,15 @@ export const BIDBiddingScreen = () => {
     )
     // Load existing auto-bid config
     if (id && user) {
-      apiService.getAutoBid(id, user.employeeId).then((ab) => {
-        if (ab && ab.isActive) {
-          setAutoBid(true)
-          setMaxBid(String(ab.maxAmount))
-        }
-      }).catch(() => {})
+      apiService
+        .getAutoBid(id, user.employeeId)
+        .then((ab) => {
+          if (ab && ab.isActive) {
+            setAutoBid(true)
+            setMaxBid(String(ab.maxAmount))
+          }
+        })
+        .catch(() => {})
     }
     return () => unsub()
   }, [id, user])
@@ -116,17 +123,21 @@ export const BIDBiddingScreen = () => {
     setBidding(true)
     setBidResult(null)
     try {
-      const result = await apiService.placeBidAtomic(id, user.employeeId, amount)
+      const result = await apiService.placeBidAtomic(
+        id,
+        user.employeeId,
+        amount,
+      )
       setBidResult(result)
       if (result.success) {
         setCurrentBid(amount)
-        setMyBid('')
+        setMyBid("")
         setIsWinning(true)
         setLastBid(amount)
         if (result.extensionApplied) setExtensionCount((c) => c + 1)
       }
     } catch {
-      setBidResult({ success: false, reason: 'LOT_NOT_FOUND' })
+      setBidResult({ success: false, reason: "LOT_NOT_FOUND" })
     } finally {
       setBidding(false)
     }
@@ -151,14 +162,14 @@ export const BIDBiddingScreen = () => {
   }
 
   const bidResultMsg: Record<string, string> = {
-    LOT_NOT_FOUND: 'Lot not found.',
-    LOT_NOT_LIVE: 'This lot is not currently live.',
-    COURT_HOLD: 'This lot is under a court stay and cannot receive bids.',
-    HARD_CLOSED: 'This lot has reached its hard close time.',
-    BELOW_MIN_INCREMENT: `Bid must be at least ₹${bidResult?.minimumRequired?.toLocaleString('en-IN') ?? '—'}.`,
-    EMD_NOT_PAID: 'You must pay the EMD before placing a bid.',
-    SELF_OUTBID: 'You are already the highest bidder.',
-    RATE_LIMITED: 'You are placing bids too quickly. Please wait.',
+    LOT_NOT_FOUND: "Lot not found.",
+    LOT_NOT_LIVE: "This lot is not currently live.",
+    COURT_HOLD: "This lot is under a court stay and cannot receive bids.",
+    HARD_CLOSED: "This lot has reached its hard close time.",
+    BELOW_MIN_INCREMENT: `Bid must be at least ₹${bidResult?.minimumRequired?.toLocaleString("en-IN") ?? "—"}.`,
+    EMD_NOT_PAID: "You must pay the EMD before placing a bid.",
+    SELF_OUTBID: "You are already the highest bidder.",
+    RATE_LIMITED: "You are placing bids too quickly. Please wait.",
   }
 
   return (
@@ -170,11 +181,17 @@ export const BIDBiddingScreen = () => {
             Home
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
-          <Link to="/bid-browse" className="hover:text-slate-600 transition-colors">
+          <Link
+            to="/bid-browse"
+            className="hover:text-slate-600 transition-colors"
+          >
             Browse Auctions
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
-          <Link to={`/bid-lot-detail/${id}`} className="hover:text-slate-600 transition-colors">
+          <Link
+            to={`/bid-lot-detail/${id}`}
+            className="hover:text-slate-600 transition-colors"
+          >
             Lot Detail
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
@@ -214,19 +231,36 @@ export const BIDBiddingScreen = () => {
             <Gavel size={18} className="mt-0.5 shrink-0" />
             <div>
               <p className="font-semibold">Court Stay Active</p>
-              <p className="text-xs mt-0.5">This lot is under a court order and cannot accept bids until the stay is vacated.</p>
+              <p className="text-xs mt-0.5">
+                This lot is under a court order and cannot accept bids until the
+                stay is vacated.
+              </p>
             </div>
           </div>
         )}
 
         {/* Bid Result Feedback */}
         {bidResult && (
-          <div className={`mb-4 p-3 rounded-xl border text-sm flex items-start gap-2 ${bidResult.success ? 'bg-green-50 border-green-300 text-green-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
-            {bidResult.success ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <AlertTriangle size={16} className="mt-0.5 shrink-0" />}
+          <div
+            className={`mb-4 p-3 rounded-xl border text-sm flex items-start gap-2 ${
+              bidResult.success
+                ? "bg-green-50 border-green-300 text-green-800"
+                : "bg-red-50 border-red-300 text-red-800"
+            }`}
+          >
+            {bidResult.success ? (
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+            ) : (
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            )}
             <span>
               {bidResult.success
-                ? `Bid placed successfully!${bidResult.extensionApplied ? ' Auction extended.' : ''}`
-                : (bidResult.reason ? bidResultMsg[bidResult.reason] ?? bidResult.reason : 'Bid rejected.')}
+                ? `Bid placed successfully!${
+                    bidResult.extensionApplied ? " Auction extended." : ""
+                  }`
+                : bidResult.reason
+                  ? (bidResultMsg[bidResult.reason] ?? bidResult.reason)
+                  : "Bid rejected."}
             </span>
           </div>
         )}
@@ -234,8 +268,14 @@ export const BIDBiddingScreen = () => {
         {/* Current Bid Card */}
         <Card className="overflow-hidden mb-6">
           <div className="p-5 border-b border-slate-100 flex items-center gap-2">
-            <DollarSign size={16} strokeWidth={2} className="text-police-green" />
-            <h2 className="text-sm font-bold text-slate-900">Current Bid (H1)</h2>
+            <DollarSign
+              size={16}
+              strokeWidth={2}
+              className="text-police-green"
+            />
+            <h2 className="text-sm font-bold text-slate-900">
+              Current Bid (H1)
+            </h2>
           </div>
           <div className="p-6">
             <div className="flex flex-col items-center justify-center">
@@ -243,8 +283,16 @@ export const BIDBiddingScreen = () => {
                 ₹{currentBid.toLocaleString()}
               </span>
               <p className="text-sm text-slate-500 mt-2">
-                Highest bid —{' '}
-                {isWinning ? <span className="text-green-600 font-medium">you are winning</span> : <span className="text-amber-600 font-medium">you have been outbid</span>}
+                Highest bid —{" "}
+                {isWinning ? (
+                  <span className="text-green-600 font-medium">
+                    you are winning
+                  </span>
+                ) : (
+                  <span className="text-amber-600 font-medium">
+                    you have been outbid
+                  </span>
+                )}
               </p>
             </div>
             <div className="mt-6 flex items-center gap-3">
@@ -262,10 +310,12 @@ export const BIDBiddingScreen = () => {
                 disabled={courtHold || bidding}
                 className="whitespace-nowrap px-6"
               >
-                {bidding ? 'Placing…' : 'Place Bid'}
+                {bidding ? "Placing…" : "Place Bid"}
               </Button>
             </div>
-            <p className="text-xs text-slate-400 mt-2 text-center">Minimum increment: ₹{minIncrement.toLocaleString()}</p>
+            <p className="text-xs text-slate-400 mt-2 text-center">
+              Minimum increment: ₹{minIncrement.toLocaleString()}
+            </p>
           </div>
         </Card>
 
@@ -274,8 +324,14 @@ export const BIDBiddingScreen = () => {
           {/* Auto-Bid */}
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <Activity size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Auto-Bid (Proxy)</h3>
+              <Activity
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
+              <h3 className="text-sm font-bold text-slate-900">
+                Auto-Bid (Proxy)
+              </h3>
             </div>
             <div className="p-4 space-y-4">
               <div className="flex items-center justify-between">
@@ -286,13 +342,15 @@ export const BIDBiddingScreen = () => {
                     onChange={() => setAutoBid((v) => !v)}
                     className="rounded border-slate-300 text-police-green focus:ring-police-green"
                   />
-                  <label className="text-sm text-slate-700">Enable auto-bidding</label>
+                  <label className="text-sm text-slate-700">
+                    Enable auto-bidding
+                  </label>
                 </div>
                 <Badge
-                  variant={autoBid ? 'success' : 'default'}
+                  variant={autoBid ? "success" : "default"}
                   className="px-2 py-1 text-xs"
                 >
-                  {autoBid ? 'Active' : 'Inactive'}
+                  {autoBid ? "Active" : "Inactive"}
                 </Badge>
               </div>
               <Input
@@ -308,8 +366,13 @@ export const BIDBiddingScreen = () => {
                 <p className="text-xs text-slate-500">
                   System bids on your behalf up to your maximum.
                 </p>
-                <Button size="sm" variant="ghost" onClick={saveAutoBid} disabled={autoBidSaving}>
-                  {autoBidSaving ? 'Saving…' : 'Save'}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={saveAutoBid}
+                  disabled={autoBidSaving}
+                >
+                  {autoBidSaving ? "Saving…" : "Save"}
                 </Button>
               </div>
             </div>
@@ -318,15 +381,19 @@ export const BIDBiddingScreen = () => {
           {/* Your Status */}
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <CheckCircle2 size={16} strokeWidth={2} className="text-green-600" />
+              <CheckCircle2
+                size={16}
+                strokeWidth={2}
+                className="text-green-600"
+              />
               <h3 className="text-sm font-bold text-slate-900">Your Status</h3>
             </div>
             <div className="p-4">
               <Badge
-                variant={isWinning ? 'success' : 'danger'}
+                variant={isWinning ? "success" : "danger"}
                 className="mb-4"
               >
-                {isWinning ? 'Winning Bidder' : 'Outbid'}
+                {isWinning ? "Winning Bidder" : "Outbid"}
               </Badge>
               <div className="space-y-3">
                 <div className="flex justify-between">
@@ -337,9 +404,7 @@ export const BIDBiddingScreen = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sm text-slate-500">Reserve Price</span>
-                  <span className="font-medium text-slate-700">
-                    ₹400,000
-                  </span>
+                  <span className="font-medium text-slate-700">₹400,000</span>
                 </div>
                 <div className="flex justify-between pt-3 border-t border-slate-100">
                   <span className="text-sm text-slate-500">Next Min. Bid</span>
@@ -357,7 +422,9 @@ export const BIDBiddingScreen = () => {
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
               <Clock size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Auction Timer</h3>
+              <h3 className="text-sm font-bold text-slate-900">
+                Auction Timer
+              </h3>
             </div>
             <div className="p-6">
               <Timer endDate="2026-03-01T12:00:00" />
@@ -374,12 +441,20 @@ export const BIDBiddingScreen = () => {
 
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <AlertTriangle size={16} strokeWidth={2} className="text-amber-600" />
+              <AlertTriangle
+                size={16}
+                strokeWidth={2}
+                className="text-amber-600"
+              />
               <h3 className="text-sm font-bold text-slate-900">EMD Required</h3>
             </div>
             <div className="p-4">
               <div className="flex items-start gap-3">
-                <RefreshCw size={18} strokeWidth={2} className="mt-0.5 text-slate-400 flex-shrink-0" />
+                <RefreshCw
+                  size={18}
+                  strokeWidth={2}
+                  className="mt-0.5 text-slate-400 flex-shrink-0"
+                />
                 <div>
                   <p className="text-sm text-slate-700">
                     Earnest Money Deposit of ₹20,000 required before bidding.
@@ -398,7 +473,9 @@ export const BIDBiddingScreen = () => {
       <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-3 shadow-[0_-2px_8px_rgba(0,0,0,0.06)]">
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-slate-500 leading-none">Current Bid</p>
-          <p className="text-lg font-bold font-mono text-police-green leading-tight">₹{currentBid.toLocaleString()}</p>
+          <p className="text-lg font-bold font-mono text-police-green leading-tight">
+            ₹{currentBid.toLocaleString()}
+          </p>
         </div>
         <Input
           id="mobileBidAmount"
@@ -414,7 +491,7 @@ export const BIDBiddingScreen = () => {
           disabled={courtHold || bidding}
           className="shrink-0 px-4"
         >
-          {bidding ? 'Placing…' : 'Bid'}
+          {bidding ? "Placing…" : "Bid"}
         </Button>
       </div>
     </div>

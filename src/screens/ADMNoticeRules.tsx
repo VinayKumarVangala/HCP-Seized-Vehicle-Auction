@@ -12,10 +12,10 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input } from '../shared/ui'
-import { apiService } from '../api/service'
+import { useState, useMemo, useEffect } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Input } from "../shared/ui"
+import { apiService } from "../api/service"
 import {
   LayoutDashboard,
   FileText,
@@ -29,11 +29,11 @@ import {
   Building2,
   RefreshCw,
   X,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface NoticeRuleRow {
   id: string
-  vehicleType: '2-Wheeler' | '4-Wheeler' | 'Commercial'
+  vehicleType: "2-Wheeler" | "4-Wheeler" | "Commercial"
   crimeType: string
   noticesRequired: number
   intervals: number[]
@@ -46,53 +46,53 @@ interface NoticeRuleRow {
 
 const MOCK_RULES: NoticeRuleRow[] = [
   {
-    id: 'nr1',
-    vehicleType: '4-Wheeler',
-    crimeType: 'Theft',
+    id: "nr1",
+    vehicleType: "4-Wheeler",
+    crimeType: "Theft",
     noticesRequired: 3,
     intervals: [7, 7],
-    deliveryMethods: ['registered_post', 'speed_post', 'newspaper'],
+    deliveryMethods: ["registered_post", "speed_post", "newspaper"],
     escalationDays: 14,
     isActive: true,
-    createdAt: '01 Jan 2026',
-    updatedAt: '01 Jan 2026',
+    createdAt: "01 Jan 2026",
+    updatedAt: "01 Jan 2026",
   },
   {
-    id: 'nr2',
-    vehicleType: '2-Wheeler',
-    crimeType: 'Theft',
+    id: "nr2",
+    vehicleType: "2-Wheeler",
+    crimeType: "Theft",
     noticesRequired: 3,
     intervals: [7, 7],
-    deliveryMethods: ['registered_post', 'speed_post', 'newspaper'],
+    deliveryMethods: ["registered_post", "speed_post", "newspaper"],
     escalationDays: 10,
     isActive: true,
-    createdAt: '01 Jan 2026',
-    updatedAt: '01 Jan 2026',
+    createdAt: "01 Jan 2026",
+    updatedAt: "01 Jan 2026",
   },
   {
-    id: 'nr3',
-    vehicleType: 'Commercial',
-    crimeType: 'Smuggling',
+    id: "nr3",
+    vehicleType: "Commercial",
+    crimeType: "Smuggling",
     noticesRequired: 3,
     intervals: [14, 14],
-    deliveryMethods: ['registered_post', 'newspaper'],
+    deliveryMethods: ["registered_post", "newspaper"],
     escalationDays: 21,
     isActive: false,
-    createdAt: '01 Jan 2026',
-    updatedAt: '01 Jan 2026',
+    createdAt: "01 Jan 2026",
+    updatedAt: "01 Jan 2026",
   },
 ] as const
 
 const VEHICLE_TYPE_STYLES: Record<string, string> = {
-  '2-Wheeler': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-  '4-Wheeler': 'bg-blue-50 text-blue-700 border-blue-100',
-  Commercial: 'bg-purple-50 text-purple-700 border-purple-100',
+  "2-Wheeler": "bg-indigo-50 text-indigo-700 border-indigo-100",
+  "4-Wheeler": "bg-blue-50 text-blue-700 border-blue-100",
+  Commercial: "bg-purple-50 text-purple-700 border-purple-100",
 }
 
 const DELIVERY_LABELS: Record<string, string> = {
-  registered_post: 'Registered Post',
-  speed_post: 'Speed Post',
-  newspaper: 'Newspaper',
+  registered_post: "Registered Post",
+  speed_post: "Speed Post",
+  newspaper: "Newspaper",
 }
 
 interface KPICardProps {
@@ -100,7 +100,7 @@ interface KPICardProps {
   value: number | string
   subtitle: string
   trend: string
-  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600' | 'text-slate-600'
+  trendColor: "text-green-600" | "text-red-600" | "text-blue-600" | "text-amber-600" | "text-slate-600"
   Icon: React.ElementType
   iconBg: string
   iconColor: string
@@ -138,20 +138,25 @@ export const ADMNoticeRules = () => {
   const navigate = useNavigate()
   const [rules, setRules] = useState<NoticeRuleRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [vehicleTypeFilter, setVehicleTypeFilter] = useState<'all' | '2-Wheeler' | '4-Wheeler' | 'Commercial'>('all')
-  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [vehicleTypeFilter, setVehicleTypeFilter] =
+    useState<"all" | "2-Wheeler" | "4-Wheeler" | "Commercial">("all")
+  const [activeFilter, setActiveFilter] =
+    useState<"all" | "active" | "inactive">("all")
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null)
-  const [editingValue, setEditingValue] = useState('')
+  const [editingValue, setEditingValue] = useState("")
   const [claimPeriodDays, setClaimPeriodDays] = useState<number | null>(null)
-  const [claimPeriodDraft, setClaimPeriodDraft] = useState('')
+  const [claimPeriodDraft, setClaimPeriodDraft] = useState("")
   const [savingClaim, setSavingClaim] = useState(false)
   const [claimSaved, setClaimSaved] = useState(false)
 
   useEffect(() => {
-    apiService.getSystemConfig().then((cfg) => {
-      setClaimPeriodDays(cfg.claimPeriodDays)
-      setClaimPeriodDraft(String(cfg.claimPeriodDays))
-    }).catch(() => {})
+    apiService
+      .getSystemConfig()
+      .then((cfg) => {
+        setClaimPeriodDays(cfg.claimPeriodDays)
+        setClaimPeriodDraft(String(cfg.claimPeriodDays))
+      })
+      .catch(() => {})
   }, [])
 
   const saveClaimPeriod = async () => {
@@ -173,18 +178,21 @@ export const ADMNoticeRules = () => {
       try {
         const res = await apiService.getNoticeRules()
         setRules(
-          res.data.map((r: any) => ({
-            id: r.id,
-            vehicleType: r.vehicleType,
-            crimeType: r.crimeType,
-            noticesRequired: r.noticesRequired,
-            intervals: r.intervals,
-            deliveryMethods: r.deliveryMethods,
-            escalationDays: r.escalationDays,
-            isActive: r.isActive,
-            createdAt: r.createdAt,
-            updatedAt: r.updatedAt,
-          } as NoticeRuleRow)),
+          res.data.map(
+            (r: any) =>
+              ({
+                id: r.id,
+                vehicleType: r.vehicleType,
+                crimeType: r.crimeType,
+                noticesRequired: r.noticesRequired,
+                intervals: r.intervals,
+                deliveryMethods: r.deliveryMethods,
+                escalationDays: r.escalationDays,
+                isActive: r.isActive,
+                createdAt: r.createdAt,
+                updatedAt: r.updatedAt,
+              }) as NoticeRuleRow,
+          ),
         )
       } catch {
         setRules([...MOCK_RULES])
@@ -197,18 +205,20 @@ export const ADMNoticeRules = () => {
 
   const filtered = useMemo(() => {
     return rules.filter((r) => {
-      const matchesVehicle = vehicleTypeFilter === 'all' || r.vehicleType === vehicleTypeFilter
+      const matchesVehicle =
+        vehicleTypeFilter === "all" || r.vehicleType === vehicleTypeFilter
       const matchesActive =
-        activeFilter === 'all' ||
-        (activeFilter === 'active' && r.isActive) ||
-        (activeFilter === 'inactive' && !r.isActive)
+        activeFilter === "all" ||
+        (activeFilter === "active" && r.isActive) ||
+        (activeFilter === "inactive" && !r.isActive)
       return matchesVehicle && matchesActive
     })
   }, [rules, vehicleTypeFilter, activeFilter])
 
   const activeCount = rules.filter((r) => r.isActive).length
   const totalEscalation = rules.reduce((sum, r) => sum + r.escalationDays, 0)
-  const avgEscalation = rules.length > 0 ? Math.round(totalEscalation / rules.length) : 0
+  const avgEscalation =
+    rules.length > 0 ? Math.round(totalEscalation / rules.length) : 0
 
   const updateRule = async (id: string, field: string, value: any) => {
     try {
@@ -217,10 +227,10 @@ export const ADMNoticeRules = () => {
         prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)),
       )
       setEditingRuleId(null)
-      setEditingValue('')
+      setEditingValue("")
     } catch {
       // eslint-disable-next-line no-console
-      console.error('Rule update failed')
+      console.error("Rule update failed")
     }
   }
 
@@ -232,7 +242,7 @@ export const ADMNoticeRules = () => {
       )
     } catch {
       // eslint-disable-next-line no-console
-      console.error('Rule toggle failed')
+      console.error("Rule toggle failed")
     }
   }
 
@@ -256,7 +266,10 @@ export const ADMNoticeRules = () => {
             Home
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
-          <Link to="/adm-dashboard" className="hover:text-slate-600 transition-colors">
+          <Link
+            to="/adm-dashboard"
+            className="hover:text-slate-600 transition-colors"
+          >
             Admin
           </Link>
           <ChevronRight size={14} strokeWidth={2} />
@@ -274,7 +287,11 @@ export const ADMNoticeRules = () => {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/adm-dashboard')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/adm-dashboard")}
+            >
               <LayoutDashboard size={16} strokeWidth={2} className="mr-2" />
               Back to Dashboard
             </Button>
@@ -333,24 +350,36 @@ export const ADMNoticeRules = () => {
         <Card className="overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-2">
-              <Building2 size={16} strokeWidth={2} className="text-police-green" />
+              <Building2
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
               <h3 className="text-sm font-bold text-slate-900">
                 Notice Compliance Rules ({filtered.length})
               </h3>
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={16}
+                  strokeWidth={2}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
                 <Input
                   id="search"
                   placeholder="Search crime type, vehicle type…"
-                  value={''}
+                  value={""}
                   onChange={() => {}}
                   className="pl-10"
                 />
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <Filter size={14} strokeWidth={2} className="text-slate-400 mr-2" />
+                <Filter
+                  size={14}
+                  strokeWidth={2}
+                  className="text-slate-400 mr-2"
+                />
                 <select
                   value={vehicleTypeFilter}
                   onChange={(e) => setVehicleTypeFilter(e.target.value as any)}
@@ -370,7 +399,11 @@ export const ADMNoticeRules = () => {
                   <option value="active">Active Rules</option>
                   <option value="inactive">Inactive Rules</option>
                 </select>
-                <ChevronRight size={14} strokeWidth={2} className="ml-auto text-slate-400" />
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="ml-auto text-slate-400"
+                />
               </div>
             </div>
           </div>
@@ -378,7 +411,11 @@ export const ADMNoticeRules = () => {
           {filtered.length === 0 ? (
             <div className="p-12 text-center">
               <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle size={32} strokeWidth={2} className="text-slate-400" />
+                <AlertTriangle
+                  size={32}
+                  strokeWidth={2}
+                  className="text-slate-400"
+                />
               </div>
               <h3 className="text-sm font-bold text-slate-900 mb-2">
                 No notice rules found
@@ -387,10 +424,14 @@ export const ADMNoticeRules = () => {
                 No rules match your current filters. Adjust your search or
                 filter criteria.
               </p>
-              <Button variant="primary" size="sm" onClick={() => {
-                setVehicleTypeFilter('all')
-                setActiveFilter('all')
-              }}>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setVehicleTypeFilter("all")
+                  setActiveFilter("all")
+                }}
+              >
                 <RefreshCw size={16} strokeWidth={2} className="mr-2" />
                 Reset Filters
               </Button>
@@ -401,24 +442,22 @@ export const ADMNoticeRules = () => {
                 <thead>
                   <tr className="border-b border-slate-200">
                     {[
-                      'Vehicle Type',
-                      'Crime Type',
-                      'Notices Required',
-                      'Intervals (days)',
-                      'Delivery Methods',
-                      'Escalation (days)',
-                      'Status',
-                      'Actions',
-                    ].map(
-                      (col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                        >
-                          {col}
-                        </th>
-                      ),
-                    )}
+                      "Vehicle Type",
+                      "Crime Type",
+                      "Notices Required",
+                      "Intervals (days)",
+                      "Delivery Methods",
+                      "Escalation (days)",
+                      "Status",
+                      "Actions",
+                    ].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -426,11 +465,13 @@ export const ADMNoticeRules = () => {
                     <tr
                       key={row.id}
                       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                        idx % 2 === 1 ? 'bg-white' : ''
+                        idx % 2 === 1 ? "bg-white" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5 text-sm text-slate-600">
-                        <span className={`px-2 py-1 text-xs font-medium border rounded-full ${VEHICLE_TYPE_STYLES[row.vehicleType]}`}>
+                        <span
+                          className={`px-2 py-1 text-xs font-medium border rounded-full ${VEHICLE_TYPE_STYLES[row.vehicleType]}`}
+                        >
                           {row.vehicleType}
                         </span>
                       </td>
@@ -441,7 +482,7 @@ export const ADMNoticeRules = () => {
                         {row.noticesRequired}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">
-                        {row.intervals.join(', ')}
+                        {row.intervals.join(", ")}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex flex-wrap gap-1">
@@ -470,7 +511,7 @@ export const ADMNoticeRules = () => {
                               onClick={() =>
                                 updateRule(
                                   row.id,
-                                  'escalationDays',
+                                  "escalationDays",
                                   Number(editingValue),
                                 )
                               }
@@ -482,7 +523,7 @@ export const ADMNoticeRules = () => {
                               size="sm"
                               onClick={() => {
                                 setEditingRuleId(null)
-                                setEditingValue('')
+                                setEditingValue("")
                               }}
                             >
                               <X size={14} strokeWidth={2} />
@@ -499,11 +540,11 @@ export const ADMNoticeRules = () => {
                           variant="default"
                           className={`px-2.5 py-1 text-xs font-medium ${
                             row.isActive
-                              ? 'bg-green-50 text-green-700 border-green-100'
-                              : 'bg-slate-50 text-slate-700 border-slate-100'
+                              ? "bg-green-50 text-green-700 border-green-100"
+                              : "bg-slate-50 text-slate-700 border-slate-100"
                           }`}
                         >
-                          {row.isActive ? 'Active' : 'Inactive'}
+                          {row.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </td>
                       <td className="px-4 py-3.5">
@@ -517,7 +558,11 @@ export const ADMNoticeRules = () => {
                                 setEditingValue(String(row.escalationDays))
                               }}
                             >
-                              <Clock size={14} strokeWidth={2} className="mr-1.5" />
+                              <Clock
+                                size={14}
+                                strokeWidth={2}
+                                className="mr-1.5"
+                              />
                               Edit
                             </Button>
                           )}
@@ -527,9 +572,17 @@ export const ADMNoticeRules = () => {
                             onClick={() => toggleRule(row.id, row.isActive)}
                           >
                             {row.isActive ? (
-                              <AlertTriangle size={16} strokeWidth={2} className="text-amber-600" />
+                              <AlertTriangle
+                                size={16}
+                                strokeWidth={2}
+                                className="text-amber-600"
+                              />
                             ) : (
-                              <CheckCircle2 size={16} strokeWidth={2} className="text-green-600" />
+                              <CheckCircle2
+                                size={16}
+                                strokeWidth={2}
+                                className="text-green-600"
+                              />
                             )}
                           </Button>
                         </div>
@@ -551,7 +604,9 @@ export const ADMNoticeRules = () => {
           </div>
           <div className="p-5">
             <p className="text-sm text-slate-500 mb-4">
-              Set the number of days the registered owner has to claim their vehicle after the final notice. After expiry, the vehicle becomes eligible for auction.
+              Set the number of days the registered owner has to claim their
+              vehicle after the final notice. After expiry, the vehicle becomes
+              eligible for auction.
             </p>
             <div className="flex items-end gap-3">
               <div>
@@ -572,7 +627,7 @@ export const ADMNoticeRules = () => {
                 onClick={saveClaimPeriod}
                 disabled={savingClaim || !claimPeriodDraft}
               >
-                {savingClaim ? 'Saving…' : claimSaved ? 'Saved ✓' : 'Save'}
+                {savingClaim ? "Saving…" : claimSaved ? "Saved ✓" : "Save"}
               </Button>
               {claimPeriodDays !== null && (
                 <p className="text-xs text-slate-400 mb-1">

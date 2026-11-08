@@ -89,7 +89,9 @@ type ServiceMethods = {
     totalValuation: number
   }>
   getActivityLog: (limit?: number) => Promise<ActivityLogEntry[]>
-  addActivityLog: (entry: Omit<ActivityLogEntry, 'id'>) => Promise<ActivityLogEntry>
+  addActivityLog: (
+    entry: Omit<ActivityLogEntry, "id">,
+  ) => Promise<ActivityLogEntry>
 }
 
 export class ApiService implements ServiceMethods {
@@ -101,7 +103,10 @@ export class ApiService implements ServiceMethods {
 
   async login(creds: LoginCredentials): Promise<AuthSession> {
     if (this.useMock)
-      return mockStore.login({ employeeId: creds.employeeId, password: creds.password })
+      return mockStore.login({
+        employeeId: creds.employeeId,
+        password: creds.password,
+      })
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -312,7 +317,7 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async addActivityLog(entry: Omit<ActivityLogEntry, 'id'>) {
+  async addActivityLog(entry: Omit<ActivityLogEntry, "id">) {
     if (this.useMock) return mockStore.addActivityLog(entry)
     const res = await fetch(`${API_BASE}/activity-log`, {
       method: "POST",
@@ -324,25 +329,35 @@ export class ApiService implements ServiceMethods {
 
   // ── Vehicle Condition ────────────────────────────────────────────────
 
-  async getVehicleCondition(seizureId: string): Promise<VehicleConditionRecord | undefined> {
+  async getVehicleCondition(
+    seizureId: string,
+  ): Promise<VehicleConditionRecord | undefined> {
     if (this.useMock) return mockStore.getVehicleCondition(seizureId)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/seizures/${seizureId}/condition`)
     return res.json()
   }
 
-  async createVehicleCondition(data: VehicleConditionCreateInput & { recordedBy: string }): Promise<VehicleConditionRecord> {
+  async createVehicleCondition(
+    data: VehicleConditionCreateInput & { recordedBy: string },
+  ): Promise<VehicleConditionRecord> {
     if (this.useMock) return mockStore.createVehicleCondition(data)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/seizures/${data.seizureId}/condition`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    })
+    const res = await fetch(
+      `${API_BASE}/seizures/${data.seizureId}/condition`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      },
+    )
     return res.json()
   }
 
-  async updateVehicleCondition(conditionId: string, data: Partial<VehicleConditionRecord>): Promise<VehicleConditionRecord> {
+  async updateVehicleCondition(
+    conditionId: string,
+    data: Partial<VehicleConditionRecord>,
+  ): Promise<VehicleConditionRecord> {
     if (this.useMock) return mockStore.updateVehicleCondition(conditionId, data)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/conditions/${conditionId}`, {
@@ -358,24 +373,37 @@ export class ApiService implements ServiceMethods {
   async startClaimPeriod(seizureId: string): Promise<Seizure> {
     if (this.useMock) return mockStore.startClaimPeriod(seizureId)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/seizures/${seizureId}/claim-period/start`, { method: "POST" })
+    const res = await fetch(
+      `${API_BASE}/seizures/${seizureId}/claim-period/start`,
+      { method: "POST" },
+    )
     return res.json()
   }
 
-  async waiveClaimPeriod(seizureId: string, reason: string, approvedBy: string): Promise<Seizure> {
-    if (this.useMock) return mockStore.waiveClaimPeriod(seizureId, reason, approvedBy)
+  async waiveClaimPeriod(
+    seizureId: string,
+    reason: string,
+    approvedBy: string,
+  ): Promise<Seizure> {
+    if (this.useMock)
+      return mockStore.waiveClaimPeriod(seizureId, reason, approvedBy)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/seizures/${seizureId}/claim-period/waive`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason, approvedBy }),
-    })
+    const res = await fetch(
+      `${API_BASE}/seizures/${seizureId}/claim-period/waive`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason, approvedBy }),
+      },
+    )
     return res.json()
   }
 
   // ── Court Stays ──────────────────────────────────────────────────────
 
-  async getCourtStays(filters?: CourtStayFilters): Promise<PaginatedResponse<CourtStay>> {
+  async getCourtStays(
+    filters?: CourtStayFilters,
+  ): Promise<PaginatedResponse<CourtStay>> {
     if (this.useMock) return mockStore.getCourtStays(filters)
     // TODO: real backend
     const qs = new URLSearchParams(filters as Record<string, string>).toString()
@@ -383,7 +411,9 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async createCourtStay(data: CourtStayCreateInput & { recordedBy: string }): Promise<CourtStay> {
+  async createCourtStay(
+    data: CourtStayCreateInput & { recordedBy: string },
+  ): Promise<CourtStay> {
     if (this.useMock) return mockStore.createCourtStay(data)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/court-stays`, {
@@ -394,8 +424,13 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async vacateCourtStay(stayId: string, vacateReason: string, vacatedBy: string): Promise<CourtStay> {
-    if (this.useMock) return mockStore.vacateCourtStay(stayId, vacateReason, vacatedBy)
+  async vacateCourtStay(
+    stayId: string,
+    vacateReason: string,
+    vacatedBy: string,
+  ): Promise<CourtStay> {
+    if (this.useMock)
+      return mockStore.vacateCourtStay(stayId, vacateReason, vacatedBy)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/court-stays/${stayId}/vacate`, {
       method: "POST",
@@ -405,7 +440,10 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async placeLotOnCourtHold(lotId: string, stayId: string): Promise<AuctionLot> {
+  async placeLotOnCourtHold(
+    lotId: string,
+    stayId: string,
+  ): Promise<AuctionLot> {
     if (this.useMock) return mockStore.placeLotOnCourtHold(lotId, stayId)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/lots/${lotId}/court-hold`, {
@@ -416,8 +454,12 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async releaseLotFromCourtHold(lotId: string, resolution: "confirm_winner" | "cancel_and_relist"): Promise<AuctionLot> {
-    if (this.useMock) return mockStore.releaseLotFromCourtHold(lotId, resolution)
+  async releaseLotFromCourtHold(
+    lotId: string,
+    resolution: "confirm_winner" | "cancel_and_relist",
+  ): Promise<AuctionLot> {
+    if (this.useMock)
+      return mockStore.releaseLotFromCourtHold(lotId, resolution)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/lots/${lotId}/court-hold/release`, {
       method: "POST",
@@ -429,7 +471,11 @@ export class ApiService implements ServiceMethods {
 
   // ── Atomic Bid ───────────────────────────────────────────────────────
 
-  async placeBidAtomic(lotId: string, bidderId: string, amount: number): Promise<BidResult> {
+  async placeBidAtomic(
+    lotId: string,
+    bidderId: string,
+    amount: number,
+  ): Promise<BidResult> {
     if (this.useMock) return mockStore.placeBidAtomic(lotId, bidderId, amount)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/bids/atomic`, {
@@ -442,14 +488,21 @@ export class ApiService implements ServiceMethods {
 
   // ── Auto-Bid ──────────────────────────────────────────────────────────
 
-  async getAutoBid(lotId: string, bidderId: string): Promise<AutoBidConfig | undefined> {
+  async getAutoBid(
+    lotId: string,
+    bidderId: string,
+  ): Promise<AutoBidConfig | undefined> {
     if (this.useMock) return mockStore.getAutoBid(lotId, bidderId)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`)
     return res.json()
   }
 
-  async setAutoBid(lotId: string, bidderId: string, maxAmount: number): Promise<AutoBidConfig> {
+  async setAutoBid(
+    lotId: string,
+    bidderId: string,
+    maxAmount: number,
+  ): Promise<AutoBidConfig> {
     if (this.useMock) return mockStore.setAutoBid(lotId, bidderId, maxAmount)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/lots/${lotId}/auto-bid`, {
@@ -463,12 +516,16 @@ export class ApiService implements ServiceMethods {
   async cancelAutoBid(lotId: string, bidderId: string): Promise<void> {
     if (this.useMock) return mockStore.cancelAutoBid(lotId, bidderId)
     // TODO: real backend
-    await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`, { method: "DELETE" })
+    await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`, {
+      method: "DELETE",
+    })
   }
 
   // ── EMD Refunds ───────────────────────────────────────────────────────
 
-  async getEMDRefunds(filters?: EMDRefundFilters): Promise<PaginatedResponse<EMDRefund>> {
+  async getEMDRefunds(
+    filters?: EMDRefundFilters,
+  ): Promise<PaginatedResponse<EMDRefund>> {
     if (this.useMock) return mockStore.getEMDRefunds(filters)
     // TODO: real backend
     const qs = new URLSearchParams(filters as Record<string, string>).toString()
@@ -476,7 +533,10 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async initiateRefund(refundId: string, initiatedBy: string): Promise<EMDRefund> {
+  async initiateRefund(
+    refundId: string,
+    initiatedBy: string,
+  ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.initiateRefund(refundId, initiatedBy)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/initiate`, {
@@ -487,7 +547,10 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async completeRefund(refundId: string, utrNumber: string): Promise<EMDRefund> {
+  async completeRefund(
+    refundId: string,
+    utrNumber: string,
+  ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.completeRefund(refundId, utrNumber)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/complete`, {
@@ -498,7 +561,10 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async failRefund(refundId: string, failureReason: string): Promise<EMDRefund> {
+  async failRefund(
+    refundId: string,
+    failureReason: string,
+  ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.failRefund(refundId, failureReason)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/fail`, {
@@ -509,7 +575,10 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async forfeitEMD(refundId: string, forfeitReason: string): Promise<EMDRefund> {
+  async forfeitEMD(
+    refundId: string,
+    forfeitReason: string,
+  ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.forfeitEMD(refundId, forfeitReason)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/forfeit`, {
@@ -522,7 +591,9 @@ export class ApiService implements ServiceMethods {
 
   // ── Sale Confirmations ────────────────────────────────────────────────
 
-  async getSaleConfirmations(filters?: SaleConfirmationFilters): Promise<PaginatedResponse<SaleConfirmation>> {
+  async getSaleConfirmations(
+    filters?: SaleConfirmationFilters,
+  ): Promise<PaginatedResponse<SaleConfirmation>> {
     if (this.useMock) return mockStore.getSaleConfirmations(filters)
     // TODO: real backend
     const qs = new URLSearchParams(filters as Record<string, string>).toString()
@@ -530,25 +601,39 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async markSalePaid(confirmationId: string, utrNumber: string, amount: number): Promise<SaleConfirmation> {
-    if (this.useMock) return mockStore.markSalePaid(confirmationId, utrNumber, amount)
+  async markSalePaid(
+    confirmationId: string,
+    utrNumber: string,
+    amount: number,
+  ): Promise<SaleConfirmation> {
+    if (this.useMock)
+      return mockStore.markSalePaid(confirmationId, utrNumber, amount)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/sale-confirmations/${confirmationId}/pay`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ utrNumber, amount }),
-    })
+    const res = await fetch(
+      `${API_BASE}/sale-confirmations/${confirmationId}/pay`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ utrNumber, amount }),
+      },
+    )
     return res.json()
   }
 
-  async handleDefault(confirmationId: string, action: "offered_to_h2" | "relisted" | "cancelled"): Promise<SaleConfirmation> {
+  async handleDefault(
+    confirmationId: string,
+    action: "offered_to_h2" | "relisted" | "cancelled",
+  ): Promise<SaleConfirmation> {
     if (this.useMock) return mockStore.handleDefault(confirmationId, action)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/sale-confirmations/${confirmationId}/default`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    })
+    const res = await fetch(
+      `${API_BASE}/sale-confirmations/${confirmationId}/default`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      },
+    )
     return res.json()
   }
 
@@ -561,7 +646,10 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async addToWatchlist(bidderId: string, lotId: string): Promise<WatchlistItem> {
+  async addToWatchlist(
+    bidderId: string,
+    lotId: string,
+  ): Promise<WatchlistItem> {
     if (this.useMock) return mockStore.addToWatchlist(bidderId, lotId)
     // TODO: real backend
     const res = await fetch(`${API_BASE}/bidders/${bidderId}/watchlist`, {
@@ -575,7 +663,9 @@ export class ApiService implements ServiceMethods {
   async removeFromWatchlist(bidderId: string, lotId: string): Promise<void> {
     if (this.useMock) return mockStore.removeFromWatchlist(bidderId, lotId)
     // TODO: real backend
-    await fetch(`${API_BASE}/bidders/${bidderId}/watchlist/${lotId}`, { method: "DELETE" })
+    await fetch(`${API_BASE}/bidders/${bidderId}/watchlist/${lotId}`, {
+      method: "DELETE",
+    })
   }
 
   // ── System Config ─────────────────────────────────────────────────────

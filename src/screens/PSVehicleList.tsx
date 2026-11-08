@@ -15,9 +15,10 @@ import {
   Input,
   Select,
 } from "../shared/ui"
-import type { Vehicle, SeizureStatus } from "../api/types"
+import type { Vehicle, SeizureStatus, VehicleType } from "../api/types"
+import type { TableColumn } from "../shared/ui"
 
-const STATUS_OPTIONS: { value: string; label: string }[] = [
+const STATUS_OPTIONS: { value: string label: string }[] = [
   { value: "", label: "All statuses" },
   { value: "eligible", label: "Eligible for Auction" },
   { value: "pending_approval", label: "SHO Approval Pending" },
@@ -36,7 +37,7 @@ export const PSVehicleList = () => {
   const urlStatus = searchParams.get("status") ?? ""
 
   const [search, setSearch] = useState("")
-  const [typeFilter, setTypeFilter] = useState("")
+  const [typeFilter, setTypeFilter] = useState<VehicleType | "">("")
   const [statusFilter, setStatusFilter] = useState(urlStatus)
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [loading, setLoading] = useState(true)
@@ -48,7 +49,7 @@ export const PSVehicleList = () => {
     try {
       const res = await apiService.getVehicles({
         search,
-        vehicleType: typeFilter as any,
+        vehicleType: typeFilter || undefined,
         status: (overrideStatus ?? statusFilter) as SeizureStatus || undefined,
         limit: 50,
       })
@@ -77,26 +78,58 @@ export const PSVehicleList = () => {
     setSearchParams({})
   }
 
-  const activeFilterLabel = STATUS_OPTIONS.find((o) => o.value === urlStatus)?.label
+  const activeFilterLabel = STATUS_OPTIONS.find((o) => o.value === urlStatus)
+    ?.label
 
-  const columns = [
-    { key: "registrationNumber", label: "Registration No." },
-    { key: "make", label: "Make" },
-    { key: "model", label: "Model" },
-    { key: "vehicleType", label: "Type" },
-    { key: "ownerName", label: "Owner" },
+  const columns: TableColumn<Vehicle>[] = [
+    { key: "registrationNumber", label: "Registration No.", sortable: true },
+    { key: "make", label: "Make", sortable: true },
+    { key: "model", label: "Model", sortable: true },
+    { key: "vehicleType", label: "Type", sortable: true },
+    { key: "ownerName", label: "Owner", sortable: true },
     {
       key: "currentValue",
       label: "Est. Value (₹)",
-      render: (row: any) => `₹${Number(row.currentValue).toLocaleString("en-IN")}`,
+      render: (row: Vehicle) =>
+        `₹${Number(row.currentValue).toLocaleString("en-IN")}`,
     },
     {
       key: "vahanVerified",
       label: "VAHAN",
-      render: (row: any) => (
+      render: (row: Vehicle) => (
         <Badge variant={row.vahanVerified ? "success" : "default"}>
           {row.vahanVerified ? "Verified" : "Pending"}
         </Badge>
+      ),
+    },
+    {
+      key: "actions",
+      label: "Actions",
+      render: (row: Vehicle) => (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs border border-slate-200"
+            onClick={(e) => {
+              e.stopPropagation()
+              navigate(`/ps-vehicle-detail/${row.id}`)
+            }}
+          >
+            View
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs border border-slate-200"
+            onClick={(e) => {
+              e.stopPropagation()
+              navigate("/ps-new-seizure", { state: { prefillVehicle: row } })
+            }}
+          >
+            Edit
+          </Button>
+        </div>
       ),
     },
   ]
@@ -119,15 +152,20 @@ export const PSVehicleList = () => {
           <div className="mb-4 flex items-center justify-between px-3 py-2 bg-blue-50 border border-blue-200 rounded-md text-sm">
             <span className="text-blue-800">
               Filtered: <strong>{activeFilterLabel}</strong>
-              {vehicles.length > 0 && <span className="ml-1 text-blue-600">({vehicles.length} vehicles)</span>}
+              {vehicles.length > 0 && (
+                <span className="ml-1 text-blue-600">
+                  ({vehicles.length} vehicles)
+                </span>
+              )}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleClearFilter}
-              className="text-xs font-medium text-blue-600 hover:text-blue-800 underline"
+              className="text-xs font-medium text-blue-600 hover:text-blue-800 underline h-auto p-0"
             >
               Clear filter
-            </button>
+            </Button>
           </div>
         )}
 
@@ -145,7 +183,7 @@ export const PSVehicleList = () => {
               { value: "Commercial", label: "Commercial" },
             ]}
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
+            onChange={(e) => setTypeFilter(e.target.value as VehicleType | "")}
           />
           <Select
             placeholder="Seizure status"
@@ -169,15 +207,19 @@ export const PSVehicleList = () => {
             No vehicles found
             {urlStatus && (
               <span>
-                {" "}for this filter.{" "}
-                <Link to="/ps-vehicle-list" className="text-police-green underline">
+                {" "}
+                for this filter.{" "}
+                <Link
+                  to="/ps-vehicle-list"
+                  className="text-police-green underline"
+                >
                   View all
                 </Link>
               </span>
             )}
           </div>
         ) : (
-          <Table columns={columns} data={vehicles} />
+          <Table columns={columns} data={vehicles} pageSize={25} />
         )}
       </Card>
     </div>

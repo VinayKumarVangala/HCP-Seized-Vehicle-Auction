@@ -37,7 +37,16 @@ import {
   Menu,
   User,
 } from "../shared/ui"
-import { FileDown, KeyRound, Languages, PenSquare, Plus, Printer, Search as SearchIcon, Upload } from "lucide-react"
+import {
+  FileDown,
+  KeyRound,
+  Languages,
+  PenSquare,
+  Plus,
+  Printer,
+  Search as SearchIcon,
+  Upload,
+} from "lucide-react"
 
 const LOGO_FALLBACK =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23145a43'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='12'%3EHCP%3C/text%3E%3C/svg%3E"
@@ -155,55 +164,129 @@ interface ImportedSeizureRow {
 }
 
 const IMPORT_CSV_HEADERS = [
-  'Registration_Number', 'Chassis_Number', 'Engine_Number', 'Make', 'Model', 'Year',
-  'Vehicle_Type', 'Color', 'Fuel_Type', 'Odometer_km',
-  'Seizure_Memo_Number', 'Seizure_Date', 'Place_of_Seizure', 'FIR_Number', 'Investigating_Officer',
-  'Police_Station', 'District', 'Vehicle_Category', 'Custody_Location', 'Keys_Available', 'Condition_Notes',
-  'Owner_Name', 'Mobile_Number', 'Registered_Address', 'RC_Status', 'Insurance_Validity',
-  'Fitness_Certificate', 'Hypothecation', 'Verification_Source', 'Reference_Number',
-  'Estimated_Market_Value', 'Valuation_Officer', 'Valuation_Date', 'Valuation_Remarks',
+  "Registration_Number",
+  "Chassis_Number",
+  "Engine_Number",
+  "Make",
+  "Model",
+  "Year",
+  "Vehicle_Type",
+  "Color",
+  "Fuel_Type",
+  "Odometer_km",
+  "Seizure_Memo_Number",
+  "Seizure_Date",
+  "Place_of_Seizure",
+  "FIR_Number",
+  "Investigating_Officer",
+  "Police_Station",
+  "District",
+  "Vehicle_Category",
+  "Custody_Location",
+  "Keys_Available",
+  "Condition_Notes",
+  "Owner_Name",
+  "Mobile_Number",
+  "Registered_Address",
+  "RC_Status",
+  "Insurance_Validity",
+  "Fitness_Certificate",
+  "Hypothecation",
+  "Verification_Source",
+  "Reference_Number",
+  "Estimated_Market_Value",
+  "Valuation_Officer",
+  "Valuation_Date",
+  "Valuation_Remarks",
 ]
 
 const IMPORT_CSV_EXAMPLE = [
-  'TS09EA1234', 'MAKEA051SK2567890', 'HA10EBK3456789', 'Honda', 'Activa 6G', '2022',
-  '2W', 'Pearl Black', 'petrol', '12450',
-  'BH/PS/2025/0123', '2025-09-08', 'Banjara Hills Road No.12', '123/2025', 'SI T. Venkat Rao',
-  'Banjara Hills PS', 'Hyderabad', 'crime', 'PS Yard - Banjara Hills', 'yes', 'Minor scratches',
-  'Ramesh Kumar Reddy', '9876543210', '4-5-678 Dilsukhnagar Hyderabad 500060', 'active', '2025-12-31',
-  'Valid till 2026-03-08', 'None', 'VAHAN API', 'VAHAN-2025-11234',
-  '125000', 'SI T. Venkat Rao', '2025-09-10', 'As-is condition',
+  "TS09EA1234",
+  "MAKEA051SK2567890",
+  "HA10EBK3456789",
+  "Honda",
+  "Activa 6G",
+  "2022",
+  "2W",
+  "Pearl Black",
+  "petrol",
+  "12450",
+  "BH/PS/2025/0123",
+  "2025-09-08",
+  "Banjara Hills Road No.12",
+  "123/2025",
+  "SI T. Venkat Rao",
+  "Banjara Hills PS",
+  "Hyderabad",
+  "crime",
+  "PS Yard - Banjara Hills",
+  "yes",
+  "Minor scratches",
+  "Ramesh Kumar Reddy",
+  "9876543210",
+  "4-5-678 Dilsukhnagar Hyderabad 500060",
+  "active",
+  "2025-12-31",
+  "Valid till 2026-03-08",
+  "None",
+  "VAHAN API",
+  "VAHAN-2025-11234",
+  "125000",
+  "SI T. Venkat Rao",
+  "2025-09-10",
+  "As-is condition",
 ]
 
 const IMPORT_COL_MAP: Record<string, keyof ImportedSeizureRow> = {
-  Registration_Number: 'registrationNumber', Chassis_Number: 'chassisNumber',
-  Engine_Number: 'engineNumber', Make: 'make', Model: 'model', Year: 'year',
-  Vehicle_Type: 'vehicleType', Color: 'color', Fuel_Type: 'fuelType', Odometer_km: 'odometer',
-  Seizure_Memo_Number: 'seizureMemoNumber', Seizure_Date: 'seizureDate',
-  Place_of_Seizure: 'placeOfSeizure', FIR_Number: 'firNumber',
-  Investigating_Officer: 'investigatingOfficer', Police_Station: 'policeStation',
-  District: 'district', Vehicle_Category: 'vehicleCategory', Custody_Location: 'custodyLocation',
-  Keys_Available: 'keysAvailable', Condition_Notes: 'conditionNotes',
-  Owner_Name: 'ownerName', Mobile_Number: 'mobileNumber', Registered_Address: 'registeredAddress',
-  RC_Status: 'rcStatus', Insurance_Validity: 'insuranceValidity',
-  Fitness_Certificate: 'fitnessCertificate', Hypothecation: 'hypothecation',
-  Verification_Source: 'verificationSource', Reference_Number: 'referenceNumber',
-  Estimated_Market_Value: 'estimatedMarketValue', Valuation_Officer: 'valuationOfficer',
-  Valuation_Date: 'valuationDate', Valuation_Remarks: 'valuationRemarks',
+  Registration_Number: "registrationNumber",
+  Chassis_Number: "chassisNumber",
+  Engine_Number: "engineNumber",
+  Make: "make",
+  Model: "model",
+  Year: "year",
+  Vehicle_Type: "vehicleType",
+  Color: "color",
+  Fuel_Type: "fuelType",
+  Odometer_km: "odometer",
+  Seizure_Memo_Number: "seizureMemoNumber",
+  Seizure_Date: "seizureDate",
+  Place_of_Seizure: "placeOfSeizure",
+  FIR_Number: "firNumber",
+  Investigating_Officer: "investigatingOfficer",
+  Police_Station: "policeStation",
+  District: "district",
+  Vehicle_Category: "vehicleCategory",
+  Custody_Location: "custodyLocation",
+  Keys_Available: "keysAvailable",
+  Condition_Notes: "conditionNotes",
+  Owner_Name: "ownerName",
+  Mobile_Number: "mobileNumber",
+  Registered_Address: "registeredAddress",
+  RC_Status: "rcStatus",
+  Insurance_Validity: "insuranceValidity",
+  Fitness_Certificate: "fitnessCertificate",
+  Hypothecation: "hypothecation",
+  Verification_Source: "verificationSource",
+  Reference_Number: "referenceNumber",
+  Estimated_Market_Value: "estimatedMarketValue",
+  Valuation_Officer: "valuationOfficer",
+  Valuation_Date: "valuationDate",
+  Valuation_Remarks: "valuationRemarks",
 }
 
 function parseImportCSV(text: string): ImportedSeizureRow[] {
   const lines = text.trim().split(/\r?\n/)
   if (lines.length < 2) return []
-  const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''))
+  const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""))
   return lines
     .slice(1)
     .filter((l) => l.trim())
     .map((line) => {
-      const cells = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''))
+      const cells = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""))
       const row: Record<string, string> = {}
       headers.forEach((h, i) => {
         const key = IMPORT_COL_MAP[h]
-        if (key) row[key] = cells[i] ?? ''
+        if (key) row[key] = cells[i] ?? ""
       })
       return row as unknown as ImportedSeizureRow
     })
@@ -226,7 +309,9 @@ const VEHICLE_TYPE_CSV_LABELS: Record<string, string> = {
 
 function filterCSVByVehicleTypes(csv: string, vehicleTypes: string[]): string {
   if (vehicleTypes.length === 0) return csv
-  const wanted = vehicleTypes.map((v) => VEHICLE_TYPE_CSV_LABELS[v] ?? v.toLowerCase())
+  const wanted = vehicleTypes.map(
+    (v) => VEHICLE_TYPE_CSV_LABELS[v] ?? v.toLowerCase(),
+  )
   const lines = csv.split("\n")
   const header = lines[0] ?? ""
   const cols = header.split(",").map((c) => c.trim().toLowerCase())
@@ -259,7 +344,7 @@ const ExportModal = ({
     arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val]
 
   const handlePeriodChange = (period: ExportPeriod) => {
-    const ranges: Record<ExportPeriod, { start: string; end: string }> = {
+    const ranges: Record<ExportPeriod, { start: string end: string }> = {
       "7d": { start: daysAgoISO(7), end: todayISO() },
       "14d": { start: daysAgoISO(14), end: todayISO() },
       "1m": { start: daysAgoISO(30), end: todayISO() },
@@ -275,7 +360,8 @@ const ExportModal = ({
       config.dataTypes.forEach((type) => {
         const rawData = MOCK_CSV_DATA[type] ?? ""
         const data = filterCSVByVehicleTypes(rawData, config.vehicleTypes)
-        const label = DATA_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type
+        const label =
+          DATA_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type
         const filename = `svams_${label.toLowerCase().replace(/\s+/g, "_")}_${config.startDate}_to_${config.endDate}.csv`
         downloadCSV(data, filename)
       })
@@ -324,21 +410,29 @@ const ExportModal = ({
           {config.period === "custom" && (
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-slate-600 block mb-1">Start Date</label>
+                <label className="text-xs font-medium text-slate-600 block mb-1">
+                  Start Date
+                </label>
                 <Input
                   id="export-start"
                   type="date"
                   value={config.startDate}
-                  onChange={(e) => setConfig((c) => ({ ...c, startDate: e.target.value }))}
+                  onChange={(e) =>
+                    setConfig((c) => ({ ...c, startDate: e.target.value }))
+                  }
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 block mb-1">End Date</label>
+                <label className="text-xs font-medium text-slate-600 block mb-1">
+                  End Date
+                </label>
                 <Input
                   id="export-end"
                   type="date"
                   value={config.endDate}
-                  onChange={(e) => setConfig((c) => ({ ...c, endDate: e.target.value }))}
+                  onChange={(e) =>
+                    setConfig((c) => ({ ...c, endDate: e.target.value }))
+                  }
                 />
               </div>
             </div>
@@ -349,7 +443,9 @@ const ExportModal = ({
         <div>
           <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
             Vehicle Type Filter{" "}
-            <span className="text-slate-400 font-normal normal-case">(leave empty for all)</span>
+            <span className="text-slate-400 font-normal normal-case">
+              (leave empty for all)
+            </span>
           </p>
           <div className="grid grid-cols-2 gap-2">
             {VEHICLE_TYPE_OPTIONS.map((opt) => (
@@ -381,7 +477,10 @@ const ExportModal = ({
             disabled={config.dataTypes.length === 0}
           >
             <DownloadIcon size={14} className="mr-1.5" />
-            Export CSV{config.dataTypes.length > 1 ? ` (${config.dataTypes.length} files)` : ""}
+            Export CSV
+            {config.dataTypes.length > 1
+              ? ` (${config.dataTypes.length} files)`
+              : ""}
           </Button>
         </div>
       </div>
@@ -404,38 +503,73 @@ const ImportSeizureModal = ({
   rows: ImportedSeizureRow[]
   onEdit: (row: ImportedSeizureRow) => void
 }) => (
-  <Modal open={open} onClose={onClose} title={`Import Seizures — ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'} found`}>
+  <Modal
+    open={open}
+    onClose={onClose}
+    title={`Import Seizures — ${rows.length} ${
+      rows.length === 1 ? "entry" : "entries"
+    } found`}
+  >
     <div className="w-full max-w-2xl space-y-4">
       <Alert type="warning">
-        <strong>Documents not imported.</strong> CSV cannot carry file attachments. Click{" "}
-        <strong>Edit &amp; Upload Docs</strong> on each entry to upload its seizure memo, FIR copy, RC copy and vehicle photos.
+        <strong>Documents not imported.</strong> CSV cannot carry file
+        attachments. Click <strong>Edit &amp; Upload Docs</strong> on each entry
+        to upload its seizure memo, FIR copy, RC copy and vehicle photos.
       </Alert>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-500 py-4 text-center">No valid rows found in the uploaded file. Check that the headers match the template.</p>
+        <p className="text-sm text-slate-500 py-4 text-center">
+          No valid rows found in the uploaded file. Check that the headers match
+          the template.
+        </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">#</th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">Reg No</th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">Owner</th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">Seizure Date</th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">Est. Value</th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">Docs</th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-600">Action</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  #
+                </th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  Reg No
+                </th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  Owner
+                </th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  Seizure Date
+                </th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  Est. Value
+                </th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  Docs
+                </th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-600">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                <tr
+                  key={i}
+                  className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
+                >
                   <td className="px-3 py-2 text-slate-400">{i + 1}</td>
-                  <td className="px-3 py-2 font-semibold text-slate-900">{row.registrationNumber}</td>
-                  <td className="px-3 py-2 text-slate-600">{row.ownerName || '—'}</td>
-                  <td className="px-3 py-2 text-slate-600">{row.seizureDate || '—'}</td>
+                  <td className="px-3 py-2 font-semibold text-slate-900">
+                    {row.registrationNumber}
+                  </td>
                   <td className="px-3 py-2 text-slate-600">
-                    {row.estimatedMarketValue ? `₹${Number(row.estimatedMarketValue).toLocaleString('en-IN')}` : '—'}
+                    {row.ownerName || "—"}
+                  </td>
+                  <td className="px-3 py-2 text-slate-600">
+                    {row.seizureDate || "—"}
+                  </td>
+                  <td className="px-3 py-2 text-slate-600">
+                    {row.estimatedMarketValue
+                      ? `₹${Number(row.estimatedMarketValue).toLocaleString("en-IN")}`
+                      : "—"}
                   </td>
                   <td className="px-3 py-2">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
@@ -446,7 +580,10 @@ const ImportSeizureModal = ({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => { onClose(); onEdit(row) }}
+                      onClick={() => {
+                        onClose()
+                        onEdit(row)
+                      }}
                       className="text-xs px-2 gap-1"
                     >
                       <PenSquare size={11} strokeWidth={2} />
@@ -461,7 +598,9 @@ const ImportSeizureModal = ({
       )}
 
       <div className="flex justify-end pt-1 border-t border-slate-100">
-        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Close
+        </Button>
       </div>
     </div>
   </Modal>
@@ -498,7 +637,12 @@ const ProfileModal = ({
       <div className="w-full max-w-sm space-y-4">
         <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
           <div className="w-14 h-14 rounded-full bg-police-green flex items-center justify-center text-white text-xl font-bold">
-            {displayName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+            {displayName
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .toUpperCase()
+              .slice(0, 2)}
           </div>
           <div>
             <p className="font-semibold text-slate-900">{displayName}</p>
@@ -512,9 +656,7 @@ const ProfileModal = ({
           </div>
         </div>
 
-        {saved && (
-          <Alert type="success">Profile updated successfully.</Alert>
-        )}
+        {saved && <Alert type="success">Profile updated successfully.</Alert>}
 
         <div className="space-y-3">
           <div>
@@ -550,7 +692,11 @@ const ProfileModal = ({
             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
               Police Station
             </label>
-            <Input id="profile-station" value={user.policeStation ?? "—"} disabled />
+            <Input
+              id="profile-station"
+              value={user.policeStation ?? "—"}
+              disabled
+            />
           </div>
           <div>
             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-1">
@@ -563,7 +709,11 @@ const ProfileModal = ({
         <div className="flex justify-between pt-2 border-t border-slate-100">
           {editing ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setEditing(false)}
+              >
                 Cancel
               </Button>
               <Button variant="primary" size="sm" onClick={handleSave}>
@@ -575,7 +725,11 @@ const ProfileModal = ({
               <Button variant="ghost" size="sm" onClick={onClose}>
                 Close
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditing(true)}
+              >
                 Edit Profile
               </Button>
             </>
@@ -619,9 +773,18 @@ const ChangePasswordModal = ({
 
   const handleSubmit = () => {
     setError("")
-    if (!current) { setError("Enter your current password."); return }
-    if (next.length < 8) { setError("New password must be at least 8 characters."); return }
-    if (next !== confirm) { setError("Passwords do not match."); return }
+    if (!current) {
+      setError("Enter your current password.")
+      return
+    }
+    if (next.length < 8) {
+      setError("New password must be at least 8 characters.")
+      return
+    }
+    if (next !== confirm) {
+      setError("Passwords do not match.")
+      return
+    }
     setSaving(true)
     setTimeout(() => {
       setSaving(false)
@@ -712,8 +875,8 @@ const SidebarNav = ({
   <nav aria-label="Main" className="flex-1 overflow-y-auto py-4">
     {groupMenu(menu).map((group, gi) => (
       <div key={group.section ?? `top-${gi}`} className="mb-4">
-        {group.section && (
-          collapsed ? (
+        {group.section &&
+          (collapsed ? (
             <div className="flex justify-center mb-1" title={group.section}>
               <span className="inline-block text-[8px] font-bold uppercase tracking-widest text-police-muted bg-police-light rounded px-1 py-0.5 select-none">
                 {group.section.slice(0, 3)}
@@ -723,8 +886,7 @@ const SidebarNav = ({
             <p className="px-5 mb-1 text-[11px] font-semibold uppercase tracking-wider text-police-muted">
               {group.section}
             </p>
-          )
-        )}
+          ))}
         <ul className="space-y-1 px-2">
           {group.items.map((item) => {
             const active = isNavItemActive(item, pathname)
@@ -736,7 +898,9 @@ const SidebarNav = ({
                   aria-current={active ? "page" : undefined}
                   aria-label={item.label}
                   className={`flex items-center gap-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green ${
-                    collapsed ? "justify-center px-2 rounded-md" : "border-l-4 px-3"
+                    collapsed
+                      ? "justify-center px-2 rounded-md"
+                      : "border-l-4 px-3"
                   } ${
                     active
                       ? collapsed
@@ -950,7 +1114,10 @@ const UserMenu = ({
             role="menuitem"
             variant="ghost"
             size="sm"
-            onClick={() => { close(); onProfileClick() }}
+            onClick={() => {
+              close()
+              onProfileClick()
+            }}
             className="w-full justify-start! gap-2 mb-0.5"
           >
             <User size={15} />
@@ -960,7 +1127,10 @@ const UserMenu = ({
             role="menuitem"
             variant="ghost"
             size="sm"
-            onClick={() => { close(); onChangePasswordClick() }}
+            onClick={() => {
+              close()
+              onChangePasswordClick()
+            }}
             className="w-full justify-start! gap-2"
           >
             <KeyRound size={15} />
@@ -972,7 +1142,10 @@ const UserMenu = ({
               role="menuitem"
               variant="ghost"
               size="sm"
-              onClick={() => { close(); logout() }}
+              onClick={() => {
+                close()
+                logout()
+              }}
               className="w-full justify-start! gap-2 text-police-danger!"
             >
               <LogOut size={15} />
@@ -991,15 +1164,15 @@ const UserMenu = ({
 
 type GlobalSearchField = "vehicleReg" | "firNo" | "seizureId" | "ownerName" | "chassisNo"
 
-const GLOBAL_SEARCH_FIELDS: Record<
-  GlobalSearchField,
-  { label: string; placeholder: string }
-> = {
+const GLOBAL_SEARCH_FIELDS: Record<GlobalSearchField, {
+  label: string
+  placeholder: string
+}> = {
   vehicleReg: { label: "Vehicle Reg No", placeholder: "e.g. TS09EA1234" },
-  firNo:      { label: "FIR / Crime No", placeholder: "e.g. Cr. No. 124/2026" },
-  seizureId:  { label: "Seizure ID",     placeholder: "e.g. SV-2026-88" },
-  ownerName:  { label: "Owner / Driver", placeholder: "Enter name…" },
-  chassisNo:  { label: "Chassis / Engine No", placeholder: "e.g. MAKEA051…" },
+  firNo: { label: "FIR / Crime No", placeholder: "e.g. Cr. No. 124/2026" },
+  seizureId: { label: "Seizure ID", placeholder: "e.g. SV-2026-88" },
+  ownerName: { label: "Owner / Driver", placeholder: "Enter name…" },
+  chassisNo: { label: "Chassis / Engine No", placeholder: "e.g. MAKEA051…" },
 }
 
 /* ------------------------------------------------------------------ */
@@ -1007,7 +1180,13 @@ const GLOBAL_SEARCH_FIELDS: Record<
 /* ------------------------------------------------------------------ */
 
 const NotifyBellSVG = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+  >
     <path
       d="M12 2a1 1 0 0 1 1 1v.3A6 6 0 0 1 18 9v3.6l1.78 2.67A.5.5 0 0 1 19.37 16H4.63a.5.5 0 0 1-.41-.73L6 12.6V9A6 6 0 0 1 11 3.3V3a1 1 0 0 1 1-1z"
       fill="currentColor"
@@ -1040,7 +1219,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [profileOpen, setProfileOpen] = useState(false)
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
   const [globalSearch, setGlobalSearch] = useState("")
-  const [globalSearchField, setGlobalSearchField] = useState<GlobalSearchField>("vehicleReg")
+  const [globalSearchField, setGlobalSearchField] =
+    useState<GlobalSearchField>("vehicleReg")
   const [globalSearchDropOpen, setGlobalSearchDropOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [notifLoading, setNotifLoading] = useState(false)
@@ -1161,156 +1341,196 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         </div>
 
         {/* Marquee between logo and search — xl screens only */}
-        <div className="hidden xl:flex flex-1 items-center overflow-hidden min-w-0 mx-4" aria-hidden="true">
+        <div
+          className="hidden xl:flex flex-1 items-center overflow-hidden min-w-0 mx-4"
+          aria-hidden="true"
+        >
           <div
             className="whitespace-nowrap text-[11px] font-bold text-police-green/60 tracking-widest uppercase inline-block"
-            style={{ animation: 'svams-scroll 28s linear infinite' }}
+            style={{ animation: "svams-scroll 28s linear infinite" }}
           >
-            Seized Vehicle Auction Management System &nbsp;&nbsp;•&nbsp;&nbsp; Hyderabad City Police &nbsp;&nbsp;•&nbsp;&nbsp; Seized Vehicle Auction Management System &nbsp;&nbsp;•&nbsp;&nbsp; Hyderabad City Police &nbsp;&nbsp;•&nbsp;&nbsp;
+            Seized Vehicle Auction Management System &nbsp;&nbsp;•&nbsp;&nbsp;
+            Hyderabad City Police &nbsp;&nbsp;•&nbsp;&nbsp; Seized Vehicle
+            Auction Management System &nbsp;&nbsp;•&nbsp;&nbsp; Hyderabad City
+            Police &nbsp;&nbsp;•&nbsp;&nbsp;
           </div>
         </div>
 
         {/* Centre: global search — absolutely centred regardless of left/right widths */}
         {user && user.role !== "Bidder" && (
           <div className="absolute inset-x-0 top-0 bottom-0 hidden md:flex items-center justify-center pointer-events-none">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              const q = globalSearch.trim()
-              if (q) {
-                navigate(
-                  `/ps-vehicle-list?q=${encodeURIComponent(q)}&field=${globalSearchField}`,
-                )
-                setGlobalSearch("")
-                setGlobalSearchDropOpen(false)
-              }
-            }}
-            className="pointer-events-auto flex items-center w-full max-w-md mx-6"
-          >
-            {/* Parameter selector */}
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setGlobalSearchDropOpen((o) => !o)}
-                className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-r-0 border-slate-200 rounded-l-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
-              >
-                {GLOBAL_SEARCH_FIELDS[globalSearchField].label}
-                <ChevronDown size={11} strokeWidth={2} />
-              </button>
-              {globalSearchDropOpen && (
-                <>
-                  {/* backdrop — closes dropdown on outside click */}
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setGlobalSearchDropOpen(false)}
-                  />
-                  <div className="absolute top-full mt-1 left-0 z-50 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[185px]">
-                    {(Object.keys(GLOBAL_SEARCH_FIELDS) as GlobalSearchField[]).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          setGlobalSearchField(key)
-                          setGlobalSearchDropOpen(false)
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
-                          globalSearchField === key
-                            ? "text-police-green font-semibold"
-                            : "text-slate-700"
-                        }`}
-                      >
-                        {GLOBAL_SEARCH_FIELDS[key].label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-            {/* Search input */}
-            <div className="relative flex-1">
-              <SearchIcon
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-              />
-              <input
-                type="search"
-                value={globalSearch}
-                onChange={(e) => {
-                  const q = e.target.value
-                  setGlobalSearch(q)
-                  clearTimeout(searchTimerRef.current)
-                  if (q.trim().length >= 2) {
-                    searchTimerRef.current = setTimeout(() => {
-                      apiService.getSeizures({ search: q.trim(), limit: 6 })
-                        .then((res) => {
-                          setLiveResults(res.data)
-                          setLiveResultsOpen(res.data.length > 0)
-                        })
-                        .catch(() => setLiveResults([]))
-                    }, 300)
-                  } else {
-                    setLiveResults([])
-                    setLiveResultsOpen(false)
-                  }
-                }}
-                onFocus={() => { if (liveResults.length > 0) setLiveResultsOpen(true) }}
-                placeholder={GLOBAL_SEARCH_FIELDS[globalSearchField].placeholder}
-                className="w-full h-9 pl-9 pr-4 text-sm border border-slate-200 rounded-r-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-police-green/30 focus:border-police-green focus:bg-white transition-colors"
-              />
-
-              {/* Live search results dropdown */}
-              {liveResultsOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setLiveResultsOpen(false)} />
-                  <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden">
-                    <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{liveResults.length} result{liveResults.length !== 1 ? 's' : ''}</span>
-                      <button type="button" className="text-[10px] text-police-green hover:underline" onClick={() => { setLiveResultsOpen(false); if (globalSearch.trim()) navigate(`/ps-vehicle-list?q=${encodeURIComponent(globalSearch.trim())}&field=${globalSearchField}`) }}>
-                        View all →
-                      </button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const q = globalSearch.trim()
+                if (q) {
+                  navigate(
+                    `/ps-vehicle-list?q=${encodeURIComponent(q)}&field=${globalSearchField}`,
+                  )
+                  setGlobalSearch("")
+                  setGlobalSearchDropOpen(false)
+                }
+              }}
+              className="pointer-events-auto flex items-center w-full max-w-md mx-6"
+            >
+              {/* Parameter selector */}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setGlobalSearchDropOpen((o) => !o)}
+                  className="flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-slate-600 bg-slate-100 border border-r-0 border-slate-200 rounded-l-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+                >
+                  {GLOBAL_SEARCH_FIELDS[globalSearchField].label}
+                  <ChevronDown size={11} strokeWidth={2} />
+                </button>
+                {globalSearchDropOpen && (
+                  <>
+                    {/* backdrop — closes dropdown on outside click */}
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setGlobalSearchDropOpen(false)}
+                    />
+                    <div className="absolute top-full mt-1 left-0 z-50 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[185px]">
+                      {(Object.keys(
+                        GLOBAL_SEARCH_FIELDS,
+                      ) as GlobalSearchField[]).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setGlobalSearchField(key)
+                            setGlobalSearchDropOpen(false)
+                          }}
+                          className={`w-full text-left px-3 py-2 text-xs hover:bg-police-light transition-colors ${
+                            globalSearchField === key
+                              ? "text-police-green font-semibold"
+                              : "text-slate-700"
+                          }`}
+                        >
+                          {GLOBAL_SEARCH_FIELDS[key].label}
+                        </button>
+                      ))}
                     </div>
-                    {liveResults.map((s) => (
-                      <div key={s.id} className="flex items-center justify-between px-3 py-2 hover:bg-police-light border-b border-slate-50 last:border-0">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-slate-900">{s.vehicle?.registrationNumber ?? s.seizureNumber}</p>
-                          <p className="text-[11px] text-slate-500 truncate">{s.seizedByName} &bull; FIR: {s.firNumber}</p>
-                        </div>
-                        <div className="flex items-center gap-1.5 ml-2 shrink-0">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-xs px-2 h-7"
-                            onClick={() => { setLiveResultsOpen(false); setGlobalSearch(''); navigate(`/ps-vehicle-detail/${s.id}`) }}
-                          >
-                            View
-                          </Button>
-                          {user?.role === 'PS' && (
+                  </>
+                )}
+              </div>
+              {/* Search input */}
+              <div className="relative flex-1">
+                <SearchIcon
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                />
+                <input
+                  type="search"
+                  value={globalSearch}
+                  onChange={(e) => {
+                    const q = e.target.value
+                    setGlobalSearch(q)
+                    clearTimeout(searchTimerRef.current)
+                    if (q.trim().length >= 2) {
+                      searchTimerRef.current = setTimeout(() => {
+                        apiService
+                          .getSeizures({ search: q.trim(), limit: 6 })
+                          .then((res) => {
+                            setLiveResults(res.data)
+                            setLiveResultsOpen(res.data.length > 0)
+                          })
+                          .catch(() => setLiveResults([]))
+                      }, 300)
+                    } else {
+                      setLiveResults([])
+                      setLiveResultsOpen(false)
+                    }
+                  }}
+                  onFocus={() => {
+                    if (liveResults.length > 0) setLiveResultsOpen(true)
+                  }}
+                  placeholder={
+                    GLOBAL_SEARCH_FIELDS[globalSearchField].placeholder
+                  }
+                  className="w-full h-9 pl-9 pr-4 text-sm border border-slate-200 rounded-r-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-police-green/30 focus:border-police-green focus:bg-white transition-colors"
+                />
+
+                {/* Live search results dropdown */}
+                {liveResultsOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setLiveResultsOpen(false)}
+                    />
+                    <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden">
+                      <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                        <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                          {liveResults.length} result
+                          {liveResults.length !== 1 ? "s" : ""}
+                        </span>
+                        <button
+                          type="button"
+                          className="text-[10px] text-police-green hover:underline"
+                          onClick={() => {
+                            setLiveResultsOpen(false)
+                            if (globalSearch.trim())
+                              navigate(
+                                `/ps-vehicle-list?q=${encodeURIComponent(globalSearch.trim())}&field=${globalSearchField}`,
+                              )
+                          }}
+                        >
+                          View all →
+                        </button>
+                      </div>
+                      {liveResults.map((s) => (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between px-3 py-2 hover:bg-police-light border-b border-slate-50 last:border-0"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-slate-900">
+                              {s.vehicle?.registrationNumber ?? s.seizureNumber}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {s.seizedByName} &bull; FIR: {s.firNumber}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 ml-2 shrink-0">
                             <Button
                               size="sm"
-                              variant="secondary"
-                              className="text-xs px-2 h-7 gap-1"
+                              variant="ghost"
+                              className="text-xs px-2 h-7"
                               onClick={() => {
                                 setLiveResultsOpen(false)
-                                setGlobalSearch('')
-                                navigate('/ps-new-seizure', {
-                                  state: {
-                                    prefillSeizure: s,
-                                  },
-                                })
+                                setGlobalSearch("")
+                                navigate(`/ps-vehicle-detail/${s.id}`)
                               }}
                             >
-                              <PenSquare size={11} strokeWidth={2} />
-                              Edit
+                              View
                             </Button>
-                          )}
+                            {user?.role === "PS" && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                className="text-xs px-2 h-7 gap-1"
+                                onClick={() => {
+                                  setLiveResultsOpen(false)
+                                  setGlobalSearch("")
+                                  navigate("/ps-new-seizure", {
+                                    state: {
+                                      prefillSeizure: s,
+                                    },
+                                  })
+                                }}
+                              >
+                                <PenSquare size={11} strokeWidth={2} />
+                                Edit
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </form>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </form>
           </div>
         )}
 
@@ -1369,7 +1589,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                 {importDropOpen && (
                   <>
-                    <div className="fixed inset-0 z-40" onClick={() => setImportDropOpen(false)} />
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setImportDropOpen(false)}
+                    />
                     <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-lg py-1 w-52">
                       <button
                         type="button"
@@ -1377,12 +1600,18 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                         onClick={() => {
                           setImportDropOpen(false)
                           downloadCSV(
-                            IMPORT_CSV_HEADERS.join(',') + '\n' + IMPORT_CSV_EXAMPLE.join(','),
-                            'svams_seizure_import_template.csv',
+                            IMPORT_CSV_HEADERS.join(",") +
+                              "\n" +
+                              IMPORT_CSV_EXAMPLE.join(","),
+                            "svams_seizure_import_template.csv",
                           )
                         }}
                       >
-                        <FileDown size={14} strokeWidth={2} className="text-police-green" />
+                        <FileDown
+                          size={14}
+                          strokeWidth={2}
+                          className="text-police-green"
+                        />
                         Download Template CSV
                       </button>
                       <button
@@ -1393,7 +1622,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                           importFileRef.current?.click()
                         }}
                       >
-                        <Upload size={14} strokeWidth={2} className="text-police-green" />
+                        <Upload
+                          size={14}
+                          strokeWidth={2}
+                          className="text-police-green"
+                        />
                         Upload Record (.csv)
                       </button>
                     </div>
@@ -1415,21 +1648,30 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                       setImportedRows(rows)
                       setImportModalOpen(true)
                       if (rows.length > 0 && user) {
-                        const regNos = rows.slice(0, 3).map((r) => r.registrationNumber).join(", ")
-                        const suffix = rows.length > 3 ? ` +${rows.length - 3} more` : ""
+                        const regNos = rows
+                          .slice(0, 3)
+                          .map((r) => r.registrationNumber)
+                          .join(", ")
+                        const suffix =
+                          rows.length > 3 ? ` +${rows.length - 3} more` : ""
                         apiService.addActivityLog({
                           type: "csv_import",
                           title: "Bulk CSV import",
-                          description: `${rows.length} vehicle${rows.length > 1 ? "s" : ""} imported via CSV: ${regNos}${suffix}`,
+                          description: `${rows.length} vehicle${
+                            rows.length > 1 ? "s" : ""
+                          } imported via CSV: ${regNos}${suffix}`,
                           performedBy: user.name,
                           performedByRole: user.role,
                           timestamp: new Date().toISOString(),
-                          metadata: { count: String(rows.length), source: "csv" },
+                          metadata: {
+                            count: String(rows.length),
+                            source: "csv",
+                          },
                         })
                       }
                     }
                     reader.readAsText(file)
-                    e.target.value = ''
+                    e.target.value = ""
                   }}
                 />
               </div>
@@ -1489,7 +1731,9 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               }`}
             >
               <DownloadIcon size={16} className="shrink-0" />
-              {!sidebarCollapsed && <span className="truncate">Export Data</span>}
+              {!sidebarCollapsed && (
+                <span className="truncate">Export Data</span>
+              )}
             </button>
           </div>
 
@@ -1497,12 +1741,12 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           <div className="border-t border-slate-200 p-2">
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={
+                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
               title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               className={`flex w-full items-center gap-2 rounded-md py-2 text-xs font-medium text-police-muted transition-colors hover:bg-slate-100 hover:text-police-text ${
-                sidebarCollapsed
-                  ? "justify-center px-2"
-                  : "justify-start px-3"
+                sidebarCollapsed ? "justify-center px-2" : "justify-start px-3"
               }`}
             >
               {sidebarCollapsed ? (
@@ -1552,7 +1796,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               />
               <div className="border-t border-slate-200 px-2 py-2">
                 <button
-                  onClick={() => { closeMobile(); setExportOpen(true) }}
+                  onClick={() => {
+                    closeMobile()
+                    setExportOpen(true)
+                  }}
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-police-muted hover:bg-slate-100 hover:text-police-text transition-colors"
                 >
                   <DownloadIcon size={16} className="shrink-0" />
@@ -1617,7 +1864,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         rows={importedRows}
         onEdit={(row) => {
           const idx = importedRows.indexOf(row)
-          navigate('/ps-new-seizure', {
+          navigate("/ps-new-seizure", {
             state: {
               prefillRow: row,
               startAtDocs: true,

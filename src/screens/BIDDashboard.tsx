@@ -11,12 +11,12 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input, StarFilledIcon } from '../shared/ui'
-import { apiService } from '../api/service'
-import { useAuth } from '../contexts/AuthContext'
-import type { WatchlistItem } from '../api/types'
+import { useState, useMemo, useEffect } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Input, StarFilledIcon } from "../shared/ui"
+import { apiService } from "../api/service"
+import { useAuth } from "../contexts/AuthContext"
+import type { WatchlistItem } from "../api/types"
 import {
   FileText,
   DollarSign,
@@ -27,7 +27,7 @@ import {
   Clock,
   Package,
   AlertTriangle,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface BidRow {
   id: string
@@ -37,45 +37,45 @@ interface BidRow {
   vehicleModel: string
   yourBid: number
   currentBid: number
-  status: 'winning' | 'outbid' | 'lost'
+  status: "winning" | "outbid" | "lost"
   placedAt: string
 }
 
 const MOCK_BIDS: BidRow[] = [
   {
-    id: 'b1',
-    lotNumber: 'LOT-2026-001',
-    lotTitle: 'Seized Vehicles Auction Lot 1',
-    vehicleReg: 'TS09AB1234',
-    vehicleModel: 'Maruti Swift Dzire',
+    id: "b1",
+    lotNumber: "LOT-2026-001",
+    lotTitle: "Seized Vehicles Auction Lot 1",
+    vehicleReg: "TS09AB1234",
+    vehicleModel: "Maruti Swift Dzire",
     yourBid: 380000,
     currentBid: 380000,
-    status: 'winning',
-    placedAt: '01 Mar 2026 10:30',
+    status: "winning",
+    placedAt: "01 Mar 2026 10:30",
   },
   {
-    id: 'b2',
-    lotNumber: 'LOT-2026-002',
-    lotTitle: 'Two-Wheeler Auction Lot',
-    vehicleReg: 'TS09CD5678',
-    vehicleModel: 'Hero Splendor Plus',
+    id: "b2",
+    lotNumber: "LOT-2026-002",
+    lotTitle: "Two-Wheeler Auction Lot",
+    vehicleReg: "TS09CD5678",
+    vehicleModel: "Hero Splendor Plus",
     yourBid: 42000,
     currentBid: 45000,
-    status: 'outbid',
-    placedAt: '28 Feb 2026 16:45',
+    status: "outbid",
+    placedAt: "28 Feb 2026 16:45",
   },
 ] as const
 
 const BID_STATUS_STYLES: Record<string, string> = {
-  winning: 'bg-green-50 text-green-700 border-green-100',
-  outbid: 'bg-amber-50 text-amber-700 border-amber-100',
-  lost: 'bg-red-50 text-red-700 border-red-100',
+  winning: "bg-green-50 text-green-700 border-green-100",
+  outbid: "bg-amber-50 text-amber-700 border-amber-100",
+  lost: "bg-red-50 text-red-700 border-red-100",
 }
 
 const BID_STATUS_LABELS: Record<string, string> = {
-  winning: 'Winning',
-  outbid: 'Outbid',
-  lost: 'Lost',
+  winning: "Winning",
+  outbid: "Outbid",
+  lost: "Lost",
 }
 
 interface KPICardProps {
@@ -83,7 +83,7 @@ interface KPICardProps {
   value: number | string
   subtitle: string
   trend: string
-  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600' | 'text-slate-600'
+  trendColor: "text-green-600" | "text-red-600" | "text-blue-600" | "text-amber-600" | "text-slate-600"
   Icon: React.ElementType
   iconBg: string
   iconColor: string
@@ -122,8 +122,9 @@ export const BIDDashboard = () => {
   const { user } = useAuth()
   const [bids, setBids] = useState<BidRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState<'all' | 'winning' | 'outbid' | 'lost'>('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "winning" | "outbid" | "lost">("all")
+  const [searchQuery, setSearchQuery] = useState("")
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([])
 
   useEffect(() => {
@@ -141,12 +142,15 @@ export const BIDDashboard = () => {
 
   useEffect(() => {
     if (!user) return
-    apiService.getWatchlist(user.employeeId).then(setWatchlist).catch(() => {})
+    apiService
+      .getWatchlist(user.employeeId)
+      .then(setWatchlist)
+      .catch(() => {})
   }, [user])
 
   const filtered = useMemo(() => {
     return bids.filter((b) => {
-      const matchesStatus = statusFilter === 'all' || b.status === statusFilter
+      const matchesStatus = statusFilter === "all" || b.status === statusFilter
       const matchesSearch =
         b.lotNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.vehicleReg.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -155,9 +159,9 @@ export const BIDDashboard = () => {
     })
   }, [bids, statusFilter, searchQuery])
 
-  const winningCount = bids.filter((b) => b.status === 'winning').length
+  const winningCount = bids.filter((b) => b.status === "winning").length
   const browseAuctions = () => {
-    navigate('/bid-browse')
+    navigate("/bid-browse")
   }
 
   const viewLot = (lotNumber: string) => {
@@ -192,7 +196,9 @@ export const BIDDashboard = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Bidder Dashboard</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Bidder Dashboard
+            </h1>
             <p className="text-sm text-slate-500">
               Your active lots and bidding activity
             </p>
@@ -211,7 +217,7 @@ export const BIDDashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <KPICard
             title="Active Lots"
-            value={filtered.filter((b) => b.status === 'winning').length}
+            value={filtered.filter((b) => b.status === "winning").length}
             subtitle="You're leading on"
             trend={`${winningCount} winning`}
             trendColor="text-green-600"
@@ -251,13 +257,33 @@ export const BIDDashboard = () => {
           />
           <KPICard
             title="Payment Due"
-            value={bids.filter((b) => b.status === 'winning').length > 0 ? '7 days' : '—'}
+            value={
+              bids.filter((b) => b.status === "winning").length > 0
+                ? "7 days"
+                : "—"
+            }
             subtitle="Balance payment deadline"
-            trend={bids.filter((b) => b.status === 'winning').length > 0 ? 'Action required' : 'No pending'}
-            trendColor={bids.filter((b) => b.status === 'winning').length > 0 ? 'text-red-600' : 'text-slate-600'}
+            trend={
+              bids.filter((b) => b.status === "winning").length > 0
+                ? "Action required"
+                : "No pending"
+            }
+            trendColor={
+              bids.filter((b) => b.status === "winning").length > 0
+                ? "text-red-600"
+                : "text-slate-600"
+            }
             Icon={AlertTriangle}
-            iconBg={bids.filter((b) => b.status === 'winning').length > 0 ? 'bg-red-50' : 'bg-slate-50'}
-            iconColor={bids.filter((b) => b.status === 'winning').length > 0 ? 'text-red-600' : 'text-slate-400'}
+            iconBg={
+              bids.filter((b) => b.status === "winning").length > 0
+                ? "bg-red-50"
+                : "bg-slate-50"
+            }
+            iconColor={
+              bids.filter((b) => b.status === "winning").length > 0
+                ? "text-red-600"
+                : "text-slate-400"
+            }
           />
         </div>
       </div>
@@ -274,7 +300,11 @@ export const BIDDashboard = () => {
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={16}
+                  strokeWidth={2}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
                 <Input
                   id="search"
                   placeholder="Search lot number or vehicle…"
@@ -284,7 +314,11 @@ export const BIDDashboard = () => {
                 />
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <Filter size={14} strokeWidth={2} className="text-slate-400 mr-2" />
+                <Filter
+                  size={14}
+                  strokeWidth={2}
+                  className="text-slate-400 mr-2"
+                />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as any)}
@@ -295,7 +329,11 @@ export const BIDDashboard = () => {
                   <option value="outbid">Outbid</option>
                   <option value="lost">Lost</option>
                 </select>
-                <ChevronRight size={14} strokeWidth={2} className="ml-auto text-slate-400" />
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="ml-auto text-slate-400"
+                />
               </div>
             </div>
           </div>
@@ -309,8 +347,8 @@ export const BIDDashboard = () => {
                 No bids placed yet
               </h3>
               <p className="text-sm text-slate-500 mb-6">
-                You haven't placed any bids yet. Browse available auctions
-                and place your first bid.
+                You haven't placed any bids yet. Browse available auctions and
+                place your first bid.
               </p>
               <Button variant="primary" size="sm" onClick={browseAuctions}>
                 <Truck size={16} strokeWidth={2} className="mr-2" />
@@ -323,23 +361,21 @@ export const BIDDashboard = () => {
                 <thead>
                   <tr className="border-b border-slate-200">
                     {[
-                      'Lot',
-                      'Vehicle',
-                      'Your Bid',
-                      'Current Bid',
-                      'Status',
-                      'Placed',
-                      'Actions',
-                    ].map(
-                      (col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                        >
-                          {col}
-                        </th>
-                      ),
-                    )}
+                      "Lot",
+                      "Vehicle",
+                      "Your Bid",
+                      "Current Bid",
+                      "Status",
+                      "Placed",
+                      "Actions",
+                    ].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -347,7 +383,7 @@ export const BIDDashboard = () => {
                     <tr
                       key={row.id}
                       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                        idx % 2 === 1 ? 'bg-white' : ''
+                        idx % 2 === 1 ? "bg-white" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5 text-sm font-medium text-slate-700 font-mono">
@@ -356,7 +392,9 @@ export const BIDDashboard = () => {
                       <td className="px-4 py-3.5 text-sm text-slate-600">
                         <div className="flex flex-col">
                           <span className="font-medium">{row.vehicleReg}</span>
-                          <span className="text-[10px] text-slate-400">{row.vehicleModel}</span>
+                          <span className="text-[10px] text-slate-400">
+                            {row.vehicleModel}
+                          </span>
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-sm font-medium text-slate-700">
@@ -407,14 +445,16 @@ export const BIDDashboard = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200">
-                    {['Lot', 'Title', 'Current Bid', 'End Date', ''].map((col) => (
-                      <th
-                        key={col}
-                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                      >
-                        {col}
-                      </th>
-                    ))}
+                    {["Lot", "Title", "Current Bid", "End Date", ""].map(
+                      (col) => (
+                        <th
+                          key={col}
+                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                        >
+                          {col}
+                        </th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -427,13 +467,17 @@ export const BIDDashboard = () => {
                         {item.lotId}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600">—</td>
-                      <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">—</td>
+                      <td className="px-4 py-3.5 text-sm text-slate-600 font-mono">
+                        —
+                      </td>
                       <td className="px-4 py-3.5 text-sm text-slate-600">—</td>
                       <td className="px-4 py-3.5">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => navigate(`/bid-lot-detail/${item.lotId}`)}
+                          onClick={() =>
+                            navigate(`/bid-lot-detail/${item.lotId}`)
+                          }
                         >
                           <Search size={14} strokeWidth={2} />
                         </Button>

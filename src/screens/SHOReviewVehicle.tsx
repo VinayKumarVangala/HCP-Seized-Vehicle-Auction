@@ -6,11 +6,11 @@
  * professional typography, Lucide icons, sticky action bar.
  */
 
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Textarea } from '../shared/ui'
-import { apiService } from '../api/service'
-import type { VehicleConditionRecord } from '../api/types'
+import { useState, useEffect } from "react"
+import { useParams, useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Textarea } from "../shared/ui"
+import { apiService } from "../api/service"
+import type { VehicleConditionRecord } from "../api/types"
 import {
   FileText,
   ChevronRight,
@@ -21,7 +21,7 @@ import {
   Truck as TruckIcon,
   Building2,
   ClipboardList,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface SeizureDetail {
   id: string
@@ -49,7 +49,7 @@ interface SeizureDetail {
   courtCaseNumber?: string
   courtStay: boolean
   courtStayDetails?: string
-  status: 'pending_approval' | 'approved' | 'rejected'
+  status: "pending_approval" | "approved" | "rejected"
   documents: Array<{
     id: string
     fileName: string
@@ -63,7 +63,7 @@ interface SeizureDetail {
     noticeNumber: string
     issueDate: string
     dueDate: string
-    status: 'pending' | 'sent' | 'delivered' | 'returned'
+    status: "pending" | "sent" | "delivered" | "returned"
   }>
   complianceNoticeCount: number
   createdAt: string
@@ -72,66 +72,111 @@ interface SeizureDetail {
 }
 
 const MOCK_SEIZURE: SeizureRow = {
-  id: 's1',
-  seizureNumber: 'SEZ-2026-0101',
-  registrationNumber: 'TS09AB1234',
-  chassisNumber: 'MH123456789012',
-  engineNumber: 'EN123456789',
-  vehicleType: '4-Wheeler',
-  make: 'Maruti Suzuki',
-  model: 'Swift Dzire',
+  id: "s1",
+  seizureNumber: "SEZ-2026-0101",
+  registrationNumber: "TS09AB1234",
+  chassisNumber: "MH123456789012",
+  engineNumber: "EN123456789",
+  vehicleType: "4-Wheeler",
+  make: "Maruti Suzuki",
+  model: "Swift Dzire",
   year: 2019,
-  color: 'White',
-  fuelType: 'Petrol',
-  ownerName: 'Ramesh Gupta',
-  ownerAddress: 'Banjara Hills, Hyderabad',
-  rcNumber: 'RC091234',
-  rcExpiry: '2028-05-15',
-  insuranceNumber: 'INS098765',
-  insuranceExpiry: '2027-03-10',
-  seizureDate: '01 Mar 2026',
-  seizureLocation: 'Banjara Hills, Hyderabad',
-  seizureReason: 'Involved in theft case — recovered during checkpoint',
-  firNumber: 'FIR-2026-0101',
-  firDate: '28 Feb 2026',
-  courtCaseNumber: 'CC-2026-001',
+  color: "White",
+  fuelType: "Petrol",
+  ownerName: "Ramesh Gupta",
+  ownerAddress: "Banjara Hills, Hyderabad",
+  rcNumber: "RC091234",
+  rcExpiry: "2028-05-15",
+  insuranceNumber: "INS098765",
+  insuranceExpiry: "2027-03-10",
+  seizureDate: "01 Mar 2026",
+  seizureLocation: "Banjara Hills, Hyderabad",
+  seizureReason: "Involved in theft case — recovered during checkpoint",
+  firNumber: "FIR-2026-0101",
+  firDate: "28 Feb 2026",
+  courtCaseNumber: "CC-2026-001",
   courtStay: false,
-  status: 'pending_approval',
+  status: "pending_approval",
   documents: [
-    { id: 'd1', fileName: 'Seizure Memo.pdf', fileUrl: '#', mimeType: 'application/pdf', uploadedAt: '01 Mar 2026' },
-    { id: 'd2', fileName: 'RC Copy.pdf', fileUrl: '#', mimeType: 'application/pdf', uploadedAt: '01 Mar 2026' },
-    { id: 'd3', fileName: 'Insurance Certificate.pdf', fileUrl: '#', mimeType: 'application/pdf', uploadedAt: '01 Mar 2026' },
-    { id: 'd4', fileName: 'FIR Copy.pdf', fileUrl: '#', mimeType: 'application/pdf', uploadedAt: '01 Mar 2026' },
+    {
+      id: "d1",
+      fileName: "Seizure Memo.pdf",
+      fileUrl: "#",
+      mimeType: "application/pdf",
+      uploadedAt: "01 Mar 2026",
+    },
+    {
+      id: "d2",
+      fileName: "RC Copy.pdf",
+      fileUrl: "#",
+      mimeType: "application/pdf",
+      uploadedAt: "01 Mar 2026",
+    },
+    {
+      id: "d3",
+      fileName: "Insurance Certificate.pdf",
+      fileUrl: "#",
+      mimeType: "application/pdf",
+      uploadedAt: "01 Mar 2026",
+    },
+    {
+      id: "d4",
+      fileName: "FIR Copy.pdf",
+      fileUrl: "#",
+      mimeType: "application/pdf",
+      uploadedAt: "01 Mar 2026",
+    },
   ],
   notices: [
-    { id: 'n1', noticeType: 'Registered Post', noticeNumber: 'NP-001', issueDate: '03 Mar 2026', dueDate: '10 Mar 2026', status: 'delivered' },
-    { id: 'n2', noticeType: 'Speed Post', noticeNumber: 'SP-001', issueDate: '11 Mar 2026', dueDate: '18 Mar 2026', status: 'sent' },
-    { id: 'n3', noticeType: 'Newspaper', noticeNumber: 'NW-001', issueDate: '19 Mar 2026', dueDate: '26 Mar 2026', status: 'pending' },
+    {
+      id: "n1",
+      noticeType: "Registered Post",
+      noticeNumber: "NP-001",
+      issueDate: "03 Mar 2026",
+      dueDate: "10 Mar 2026",
+      status: "delivered",
+    },
+    {
+      id: "n2",
+      noticeType: "Speed Post",
+      noticeNumber: "SP-001",
+      issueDate: "11 Mar 2026",
+      dueDate: "18 Mar 2026",
+      status: "sent",
+    },
+    {
+      id: "n3",
+      noticeType: "Newspaper",
+      noticeNumber: "NW-001",
+      issueDate: "19 Mar 2026",
+      dueDate: "26 Mar 2026",
+      status: "pending",
+    },
   ],
   complianceNoticeCount: 2,
-  createdAt: '01 Mar 2026',
-  seizedByName: 'Ravi Kumar (PS Officer)',
+  createdAt: "01 Mar 2026",
+  seizedByName: "Ravi Kumar (PS Officer)",
 }
 
 type SeizureRow = SeizureDetail
 
 const STATUS_STYLES: Record<string, string> = {
-  pending_approval: 'bg-amber-50 text-amber-700 border-amber-100',
-  approved: 'bg-green-50 text-green-700 border-green-100',
-  rejected: 'bg-red-50 text-red-700 border-red-100',
+  pending_approval: "bg-amber-50 text-amber-700 border-amber-100",
+  approved: "bg-green-50 text-green-700 border-green-100",
+  rejected: "bg-red-50 text-red-700 border-red-100",
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  pending_approval: 'Pending Approval',
-  approved: 'Approved',
-  rejected: 'Rejected',
+  pending_approval: "Pending Approval",
+  approved: "Approved",
+  rejected: "Rejected",
 }
 
 // -------------------------------------------------------------------
 // Info Row (label + value pair)
 // -------------------------------------------------------------------
 
-const InfoRow = ({ label, value }: { label: string; value: string }) => (
+const InfoRow = ({ label, value }: { label: string value: string }) => (
   <div className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
     <span className="w-24 text-xs font-semibold text-slate-500 uppercase tracking-wider flex-shrink-0">
       {label}
@@ -149,7 +194,7 @@ export const SHOReviewVehicle = () => {
   const navigate = useNavigate()
   const [seizure, setSeizure] = useState<SeizureDetail | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [rejectReason, setRejectReason] = useState('')
+  const [rejectReason, setRejectReason] = useState("")
 
   useEffect(() => {
     const load = async () => {
@@ -170,9 +215,9 @@ export const SHOReviewVehicle = () => {
   const handleApprove = async () => {
     setSubmitting(true)
     try {
-      await apiService.updateSeizure(id!, { status: 'approved' })
-      setSeizure((prev) => (prev ? { ...prev, status: 'approved' } : prev))
-      setTimeout(() => navigate('/sho-approval-queue'), 800)
+      await apiService.updateSeizure(id!, { status: "approved" })
+      setSeizure((prev) => (prev ? { ...prev, status: "approved" } : prev))
+      setTimeout(() => navigate("/sho-approval-queue"), 800)
     } catch {
       setSubmitting(false)
     }
@@ -183,11 +228,11 @@ export const SHOReviewVehicle = () => {
     setSubmitting(true)
     try {
       await apiService.updateSeizure(id!, {
-        status: 'rejected',
+        status: "rejected",
         rejectionReason: rejectReason,
       })
-      setSeizure((prev) => (prev ? { ...prev, status: 'rejected' } : prev))
-      setTimeout(() => navigate('/sho-approval-queue'), 800)
+      setSeizure((prev) => (prev ? { ...prev, status: "rejected" } : prev))
+      setTimeout(() => navigate("/sho-approval-queue"), 800)
     } catch {
       setSubmitting(false)
     }
@@ -234,7 +279,7 @@ export const SHOReviewVehicle = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate('/sho-approval-queue')}
+              onClick={() => navigate("/sho-approval-queue")}
             >
               <X size={16} strokeWidth={2} className="mr-2" />
               Back to Queue
@@ -262,8 +307,8 @@ export const SHOReviewVehicle = () => {
                   </Badge>
                 </h2>
                 <p className="text-xs text-slate-500">
-                  {seizure.registrationNumber} • {seizure.make} {seizure.model}
-                  ({seizure.year})
+                  {seizure.registrationNumber} • {seizure.make} {seizure.model}(
+                  {seizure.year})
                 </p>
               </div>
             </div>
@@ -301,11 +346,17 @@ export const SHOReviewVehicle = () => {
 
           {/* Vehicle Details Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-5">
-            <InfoRow label="Registration No." value={seizure.registrationNumber} />
+            <InfoRow
+              label="Registration No."
+              value={seizure.registrationNumber}
+            />
             <InfoRow label="Chassis Number" value={seizure.chassisNumber} />
             <InfoRow label="Engine Number" value={seizure.engineNumber} />
             <InfoRow label="Vehicle Type" value={seizure.vehicleType} />
-            <InfoRow label="Make / Model" value={`${seizure.make} ${seizure.model}`} />
+            <InfoRow
+              label="Make / Model"
+              value={`${seizure.make} ${seizure.model}`}
+            />
             <InfoRow label="Year" value={String(seizure.year)} />
             <InfoRow label="Color" value={seizure.color} />
             <InfoRow label="Fuel Type" value={seizure.fuelType} />
@@ -322,14 +373,17 @@ export const SHOReviewVehicle = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <FileText size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Seizure Details</h3>
+              <FileText
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
+              <h3 className="text-sm font-bold text-slate-900">
+                Seizure Details
+              </h3>
             </div>
             <div className="p-5">
-              <InfoRow
-                label="Seizure Date"
-                value={seizure.seizureDate}
-              />
+              <InfoRow label="Seizure Date" value={seizure.seizureDate} />
               <InfoRow
                 label="Seizure Location"
                 value={seizure.seizureLocation}
@@ -345,17 +399,11 @@ export const SHOReviewVehicle = () => {
               {seizure.courtStay && (
                 <InfoRow
                   label="Court Stay"
-                  value={`Active — ${seizure.courtStayDetails || 'Details on file'}`}
+                  value={`Active — ${seizure.courtStayDetails || "Details on file"}`}
                 />
               )}
-              <InfoRow
-                label="Seized By"
-                value={seizure.seizedByName}
-              />
-              <InfoRow
-                label="Police Station"
-                value="Banjara Hills PS"
-              />
+              <InfoRow label="Seized By" value={seizure.seizedByName} />
+              <InfoRow label="Police Station" value="Banjara Hills PS" />
               <div className="mt-4">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                   Seizure Reason
@@ -369,8 +417,14 @@ export const SHOReviewVehicle = () => {
 
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <AlertTriangle size={16} strokeWidth={2} className="text-amber-600" />
-              <h3 className="text-sm font-bold text-slate-900">Notice Compliance</h3>
+              <AlertTriangle
+                size={16}
+                strokeWidth={2}
+                className="text-amber-600"
+              />
+              <h3 className="text-sm font-bold text-slate-900">
+                Notice Compliance
+              </h3>
             </div>
             <div className="p-5">
               <div className="space-y-3">
@@ -381,15 +435,15 @@ export const SHOReviewVehicle = () => {
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border">
-                        {notice.status === 'delivered' ? (
+                        {notice.status === "delivered" ? (
                           <span className="bg-green-500 text-white border-green-500">
                             ✓
                           </span>
-                        ) : notice.status === 'sent' ? (
+                        ) : notice.status === "sent" ? (
                           <span className="bg-amber-500 text-white border-amber-500">
                             →
                           </span>
-                        ) : notice.status === 'returned' ? (
+                        ) : notice.status === "returned" ? (
                           <span className="bg-red-500 text-white border-red-500">
                             ↺
                           </span>
@@ -411,16 +465,17 @@ export const SHOReviewVehicle = () => {
                     <Badge
                       variant="default"
                       className={`px-2 py-1 text-xs ${
-                        notice.status === 'delivered'
-                          ? 'bg-green-50 text-green-700 border-green-100'
-                          : notice.status === 'sent'
-                            ? 'bg-amber-50 text-amber-700 border-amber-100'
-                            : notice.status === 'returned'
-                              ? 'bg-red-50 text-red-700 border-red-100'
-                              : 'bg-slate-50 text-slate-500 border-slate-100'
+                        notice.status === "delivered"
+                          ? "bg-green-50 text-green-700 border-green-100"
+                          : notice.status === "sent"
+                            ? "bg-amber-50 text-amber-700 border-amber-100"
+                            : notice.status === "returned"
+                              ? "bg-red-50 text-red-700 border-red-100"
+                              : "bg-slate-50 text-slate-500 border-slate-100"
                       }`}
                     >
-                      {notice.status.charAt(0).toUpperCase() + notice.status.slice(1)}
+                      {notice.status.charAt(0).toUpperCase() +
+                        notice.status.slice(1)}
                     </Badge>
                   </div>
                 ))}
@@ -455,8 +510,14 @@ export const SHOReviewVehicle = () => {
         {/* Documents */}
         <Card className="overflow-hidden mb-6">
           <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-            <Building2 size={16} strokeWidth={2} className="text-police-green" />
-            <h3 className="text-sm font-bold text-slate-900">Uploaded Documents</h3>
+            <Building2
+              size={16}
+              strokeWidth={2}
+              className="text-police-green"
+            />
+            <h3 className="text-sm font-bold text-slate-900">
+              Uploaded Documents
+            </h3>
           </div>
           <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {seizure.documents.map((doc) => (
@@ -484,35 +545,51 @@ export const SHOReviewVehicle = () => {
         {seizure.conditionRecord && (
           <Card className="overflow-hidden mb-6">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-              <ClipboardList size={16} strokeWidth={2} className="text-police-green" />
-              <h3 className="text-sm font-bold text-slate-900">Condition Assessment</h3>
+              <ClipboardList
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
+              <h3 className="text-sm font-bold text-slate-900">
+                Condition Assessment
+              </h3>
               <span className="ml-auto text-xs text-slate-400">Read-only</span>
             </div>
             <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Overall Condition</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Overall Condition
+                </p>
                 <p className="text-sm font-medium text-slate-700 capitalize">
                   {seizure.conditionRecord.overallCondition}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Recorded By</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Recorded By
+                </p>
                 <p className="text-sm font-medium text-slate-700">
                   {seizure.conditionRecord.recordedBy}
                 </p>
               </div>
               <div className="md:col-span-2">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Parts Present</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Parts Present
+                </p>
                 <p className="text-sm text-slate-700">
                   {seizure.conditionRecord.removablePartsPresent.length > 0
-                    ? seizure.conditionRecord.removablePartsPresent.join(', ')
-                    : '—'}
+                    ? seizure.conditionRecord.removablePartsPresent.join(", ")
+                    : "—"}
                 </p>
               </div>
               {seizure.conditionRecord.damageNotes && (
                 <div className="md:col-span-2">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Damage Notes</p>
-                  <p className="text-sm text-slate-600 italic">{seizure.conditionRecord.damageNotes}</p>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                    Damage Notes
+                  </p>
+                  <p className="text-sm text-slate-600 italic">
+                    {seizure.conditionRecord.damageNotes}
+                  </p>
                 </div>
               )}
             </div>
@@ -520,11 +597,13 @@ export const SHOReviewVehicle = () => {
         )}
 
         {/* Reject Dialog (inline) */}
-        {seizure.status === 'pending_approval' && (
+        {seizure.status === "pending_approval" && (
           <Card className="overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center gap-2">
               <X size={16} strokeWidth={2} className="text-red-600" />
-              <h3 className="text-sm font-bold text-slate-900">Reject Seizure</h3>
+              <h3 className="text-sm font-bold text-slate-900">
+                Reject Seizure
+              </h3>
             </div>
             <div className="p-4">
               <div className="mb-4">

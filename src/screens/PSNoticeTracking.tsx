@@ -36,23 +36,33 @@ export const PSNoticeTracking = () => {
   useEffect(() => {
     if (filterExpiring && expiringRef.current) {
       setTimeout(() => {
-        expiringRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+        expiringRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        })
       }, 400)
     }
   }, [filterExpiring, seizures.length])
 
   const expiringSoon = seizures.filter((s) => {
     if (!s.claimPeriodEndDate) return false
-    const daysLeft = (new Date(s.claimPeriodEndDate).getTime() - Date.now()) / 86400000
+    const daysLeft =
+      (new Date(s.claimPeriodEndDate).getTime() - Date.now()) / 86400000
     return daysLeft >= 0 && daysLeft <= 14
   })
 
   const handleWaive = async () => {
     if (!waiveModal || !waiveReason) return
     try {
-      await apiService.waiveClaimPeriod(waiveModal, waiveReason, "current-officer")
+      await apiService.waiveClaimPeriod(
+        waiveModal,
+        waiveReason,
+        "current-officer",
+      )
       setWaivedIds((p) => new Set([...p, waiveModal]))
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     setWaiveModal(null)
     setWaiveReason("")
   }
@@ -69,9 +79,21 @@ export const PSNoticeTracking = () => {
       {/* Claim Period Expiry Banner */}
       <div ref={expiringRef}>
         {(expiringSoon.length > 0 || filterExpiring) && (
-          <Alert type={filterExpiring ? "warning" : "warning"} className={`mb-4${filterExpiring ? ' ring-2 ring-amber-400 ring-offset-2' : ''}`}>
+          <Alert
+            type={filterExpiring ? "warning" : "warning"}
+            className={`mb-4${
+              filterExpiring ? " ring-2 ring-amber-400 ring-offset-2" : ""
+            }`}
+          >
             {expiringSoon.length > 0 ? (
-              <><strong>{expiringSoon.length} seizure{expiringSoon.length > 1 ? 's' : ''}</strong> have claim periods expiring within 14 days. A Final Notice must be sent before the period closes.</>
+              <>
+                <strong>
+                  {expiringSoon.length} seizure
+                  {expiringSoon.length > 1 ? "s" : ""}
+                </strong>{" "}
+                have claim periods expiring within 14 days. A Final Notice must
+                be sent before the period closes.
+              </>
             ) : (
               <>No claim periods are currently expiring within 14 days.</>
             )}
@@ -161,7 +183,13 @@ export const PSNoticeTracking = () => {
               Record Notice
             </Button>
             {sel && !waivedIds.has(sel.id) && (
-              <Button variant="ghost" onClick={() => { setWaiveReason(""); setWaiveModal(sel.id) }}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setWaiveReason("")
+                  setWaiveModal(sel.id)
+                }}
+              >
                 Waive Claim Period
               </Button>
             )}
@@ -173,13 +201,34 @@ export const PSNoticeTracking = () => {
       )}
 
       {/* Waive Claim Period Modal */}
-      <Modal open={!!waiveModal} onClose={() => setWaiveModal(null)} title="Waive Claim Period">
+      <Modal
+        open={!!waiveModal}
+        onClose={() => setWaiveModal(null)}
+        title="Waive Claim Period"
+      >
         <div className="space-y-3 w-full max-w-sm">
-          <p className="text-sm text-slate-600">Confirm that the owner has voluntarily waived their claim period for this seizure.</p>
-          <Textarea id="waive-reason" label="Waiver Reason *" value={waiveReason} onChange={(e) => setWaiveReason(e.target.value)} rows={3} />
+          <p className="text-sm text-slate-600">
+            Confirm that the owner has voluntarily waived their claim period for
+            this seizure.
+          </p>
+          <Textarea
+            id="waive-reason"
+            label="Waiver Reason *"
+            value={waiveReason}
+            onChange={(e) => setWaiveReason(e.target.value)}
+            rows={3}
+          />
           <div className="flex justify-between pt-2 border-t border-slate-100">
-            <Button variant="ghost" onClick={() => setWaiveModal(null)}>Cancel</Button>
-            <Button variant="primary" onClick={handleWaive} disabled={!waiveReason}>Confirm Waiver</Button>
+            <Button variant="ghost" onClick={() => setWaiveModal(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleWaive}
+              disabled={!waiveReason}
+            >
+              Confirm Waiver
+            </Button>
           </div>
         </div>
       </Modal>

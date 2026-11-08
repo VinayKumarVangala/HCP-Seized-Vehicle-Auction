@@ -184,7 +184,10 @@ export const AUCCreateLot = () => {
                   id="maxExtensions"
                 />
               </div>
-              <p className="text-xs text-slate-500">Hard Close Time overrides extensions — the lot closes absolutely at this time regardless of snipe-extension rules.</p>
+              <p className="text-xs text-slate-500">
+                Hard Close Time overrides extensions — the lot closes absolutely
+                at this time regardless of snipe-extension rules.
+              </p>
               <Button variant="secondary" onClick={back}>
                 Back
               </Button>

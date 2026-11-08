@@ -41,9 +41,17 @@ export const AUCLiveAuction = () => {
           <GavelIcon size={18} className="mt-0.5 shrink-0" />
           <div>
             <p className="font-semibold">Court Stay Active — Lot on Hold</p>
-            <p className="text-xs mt-0.5">New bids cannot be accepted until the court order is vacated. Contact the Legal team.</p>
+            <p className="text-xs mt-0.5">
+              New bids cannot be accepted until the court order is vacated.
+              Contact the Legal team.
+            </p>
           </div>
-          <Button size="sm" variant="ghost" className="ml-auto shrink-0 text-red-700" onClick={() => setCourtHold(false)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto shrink-0 text-red-700"
+            onClick={() => setCourtHold(false)}
+          >
             Release Hold
           </Button>
         </div>

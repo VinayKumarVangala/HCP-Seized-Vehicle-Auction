@@ -3,6 +3,7 @@
  * Badge, Card, Table, Avatar, Alert, Tabs, Tooltip, KPICard, PageHeader, EligibilityChip, NoticeTracker
  */
 
+import { useState, useMemo } from "react"
 import type { ReactNode } from "react"
 
 /* ------------------------------------------------------------------ */
@@ -142,7 +143,7 @@ export const Alert = ({ children, type = "info", className }: AlertProps) => (
 /* ------------------------------------------------------------------ */
 
 export interface TabsProps {
-  tabs: { id: string; label: string }[]
+  tabs: { id: string label: string }[]
   activeId: string
   onChange: (id: string) => void
   className?: string
@@ -368,7 +369,7 @@ const spinnerSizes: Record<string, string> = {
 
 export const Spinner = ({ size = "md", className }: SpinnerProps) => (
   <div
-    className={`animate-spin rounded-full border-2 border-police-border border-t-police-green ${spinnerSizes[size]} ${className ?? ''}`}
+    className={`animate-spin rounded-full border-2 border-police-border border-t-police-green ${spinnerSizes[size]} ${className ?? ""}`}
   />
 )
 
@@ -376,7 +377,7 @@ export const Spinner = ({ size = "md", className }: SpinnerProps) => (
 /* ErrorBoundary                                                      */
 /* ------------------------------------------------------------------ */
 
-export { ErrorBoundary } from "./ErrorBoundary";
+export { ErrorBoundary } from "./ErrorBoundary"
 
 /* ------------------------------------------------------------------ */
 /* Table (simple)                                                     */
@@ -386,6 +387,8 @@ export interface TableColumn<T extends object> {
   key: string
   label: string
   render?: (row: T) => ReactNode
+  sortable?: boolean
+  width?: string
 }
 
 export interface TableProps<T extends object> {
@@ -394,6 +397,8 @@ export interface TableProps<T extends object> {
   loading?: boolean
   emptyMessage?: string
   className?: string
+  pageSize?: number
+  onRowClick?: (row: T) => void
 }
 
 export const Table = <T extends object,>({
@@ -402,7 +407,41 @@ export const Table = <T extends object,>({
   loading = false,
   emptyMessage = "No data available",
   className,
+  pageSize,
+  onRowClick,
 }: TableProps<T>) => {
+  const [sortKey, setSortKey] = useState<string | null>(null)
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
+  const [page, setPage] = useState(1)
+
+  const sorted = useMemo(() => {
+    if (!sortKey) return data
+    return [...data].sort((a, b) => {
+      const av = String((a as Record<string, unknown>)[sortKey] ?? "")
+      const bv = String((b as Record<string, unknown>)[sortKey] ?? "")
+      return sortDir === "asc"
+        ? av.localeCompare(bv, "en", { numeric: true })
+        : bv.localeCompare(av, "en", { numeric: true })
+    })
+  }, [data, sortKey, sortDir])
+
+  const totalPages = pageSize
+    ? Math.max(1, Math.ceil(sorted.length / pageSize))
+    : 1
+  const paged = pageSize
+    ? sorted.slice((page - 1) * pageSize, page * pageSize)
+    : sorted
+
+  const handleSort = (key: string) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"))
+    } else {
+      setSortKey(key)
+      setSortDir("asc")
+    }
+    setPage(1)
+  }
+
   if (loading) {
     return (
       <div className="police-panel p-8 text-center text-police-muted">
@@ -421,35 +460,90 @@ export const Table = <T extends object,>({
     <div className={`police-panel overflow-x-auto ${className ?? ""}`}>
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-police-border">
+          <tr className="border-b border-police-border bg-slate-50/50">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className="px-4 py-3 text-xs font-medium text-police-muted uppercase tracking-wider"
+                style={col.width ? { width: col.width } : undefined}
+                className={`px-4 py-2.5 text-xs font-semibold text-police-muted uppercase tracking-wider${
+                  col.sortable
+                    ? " cursor-pointer select-none hover:text-police-text"
+                    : ""
+                }`}
+                onClick={col.sortable ? () => handleSort(col.key) : undefined}
               >
-                {col.label}
+                <span className="inline-flex items-center gap-1">
+                  {col.label}
+                  {col.sortable && (
+                    <span className="text-slate-300">
+                      {sortKey === col.key
+                        ? sortDir === "asc"
+                          ? "↑"
+                          : "↓"
+                        : "↕"}
+                    </span>
+                  )}
+                </span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {data.map((row, idx) => (
+          {paged.map((row, idx) => (
             <tr
-              key={(row as Record<string, unknown>).id != null ? String((row as Record<string, unknown>).id) : idx}
-              className="border-b border-police-border hover:bg-police-light"
+              key={
+                (row as Record<string, unknown>).id != null
+                  ? String((row as Record<string, unknown>).id)
+                  : idx
+              }
+              className={`border-b border-police-border hover:bg-police-light${
+                onRowClick ? " cursor-pointer" : ""
+              }`}
+              onClick={onRowClick ? () => onRowClick(row as T) : undefined}
             >
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className="px-4 py-3 text-sm text-police-text"
+                  className="px-4 py-2 text-sm text-police-text"
                 >
-                  {col.render ? col.render(row as T) : String((row as Record<string, unknown>)[col.key] ?? "")}
+                  {col.render
+                    ? col.render(row as T)
+                    : String((row as Record<string, unknown>)[col.key] ?? "")}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+      {pageSize && totalPages > 1 && (
+        <div className="flex items-center justify-between px-4 py-2.5 border-t border-police-border text-xs text-slate-500">
+          <span>
+            Showing {(page - 1) * pageSize + 1}–
+            {Math.min(page * pageSize, sorted.length)} of {sorted.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              ← Prev
+            </button>
+            <span className="tabular-nums">
+              {page} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

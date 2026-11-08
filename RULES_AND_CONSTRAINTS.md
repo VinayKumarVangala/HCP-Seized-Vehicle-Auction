@@ -1,9 +1,9 @@
 # SVAMS — Rules & Constraints
 
 **Document ID:** SVAMS-RC-2026-001  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Approved  
-**Date:** November 6, 2026  
+**Date:** November 8, 2026  
 **Project:** Seized Vehicle Auction Management System  
 **Owner:** Telangana Police — IT Division  
 **Applies To:** All developers, testers, and stakeholders working on SVAMS
@@ -59,6 +59,7 @@ This document defines the mandatory rules, constraints, and standards that must 
 | R-020 | Service Layer | All API calls must go through `src/api/service.ts`; no direct `fetch` in components | Code review |
 | R-021 | Type Safety | All API responses must match TypeScript interfaces in `src/api/types.ts` | Build failure |
 | R-022 | WebSocket Fallback | All WebSocket-dependent features must have fallback polling | Code review |
+| R-023 | Print Styles | Screens with printable content must use a `ProtectedPrintLayout` route (no AppShell) and define `@media print` styles in `src/index.css`; layout chrome (sidebar, topbar) must be hidden on print; A4 page formatting enforced with `@page { size: A4; margin: 0 }` | Code review |
 
 ---
 

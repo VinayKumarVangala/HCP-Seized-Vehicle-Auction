@@ -11,10 +11,10 @@
  * - Light-mode layout, subtle card elevation, refined borders
  */
 
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Card, Button, Badge, Input } from '../shared/ui'
-import { apiService } from '../api/service'
+import { useState, useMemo, useEffect } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { Card, Button, Badge, Input } from "../shared/ui"
+import { apiService } from "../api/service"
 import {
   LayoutDashboard,
   FileText,
@@ -25,14 +25,14 @@ import {
   DollarSign,
   Truck,
   Clock,
-} from 'lucide-react'
+} from "lucide-react"
 
 interface LotRow {
   id: string
   lotNumber: string
   title: string
   description: string
-  status: 'draft' | 'published' | 'live' | 'paused' | 'closed' | 'sold' | 'cancelled'
+  status: "draft" | "published" | "live" | "paused" | "closed" | "sold" | "cancelled"
   reservePrice: number
   startingBid: number
   currentBid: number
@@ -50,83 +50,83 @@ interface LotRow {
 
 const MOCK_LOTS: LotRow[] = [
   {
-    id: 'lot1',
-    lotNumber: 'LOT-2026-001',
-    title: 'Seized Vehicles Auction Lot 1',
-    description: 'Mixed lot of seized vehicles including 4W and 2W.',
-    status: 'live',
+    id: "lot1",
+    lotNumber: "LOT-2026-001",
+    title: "Seized Vehicles Auction Lot 1",
+    description: "Mixed lot of seized vehicles including 4W and 2W.",
+    status: "live",
     reservePrice: 400000,
     startingBid: 350000,
     currentBid: 380000,
     vehicleCount: 2,
-    vehicleIds: ['v1', 'v3'],
-    startDate: '01 Mar 2026 10:00',
-    endDate: '01 Mar 2026 12:00',
+    vehicleIds: ["v1", "v3"],
+    startDate: "01 Mar 2026 10:00",
+    endDate: "01 Mar 2026 12:00",
     autoExtendMinutes: 10,
-    terms: 'As-is where-is basis. EMD required.',
-    location: 'Hyderabad Auction Yard',
-    createdBy: 'TS-AUC-0011',
-    createdAt: '20 Feb 2026',
+    terms: "As-is where-is basis. EMD required.",
+    location: "Hyderabad Auction Yard",
+    createdBy: "TS-AUC-0011",
+    createdAt: "20 Feb 2026",
   },
   {
-    id: 'lot2',
-    lotNumber: 'LOT-2026-002',
-    title: 'Two-Wheeler Auction Lot',
-    description: 'Lot of seized two-wheelers.',
-    status: 'published',
+    id: "lot2",
+    lotNumber: "LOT-2026-002",
+    title: "Two-Wheeler Auction Lot",
+    description: "Lot of seized two-wheelers.",
+    status: "published",
     reservePrice: 50000,
     startingBid: 40000,
     currentBid: 0,
     vehicleCount: 3,
-    vehicleIds: ['v2', 'v5'],
-    startDate: '03 Mar 2026 10:00',
-    endDate: '03 Mar 2026 14:00',
+    vehicleIds: ["v2", "v5"],
+    startDate: "03 Mar 2026 10:00",
+    endDate: "03 Mar 2026 14:00",
     autoExtendMinutes: 10,
-    terms: 'As-is where-is basis. EMD required.',
-    location: 'Hyderabad Auction Yard',
-    createdBy: 'TS-AUC-0011',
-    createdAt: '25 Feb 2026',
+    terms: "As-is where-is basis. EMD required.",
+    location: "Hyderabad Auction Yard",
+    createdBy: "TS-AUC-0011",
+    createdAt: "25 Feb 2026",
   },
   {
-    id: 'lot3',
-    lotNumber: 'LOT-2026-003',
-    title: 'Commercial Vehicle Lot',
-    description: 'Commercial vehicles seized under various cases.',
-    status: 'closed',
+    id: "lot3",
+    lotNumber: "LOT-2026-003",
+    title: "Commercial Vehicle Lot",
+    description: "Commercial vehicles seized under various cases.",
+    status: "closed",
     reservePrice: 500000,
     startingBid: 450000,
     currentBid: 475000,
     vehicleCount: 1,
-    vehicleIds: ['v4'],
-    startDate: '20 Feb 2026 10:00',
-    endDate: '20 Feb 2026 14:00',
+    vehicleIds: ["v4"],
+    startDate: "20 Feb 2026 10:00",
+    endDate: "20 Feb 2026 14:00",
     autoExtendMinutes: 10,
-    terms: 'As-is where-is basis. EMD required.',
-    location: 'Hyderabad Auction Yard',
-    createdBy: 'TS-AUC-0011',
-    createdAt: '15 Feb 2026',
-    closedAt: '20 Feb 2026 14:00',
+    terms: "As-is where-is basis. EMD required.",
+    location: "Hyderabad Auction Yard",
+    createdBy: "TS-AUC-0011",
+    createdAt: "15 Feb 2026",
+    closedAt: "20 Feb 2026 14:00",
   },
 ] as const
 
 const LOT_STATUS_STYLES: Record<string, string> = {
-  draft: 'bg-slate-50 text-slate-700 border-slate-100',
-  published: 'bg-blue-50 text-blue-700 border-blue-100',
-  live: 'bg-green-50 text-green-700 border-green-100',
-  paused: 'bg-amber-50 text-amber-700 border-amber-100',
-  closed: 'bg-slate-50 text-slate-700 border-slate-100',
-  sold: 'bg-purple-50 text-purple-700 border-purple-100',
-  cancelled: 'bg-red-50 text-red-700 border-red-100',
+  draft: "bg-slate-50 text-slate-700 border-slate-100",
+  published: "bg-blue-50 text-blue-700 border-blue-100",
+  live: "bg-green-50 text-green-700 border-green-100",
+  paused: "bg-amber-50 text-amber-700 border-amber-100",
+  closed: "bg-slate-50 text-slate-700 border-slate-100",
+  sold: "bg-purple-50 text-purple-700 border-purple-100",
+  cancelled: "bg-red-50 text-red-700 border-red-100",
 }
 
 const LOT_STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  published: 'Published',
-  live: 'Live',
-  paused: 'Paused',
-  closed: 'Closed',
-  sold: 'Sold',
-  cancelled: 'Cancelled',
+  draft: "Draft",
+  published: "Published",
+  live: "Live",
+  paused: "Paused",
+  closed: "Closed",
+  sold: "Sold",
+  cancelled: "Cancelled",
 }
 
 interface KPICardProps {
@@ -134,7 +134,7 @@ interface KPICardProps {
   value: number | string
   subtitle: string
   trend: string
-  trendColor: 'text-green-600' | 'text-red-600' | 'text-blue-600' | 'text-amber-600' | 'text-slate-600'
+  trendColor: "text-green-600" | "text-red-600" | "text-blue-600" | "text-amber-600" | "text-slate-600"
   Icon: React.ElementType
   iconBg: string
   iconColor: string
@@ -172,39 +172,49 @@ export const AuctionDashboard = () => {
   const navigate = useNavigate()
   const [lots, setLots] = useState<LotRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'published' | 'closed' | 'draft'>('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "live" | "published" | "closed" | "draft">("all")
+  const [searchQuery, setSearchQuery] = useState("")
 
   useEffect(() => {
     const load = async () => {
       try {
         const res = await apiService.getLots({ limit: 50 })
         setLots(
-          res.data.map((lot: any) => ({
-            id: lot.id,
-            lotNumber: lot.lotNumber,
-            title: lot.title,
-            description: lot.description,
-            status: lot.status,
-            reservePrice: lot.reservePrice,
-            startingBid: lot.startingBid,
-            currentBid: lot.currentBid,
-            vehicleCount: lot.vehicleIds?.length || 0,
-            vehicleIds: lot.vehicleIds || [],
-            startDate: new Date(lot.startDate).toLocaleDateString('en-GB', {
-              day: '2-digit', month: 'short', year: 'numeric',
-            }),
-            endDate: new Date(lot.endDate).toLocaleDateString('en-GB', {
-              day: '2-digit', month: 'short', year: 'numeric',
-            }),
-            autoExtendMinutes: lot.autoExtendMinutes,
-            terms: lot.terms,
-            location: lot.location,
-            createdBy: lot.createdBy,
-            createdAt: new Date(lot.createdAt).toLocaleDateString('en-GB', {
-              day: '2-digit', month: 'short', year: 'numeric',
-            }),
-          } as LotRow)),
+          res.data.map(
+            (lot: any) =>
+              ({
+                id: lot.id,
+                lotNumber: lot.lotNumber,
+                title: lot.title,
+                description: lot.description,
+                status: lot.status,
+                reservePrice: lot.reservePrice,
+                startingBid: lot.startingBid,
+                currentBid: lot.currentBid,
+                vehicleCount: lot.vehicleIds?.length || 0,
+                vehicleIds: lot.vehicleIds || [],
+                startDate: new Date(lot.startDate).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                }),
+                endDate: new Date(lot.endDate).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                }),
+                autoExtendMinutes: lot.autoExtendMinutes,
+                terms: lot.terms,
+                location: lot.location,
+                createdBy: lot.createdBy,
+                createdAt: new Date(lot.createdAt).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                }),
+              }) as LotRow,
+          ),
         )
       } catch {
         setLots([...MOCK_LOTS])
@@ -217,7 +227,7 @@ export const AuctionDashboard = () => {
 
   const filtered = useMemo(() => {
     return lots.filter((l) => {
-      const matchesStatus = statusFilter === 'all' || l.status === statusFilter
+      const matchesStatus = statusFilter === "all" || l.status === statusFilter
       const matchesSearch =
         l.lotNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
         l.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -227,11 +237,11 @@ export const AuctionDashboard = () => {
   }, [lots, statusFilter, searchQuery])
 
   const totalRevenue = filtered
-    .filter((l) => l.status === 'closed' || l.status === 'sold')
+    .filter((l) => l.status === "closed" || l.status === "sold")
     .reduce((sum, l) => sum + l.currentBid, 0)
 
   const createLot = () => {
-    navigate('/auc-create-lot')
+    navigate("/auc-create-lot")
   }
 
   const viewLot = (id: string) => {
@@ -266,21 +276,23 @@ export const AuctionDashboard = () => {
       <header className="mx-auto max-w-5xl px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Auction Dashboard</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Auction Dashboard
+            </h1>
             <p className="text-sm text-slate-500">
               Auction overview and active lots
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/ps-dashboard')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/ps-dashboard")}
+            >
               <LayoutDashboard size={16} strokeWidth={2} className="mr-2" />
               Back to Dashboard
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={createLot}
-            >
+            <Button variant="primary" size="sm" onClick={createLot}>
               <Package size={16} strokeWidth={2} className="mr-2" />
               Create Lot
             </Button>
@@ -293,7 +305,7 @@ export const AuctionDashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <KPICard
             title="Active Lots"
-            value={filtered.filter((l) => l.status === 'live').length}
+            value={filtered.filter((l) => l.status === "live").length}
             subtitle="Currently bidding"
             trend="+0 vs yesterday"
             trendColor="text-green-600"
@@ -339,14 +351,22 @@ export const AuctionDashboard = () => {
         <Card className="overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-2">
-              <Package size={16} strokeWidth={2} className="text-police-green" />
+              <Package
+                size={16}
+                strokeWidth={2}
+                className="text-police-green"
+              />
               <h3 className="text-sm font-bold text-slate-900">
                 Auction Lots ({filtered.length})
               </h3>
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search
+                  size={16}
+                  strokeWidth={2}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
                 <Input
                   id="search"
                   placeholder="Search lot no., title, location…"
@@ -356,12 +376,14 @@ export const AuctionDashboard = () => {
                 />
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <Filter size={14} strokeWidth={2} className="text-slate-400 mr-2" />
+                <Filter
+                  size={14}
+                  strokeWidth={2}
+                  className="text-slate-400 mr-2"
+                />
                 <select
                   value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(e.target.value as any)
-                  }
+                  onChange={(e) => setStatusFilter(e.target.value as any)}
                   className="bg-transparent border-none text-sm text-slate-600 focus:ring-0 w-full cursor-pointer appearance-none"
                 >
                   <option value="all">All Statuses</option>
@@ -370,7 +392,11 @@ export const AuctionDashboard = () => {
                   <option value="closed">Closed</option>
                   <option value="draft">Draft</option>
                 </select>
-                <ChevronRight size={14} strokeWidth={2} className="ml-auto text-slate-400" />
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="ml-auto text-slate-400"
+                />
               </div>
             </div>
           </div>
@@ -398,24 +424,22 @@ export const AuctionDashboard = () => {
                 <thead>
                   <tr className="border-b border-slate-200">
                     {[
-                      'Lot No.',
-                      'Title',
-                      'Status',
-                      'Vehicles',
-                      'Reserve Price',
-                      'Current Bid',
-                      'Ends',
-                      'Actions',
-                    ].map(
-                      (col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
-                        >
-                          {col}
-                        </th>
-                      ),
-                    )}
+                      "Lot No.",
+                      "Title",
+                      "Status",
+                      "Vehicles",
+                      "Reserve Price",
+                      "Current Bid",
+                      "Ends",
+                      "Actions",
+                    ].map((col) => (
+                      <th
+                        key={col}
+                        className="px-4 py-3.5 text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50"
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -423,7 +447,7 @@ export const AuctionDashboard = () => {
                     <tr
                       key={row.id}
                       className={`border-b border-slate-100 hover:bg-slate-50/50 transition-colors ${
-                        idx % 2 === 1 ? 'bg-white' : ''
+                        idx % 2 === 1 ? "bg-white" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5 text-sm font-medium text-slate-700 font-mono">
@@ -454,14 +478,18 @@ export const AuctionDashboard = () => {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          {row.status === 'live' ? (
+                          {row.status === "live" ? (
                             <Button
                               variant="primary"
                               size="sm"
                               onClick={() => viewLot(row.id)}
                               className="w-full"
                             >
-                              <Clock size={14} strokeWidth={2} className="mr-1.5" />
+                              <Clock
+                                size={14}
+                                strokeWidth={2}
+                                className="mr-1.5"
+                              />
                               View Live
                             </Button>
                           ) : (

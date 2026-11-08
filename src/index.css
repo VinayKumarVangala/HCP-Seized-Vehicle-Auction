@@ -67,3 +67,19 @@ body {
 @utility police-input {
   @apply block w-full rounded-md border border-police-border bg-white px-3 py-2 text-sm shadow-sm placeholder:text-police-muted focus:border-police-green focus:ring-1 focus:ring-police-green focus:outline-none sm:text-sm;
 }
+
+/* R-023: Print layout — hides chrome, enforces A4 */
+@media print {
+  body {
+    background: white !important;
+  }
+  /* PSPrintMemo action bar has print:hidden utility — no extra rule needed */
+  /* General safety: hide anything marked print:hidden */
+  .print\:hidden {
+    display: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 0;
+  }
+}
