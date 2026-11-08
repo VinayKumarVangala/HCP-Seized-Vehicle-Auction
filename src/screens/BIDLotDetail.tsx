@@ -231,7 +231,7 @@ const MOCK_LOT: LotDetail = {
 // Info Row
 // -------------------------------------------------------------------
 
-const InfoRow = ({ label, value }: { label: string value: string }) => (
+const InfoRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
     <span className="w-24 text-xs font-semibold text-slate-500 uppercase tracking-wider flex-shrink-0">
       {label}

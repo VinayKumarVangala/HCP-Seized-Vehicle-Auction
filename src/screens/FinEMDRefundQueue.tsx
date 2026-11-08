@@ -19,7 +19,7 @@ import {
 
 type TabFilter = RefundStatus | "all"
 
-const TAB_LABELS: { key: TabFilter label: string }[] = [
+const TAB_LABELS: { key: TabFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "eligible", label: "Eligible" },
   { key: "initiated", label: "Initiated" },

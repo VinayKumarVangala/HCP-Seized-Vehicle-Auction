@@ -18,7 +18,7 @@ import {
 import type { Vehicle, SeizureStatus, VehicleType } from "../api/types"
 import type { TableColumn } from "../shared/ui"
 
-const STATUS_OPTIONS: { value: string label: string }[] = [
+const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "", label: "All statuses" },
   { value: "eligible", label: "Eligible for Auction" },
   { value: "pending_approval", label: "SHO Approval Pending" },

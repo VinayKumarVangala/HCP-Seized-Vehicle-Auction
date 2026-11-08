@@ -217,7 +217,7 @@ export const groupMenu = (items: NavItem[]): {
   section?: string
   items: NavItem[]
 }[] => {
-  const groups: { section?: string items: NavItem[] }[] = []
+  const groups: { section?: string; items: NavItem[] }[] = []
   for (const item of items) {
     const last = groups[groups.length - 1]
     if (last && last.section === item.section) last.items.push(item)

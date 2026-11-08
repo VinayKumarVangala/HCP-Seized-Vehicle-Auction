@@ -344,7 +344,7 @@ const ExportModal = ({
     arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val]
 
   const handlePeriodChange = (period: ExportPeriod) => {
-    const ranges: Record<ExportPeriod, { start: string end: string }> = {
+    const ranges: Record<ExportPeriod, { start: string; end: string }> = {
       "7d": { start: daysAgoISO(7), end: todayISO() },
       "14d": { start: daysAgoISO(14), end: todayISO() },
       "1m": { start: daysAgoISO(30), end: todayISO() },

@@ -143,7 +143,7 @@ export const Alert = ({ children, type = "info", className }: AlertProps) => (
 /* ------------------------------------------------------------------ */
 
 export interface TabsProps {
-  tabs: { id: string label: string }[]
+  tabs: { id: string; label: string }[]
   activeId: string
   onChange: (id: string) => void
   className?: string
