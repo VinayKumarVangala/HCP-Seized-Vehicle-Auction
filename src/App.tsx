@@ -47,6 +47,8 @@ import {
   BIDBrowse,
   BIDLotDetail,
   BIDBiddingScreen,
+  PSUnclaimedRegister,
+  AUCProclamationMgmt,
   CourtStayRegister,
   FinEMDRefundQueue,
   FinPaymentDefaults,
@@ -204,6 +206,18 @@ const PROTECTED_ROUTES: Array<{
     element: <BIDBiddingScreen />,
 
     roles: ["Bidder"],
+  },
+
+  {
+    path: "/ps-unclaimed-register",
+    element: <PSUnclaimedRegister />,
+    roles: ["PS", "SHO", "Legal"],
+  },
+
+  {
+    path: "/auc-proclamation",
+    element: <AUCProclamationMgmt />,
+    roles: ["AuctionCell", "Legal", "SHO"],
   },
 
   {

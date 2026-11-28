@@ -97,6 +97,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
     {
+      label: "Unclaimed Register",
+      route: "ps-unclaimed-register",
+      icon: Star,
+      section: "Work",
+    },
+    {
       label: "Activity Log",
       route: "ps-activity-log",
       icon: Activity,
@@ -111,9 +117,33 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
       matches: ["sho-review-vehicle"],
     },
+    {
+      label: "Unclaimed Register",
+      route: "ps-unclaimed-register",
+      icon: Star,
+      section: "Work",
+    },
+    {
+      label: "Proclamations",
+      route: "auc-proclamation",
+      icon: Gavel,
+      section: "Work",
+    },
   ],
   Legal: [
     home("legal-dashboard"),
+    {
+      label: "Unclaimed Register",
+      route: "ps-unclaimed-register",
+      icon: Star,
+      section: "Work",
+    },
+    {
+      label: "Proclamations",
+      route: "auc-proclamation",
+      icon: Gavel,
+      section: "Work",
+    },
     {
       label: "Court Stay Register",
       route: "legal-court-stays",
@@ -123,6 +153,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
   ],
   AuctionCell: [
     home("auc-dashboard", ["auc-live-auction", "auc-sale-confirmation"]),
+    {
+      label: "Proclamations",
+      route: "auc-proclamation",
+      icon: Gavel,
+      section: "Work",
+    },
     {
       label: "Eligible Vehicles",
       route: "auc-eligible",

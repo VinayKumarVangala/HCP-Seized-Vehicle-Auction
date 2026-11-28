@@ -5,6 +5,8 @@ import vehiclesRouter from "./vehicles.js"
 import collectionRecordsRouter from "./collection-records.js"
 import tgpauRouter from "./tgpau.js"
 import noticesRouter, { noticeRulesRouter, eligibilityRouter } from "./notices.js"
+import unclaimedRouter from "./unclaimed.js"
+import proclamationsRouter from "./proclamations.js"
 
 const router = Router()
 
@@ -21,5 +23,7 @@ router.use("/tgpau-verifications", tgpauRouter)
 router.use("/notices", noticesRouter)
 router.use("/notice-rules", noticeRulesRouter)
 router.use("/eligibility", eligibilityRouter)
+router.use("/unclaimed-classifications", unclaimedRouter)
+router.use("/proclamation-batches", proclamationsRouter)
 
 export default router

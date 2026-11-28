@@ -262,8 +262,9 @@ export type CollectionStatus =
   | "claim_period_active" | "claim_period_expired" | "claimed_by_owner"
   | "legal_review" | "legal_cleared" | "court_stay"
   | "rto_forwarded" | "rto_inspected"
-  | "proclamation_pending" | "proclaimed"
-  | "eligible_for_auction" | "in_auction" | "auction_won" | "sold"
+  | "unclaimed" | "notices_complete"
+  | "proclamation_pending" | "proclamation_published" | "proclaimed"
+  | "claim_period_active" | "eligible_for_auction" | "in_auction" | "auction_won" | "sold"
   | "written_off" | "transferred"
 
 export interface CollectionRecord {
@@ -373,6 +374,86 @@ export interface OwnerResponseInput {
   ownerResponseStatus: Exclude<OwnerResponseStatus, "no_response">
   ownerResponseDate: string
   ownerResponseNotes?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Unclaimed Classification (Phase 04)                               */
+/* ------------------------------------------------------------------ */
+
+export type UnclaimedClassificationStatus = "pending" | "classified" | "revoked"
+
+export interface UnclaimedClassification {
+  id: string
+  collectionRecordId: string
+  classificationDate: string
+  recommendedBy: string
+  recommendedByName: string
+  eligibilityCheckNotes?: string
+  status: UnclaimedClassificationStatus
+  revokedBy?: string
+  revokedAt?: string
+  revocationReason?: string
+  createdAt: string
+}
+
+export interface UnclaimedClassificationCreateInput {
+  collectionRecordId: string
+  classificationDate: string
+  eligibilityCheckNotes?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Proclamation Batch (Phase 04)                                     */
+/* ------------------------------------------------------------------ */
+
+export type ProclamationBatchStatus =
+  | "draft"
+  | "submitted_to_cp"
+  | "cp_approved"
+  | "cp_rejected"
+  | "published"
+  | "claim_period_active"
+  | "claim_period_expired"
+
+export interface ProclamationBatchVehicle {
+  id: string
+  batchId: string
+  collectionRecordId: string
+  addedAt: string
+  addedBy: string
+}
+
+export interface ProclamationBatch {
+  id: string
+  batchNumber: string
+  status: ProclamationBatchStatus
+  submittedToCpAt?: string
+  submittedBy?: string
+  cpApprovedAt?: string
+  cpApprovedBy?: string
+  proclamationOrderNumber?: string
+  orderDate?: string
+  pressNoteReference?: string
+  publicationDate?: string
+  claimPeriodStartDate?: string
+  claimPeriodEndDate?: string
+  claimPeriodDays: number
+  notes?: string
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+  vehicles?: ProclamationBatchVehicle[]
+}
+
+export interface ProclamationStatusUpdateInput {
+  status: Exclude<ProclamationBatchStatus, "draft">
+  cpApprovedBy?: string
+  proclamationOrderNumber?: string
+  orderDate?: string
+  pressNoteReference?: string
+  publicationDate?: string
+  claimPeriodDays?: number
+  notes?: string
 }
 
 /* ------------------------------------------------------------------ */

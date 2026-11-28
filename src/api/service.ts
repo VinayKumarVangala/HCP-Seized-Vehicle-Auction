@@ -943,6 +943,121 @@ export class ApiService implements ServiceMethods {
     const res = await fetch(`${API_BASE}/v1/eligibility/${collectionRecordId}`)
     return res.json()
   }
+
+  // ── Phase 04: Unclaimed Classifications ─────────────────────────────────────
+
+  async getUnclaimedClassifications(params?: {
+    status?: import("./types").UnclaimedClassificationStatus
+    collectionRecordId?: string
+  }): Promise<import("./types").UnclaimedClassification[]> {
+    if (this.useMock) return []
+    const qs = new URLSearchParams()
+    if (params?.status) qs.set("status", params.status)
+    if (params?.collectionRecordId) qs.set("collectionRecordId", params.collectionRecordId)
+    const res = await fetch(`${API_BASE}/v1/unclaimed-classifications?${qs}`)
+    return res.json()
+  }
+
+  async createUnclaimedClassification(
+    data: import("./types").UnclaimedClassificationCreateInput,
+  ): Promise<import("./types").UnclaimedClassification> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/unclaimed-classifications`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to classify as unclaimed")
+    }
+    return res.json()
+  }
+
+  async revokeUnclaimedClassification(
+    id: string,
+    revocationReason: string,
+  ): Promise<import("./types").UnclaimedClassification> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/unclaimed-classifications/${id}/revoke`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revocationReason }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to revoke classification")
+    }
+    return res.json()
+  }
+
+  // ── Phase 04: Proclamation Batches ──────────────────────────────────────────
+
+  async getProclamationBatches(): Promise<import("./types").ProclamationBatch[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/proclamation-batches`)
+    return res.json()
+  }
+
+  async getProclamationBatch(id: string): Promise<import("./types").ProclamationBatch> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/proclamation-batches/${id}`)
+    return res.json()
+  }
+
+  async createProclamationBatch(): Promise<import("./types").ProclamationBatch> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/proclamation-batches`, { method: "POST" })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to create batch")
+    }
+    return res.json()
+  }
+
+  async addVehicleToBatch(
+    batchId: string,
+    collectionRecordId: string,
+  ): Promise<import("./types").ProclamationBatchVehicle> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/proclamation-batches/${batchId}/vehicles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionRecordId }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to add vehicle")
+    }
+    return res.json()
+  }
+
+  async removeVehicleFromBatch(
+    batchId: string,
+    collectionRecordId: string,
+  ): Promise<void> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    await fetch(`${API_BASE}/v1/proclamation-batches/${batchId}/vehicles/${collectionRecordId}`, {
+      method: "DELETE",
+    })
+  }
+
+  async updateProclamationStatus(
+    batchId: string,
+    data: import("./types").ProclamationStatusUpdateInput,
+  ): Promise<import("./types").ProclamationBatch> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/proclamation-batches/${batchId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to update batch status")
+    }
+    return res.json()
+  }
 }
 
 export const apiService = new ApiService()
