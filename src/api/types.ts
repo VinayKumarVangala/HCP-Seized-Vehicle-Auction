@@ -57,7 +57,16 @@ export interface LoginCredentials {
   password: string
 }
 
-export type VehicleType = "2W" | "4W" | "Commercial"
+export type VehicleType =
+  | "2W"
+  | "3W"
+  | "LMV"
+  | "LGV"
+  | "MMV"
+  | "HMV"
+  | "Farm"
+  | "Construction"
+  | "Special"
 
 export type SeizureStatus = "draft" | "submitted" | "pending_approval" | "approved" | "rejected" | "legal_review" | "legally_cleared" | "court_stay" | "eligible" | "auctioned" | "sold"
 
@@ -160,6 +169,7 @@ export interface Vehicle {
   engineNumber: string
   trNumber?: string
   vehicleType: VehicleType
+  vehicleSubCategory?: string
   make: string
   model: string
   year: number

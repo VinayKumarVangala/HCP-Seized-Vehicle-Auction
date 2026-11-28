@@ -218,6 +218,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
   Finance: [
     home("fin-dashboard"),
     {
+      label: "Sale Register",
+      route: "fin-sale-register",
+      icon: FileText,
+      section: "Work",
+    },
+    {
       label: "EMD Refunds",
       route: "fin-emd-refunds",
       icon: CreditCard,
@@ -269,6 +275,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       icon: AlertCircle,
       section: "Oversight",
     },
+    {
+      label: "Sale Register",
+      route: "fin-sale-register",
+      icon: FileText,
+      section: "Oversight",
+    },
   ],
   Bidder: [
     home("bid-dashboard"),
@@ -294,17 +306,15 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
     {
-      label: "Claim Register",
-      route: "claim-register",
-      icon: Clipboard,
+      label: "Unclaimed Register",
+      route: "ps-unclaimed-register",
+      icon: Star,
       section: "Work",
     },
-  ],
-  DCP: [
     {
-      label: "Approval Queue",
-      route: "dcp-approval-queue",
-      icon: Clipboard,
+      label: "Proclamations",
+      route: "auc-proclamation",
+      icon: Gavel,
       section: "Work",
     },
     {
@@ -317,7 +327,63 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       label: "Auction Proposals",
       route: "auc-proposals",
       icon: FileText,
+      section: "Oversight",
+    },
+  ],
+  DCP: [
+    {
+      label: "Approval Queue",
+      route: "dcp-approval-queue",
+      icon: Clipboard,
       section: "Work",
+    },
+    {
+      label: "Unclaimed Register",
+      route: "ps-unclaimed-register",
+      icon: Star,
+      section: "Oversight",
+    },
+    {
+      label: "Proclamations",
+      route: "auc-proclamation",
+      icon: Gavel,
+      section: "Oversight",
+    },
+    {
+      label: "Claim Register",
+      route: "claim-register",
+      icon: Clipboard,
+      section: "Oversight",
+    },
+    {
+      label: "Auction Proposals",
+      route: "auc-proposals",
+      icon: FileText,
+      section: "Oversight",
+    },
+    {
+      label: "Court Stays",
+      route: "legal-court-stays",
+      icon: Gavel,
+      section: "Financial",
+    },
+    {
+      label: "EMD Refunds",
+      route: "fin-emd-refunds",
+      icon: CreditCard,
+      section: "Financial",
+    },
+    {
+      label: "Payment Defaults",
+      route: "fin-payment-defaults",
+      icon: AlertCircle,
+      section: "Financial",
+    },
+    {
+      label: "Sale Register",
+      route: "fin-sale-register",
+      icon: FileText,
+      section: "Financial",
     },
   ],
   RTOInspector: [

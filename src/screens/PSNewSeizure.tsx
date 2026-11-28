@@ -8,7 +8,8 @@
 
 import { useState, useRef, useEffect } from "react"
 import { useNavigate, useLocation, Link } from "react-router-dom"
-import type { Seizure } from "../api/types"
+import type { Seizure, VehicleType } from "../api/types"
+import { VEHICLE_SUB_CATEGORIES } from "../api/constants"
 import { apiService } from "../api/service"
 import { useAuth } from "../contexts/AuthContext"
 import {
@@ -52,6 +53,7 @@ interface SeizureForm {
   model: string
   year: string
   vehicleType: string
+  vehicleSubCategory: string
   color: string
   fuelType: string
   odometer: string
@@ -130,6 +132,7 @@ const EMPTY_FORM: SeizureForm = {
   model: "",
   year: "",
   vehicleType: "",
+  vehicleSubCategory: "",
   color: "",
   fuelType: "",
   odometer: "",
@@ -310,6 +313,7 @@ interface Step1Props {
   onVahanFetch: () => void
   fetching: boolean
   onRegNoBlur: () => void
+  onVehicleTypeChange: (type: string) => void
 }
 
 const Step1 = ({
@@ -318,6 +322,7 @@ const Step1 = ({
   onVahanFetch,
   fetching,
   onRegNoBlur,
+  onVehicleTypeChange,
 }: Step1Props) => (
   <div className="space-y-5">
     <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -426,16 +431,38 @@ const Step1 = ({
         <Select
           id="vehicleType"
           value={form.vehicleType}
-          onChange={(e) => set({ vehicleType: e.target.value })}
+          onChange={(e) => onVehicleTypeChange(e.target.value)}
           options={[
-            { value: "2W", label: "2-Wheeler" },
-            { value: "4W", label: "4-Wheeler" },
-            { value: "Commercial", label: "Commercial" },
+            { value: "2W", label: "Two-Wheeler" },
+            { value: "3W", label: "Three-Wheeler" },
+            { value: "LMV", label: "Light Motor Vehicle" },
+            { value: "LGV", label: "Light Goods Vehicle" },
+            { value: "MMV", label: "Medium Motor Vehicle" },
             { value: "HMV", label: "Heavy Motor Vehicle" },
+            { value: "Farm", label: "Farm Equipment" },
+            { value: "Construction", label: "Construction Equipment" },
+            { value: "Special", label: "Special Purpose" },
           ]}
         />
       </div>
     </div>
+
+    {form.vehicleType && (
+      <div className="md:w-1/2">
+        <label className={LBL}>Sub-Category</label>
+        <Select
+          id="vehicleSubCategory"
+          value={form.vehicleSubCategory}
+          onChange={(e) => set({ vehicleSubCategory: e.target.value })}
+          options={[
+            { value: "", label: "— Select sub-category —" },
+            ...(VEHICLE_SUB_CATEGORIES[form.vehicleType as VehicleType] ?? []).map(
+              (s) => ({ value: s, label: s }),
+            ),
+          ]}
+        />
+      </div>
+    )}
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
@@ -1078,10 +1105,15 @@ interface Step6Props {
 }
 
 const VEHICLE_TYPE_LABELS: Record<string, string> = {
-  "2W": "2-Wheeler",
-  "4W": "4-Wheeler",
-  Commercial: "Commercial",
+  "2W": "Two-Wheeler",
+  "3W": "Three-Wheeler",
+  LMV: "Light Motor Vehicle",
+  LGV: "Light Goods Vehicle",
+  MMV: "Medium Motor Vehicle",
   HMV: "Heavy Motor Vehicle",
+  Farm: "Farm Equipment",
+  Construction: "Construction Equipment",
+  Special: "Special Purpose",
 }
 const FUEL_LABELS: Record<string, string> = {
   petrol: "Petrol",
@@ -1123,6 +1155,9 @@ const Step6 = ({ form, set }: Step6Props) => (
         label="Vehicle Type"
         value={VEHICLE_TYPE_LABELS[form.vehicleType] ?? form.vehicleType}
       />
+      {form.vehicleSubCategory && (
+        <ReviewRow label="Sub-Category" value={form.vehicleSubCategory} />
+      )}
       <ReviewRow
         label="Fuel"
         value={FUEL_LABELS[form.fuelType] ?? form.fuelType}
@@ -1605,6 +1640,9 @@ export const PSNewSeizure = () => {
                 onVahanFetch={handleVahanFetch}
                 fetching={fetchingVahan}
                 onRegNoBlur={() => checkForDuplicate(form.registrationNumber)}
+                onVehicleTypeChange={(type) =>
+                  patchForm({ vehicleType: type, vehicleSubCategory: "" })
+                }
               />
             )}
             {currentStep.id === "seizure" && (

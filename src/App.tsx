@@ -58,6 +58,7 @@ import {
   RTOForwarding,
   RTOInspectionRegister,
   AUCAuctionProposal,
+  FinSaleRegister,
 } from "./screens"
 
 import { RouteGuard, RequireAuth } from "./routes/AppRoutes"
@@ -188,7 +189,7 @@ const PROTECTED_ROUTES: Array<{
 
     element: <AUCSaleConfirmation />,
 
-    roles: ["AuctionCell"],
+    roles: ["AuctionCell", "Finance", "Admin"],
   },
 
   { path: "/fin-dashboard", element: <FinDashboard />, roles: ["Finance"] },
@@ -228,31 +229,31 @@ const PROTECTED_ROUTES: Array<{
   {
     path: "/ps-unclaimed-register",
     element: <PSUnclaimedRegister />,
-    roles: ["PS", "SHO", "Legal"],
+    roles: ["PS", "SHO", "Legal", "CommitteeMember", "DCP", "Admin"],
   },
 
   {
     path: "/auc-proclamation",
     element: <AUCProclamationMgmt />,
-    roles: ["AuctionCell", "Legal", "SHO"],
+    roles: ["AuctionCell", "Legal", "SHO", "CommitteeMember", "DCP", "Admin"],
   },
 
   {
     path: "/legal-court-stays",
     element: <CourtStayRegister />,
-    roles: ["Legal", "Admin"],
+    roles: ["Legal", "DCP", "Admin"],
   },
 
   {
     path: "/fin-emd-refunds",
     element: <FinEMDRefundQueue />,
-    roles: ["Finance", "Admin"],
+    roles: ["Finance", "DCP", "Admin"],
   },
 
   {
     path: "/fin-payment-defaults",
     element: <FinPaymentDefaults />,
-    roles: ["Finance", "AuctionCell", "Admin"],
+    roles: ["Finance", "AuctionCell", "DCP", "Admin"],
   },
 
   {
@@ -276,7 +277,13 @@ const PROTECTED_ROUTES: Array<{
   {
     path: "/auc-proposals",
     element: <AUCAuctionProposal />,
-    roles: ["AuctionCell", "Admin", "DCP"],
+    roles: ["AuctionCell", "Admin", "DCP", "CommitteeMember"],
+  },
+
+  {
+    path: "/fin-sale-register",
+    element: <FinSaleRegister />,
+    roles: ["Finance", "DCP", "Admin"],
   },
 ]
 

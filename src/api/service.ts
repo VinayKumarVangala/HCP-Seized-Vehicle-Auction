@@ -895,7 +895,7 @@ export class ApiService implements ServiceMethods {
   }
 
   async calculateNoticeSchedule(
-    vehicleType: "2W" | "4W" | "Commercial",
+    vehicleType: string,
     crimeType: string,
     issueDateNotice1: string,
   ): Promise<NoticeSchedule> {

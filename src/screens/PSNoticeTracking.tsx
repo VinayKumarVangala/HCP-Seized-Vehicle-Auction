@@ -217,7 +217,7 @@ const NoticePanel = ({ record, notices, onRefresh }: NoticePanelProps) => {
     if (record.vehicle?.vehicleType && record.status === "tgpau_cleared" && notices.length === 0) {
       apiService
         .calculateNoticeSchedule(
-          record.vehicle.vehicleType as "2W" | "4W" | "Commercial",
+          record.vehicle.vehicleType,
           "general",
           new Date().toISOString(),
         )

@@ -1,6 +1,16 @@
 import { pgTable, pgEnum, text, timestamp, integer, numeric, boolean, uuid, jsonb } from "drizzle-orm/pg-core"
 
-export const vehicleTypeEnum = pgEnum("vehicle_type", ["2W", "4W", "Commercial"])
+export const vehicleTypeEnum = pgEnum("vehicle_type", [
+  "2W",
+  "3W",
+  "LMV",
+  "LGV",
+  "MMV",
+  "HMV",
+  "Farm",
+  "Construction",
+  "Special",
+])
 
 export const sourceDepartmentEnum = pgEnum("source_department", [
   "Traffic",
@@ -49,6 +59,7 @@ export const vehicles = pgTable("vehicles", {
   fitnessExpiry: text("fitness_expiry"),
   hypothecation: text("hypothecation"),
   currentValue: numeric("current_value", { precision: 12, scale: 2 }),
+  vehicleSubCategory: text("vehicle_sub_category"),
   vahanVerified: boolean("vahan_verified").notNull().default(false),
   vahanData: jsonb("vahan_data"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

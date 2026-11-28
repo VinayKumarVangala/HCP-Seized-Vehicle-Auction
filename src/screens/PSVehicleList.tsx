@@ -91,7 +91,19 @@ export const PSVehicleList = () => {
     { key: "registrationNumber", label: "Registration No.", sortable: true },
     { key: "make", label: "Make", sortable: true },
     { key: "model", label: "Model", sortable: true },
-    { key: "vehicleType", label: "Type", sortable: true },
+    {
+      key: "vehicleType",
+      label: "Type",
+      sortable: true,
+      render: (row: Vehicle) => (
+        <div>
+          <span>{row.vehicleType}</span>
+          {row.vehicleSubCategory && (
+            <div className="text-xs text-muted-foreground">{row.vehicleSubCategory}</div>
+          )}
+        </div>
+      ),
+    },
     { key: "ownerName", label: "Owner", sortable: true },
     {
       key: "currentValue",
@@ -199,9 +211,15 @@ export const PSVehicleList = () => {
           <Select
             placeholder="Vehicle type"
             options={[
-              { value: "2W", label: "2-Wheeler" },
-              { value: "4W", label: "4-Wheeler" },
-              { value: "Commercial", label: "Commercial" },
+              { value: "2W", label: "Two-Wheeler" },
+              { value: "3W", label: "Three-Wheeler" },
+              { value: "LMV", label: "Light Motor Vehicle" },
+              { value: "LGV", label: "Light Goods Vehicle" },
+              { value: "MMV", label: "Medium Motor Vehicle" },
+              { value: "HMV", label: "Heavy Motor Vehicle" },
+              { value: "Farm", label: "Farm Equipment" },
+              { value: "Construction", label: "Construction Equipment" },
+              { value: "Special", label: "Special Purpose" },
             ]}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as VehicleType | "")}
