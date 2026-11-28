@@ -14,6 +14,8 @@ import type {
   SeizureUpdateInput,
   Notice,
   NoticeCreateInput,
+  NoticeServiceInput,
+  OwnerResponseInput,
   AuctionLot,
   AuctionLotCreateInput,
   Bid,
@@ -42,6 +44,11 @@ import type {
   CollectionRecord,
   CollectionRecordCreateInput,
   CollectionRecordFilters,
+  TGPAUVerification,
+  TGPAUCreateInput,
+  TGPAUVerificationResult,
+  TGPAUClearanceStatus,
+  NoticeSchedule,
 } from "./types"
 import { mockStore } from "./mockStore"
 import type { ActivityLogEntry, ActivityLogType } from "./mockStore"
@@ -783,6 +790,157 @@ export class ApiService implements ServiceMethods {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     })
+    return res.json()
+  }
+
+  // ── TGPAU Verifications ───────────────────────────────────────────────────
+
+  async getTGPAUVerifications(collectionRecordId: string): Promise<TGPAUVerification[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/tgpau-verifications/collection-record/${collectionRecordId}`)
+    if (!res.ok) return []
+    return res.json()
+  }
+
+  async createTGPAUVerification(data: TGPAUCreateInput): Promise<TGPAUVerification> {
+    if (this.useMock) throw new Error("TGPAU verifications require real backend")
+    const res = await fetch(`${API_BASE}/v1/tgpau-verifications`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Create failed")
+    }
+    return res.json()
+  }
+
+  async updateTGPAUResult(
+    id: string,
+    verificationResult: TGPAUVerificationResult,
+    resultNotes?: string,
+  ): Promise<TGPAUVerification> {
+    if (this.useMock) throw new Error("TGPAU verifications require real backend")
+    const res = await fetch(`${API_BASE}/v1/tgpau-verifications/${id}/result`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ verificationResult, resultNotes }),
+    })
+    return res.json()
+  }
+
+  async updateTGPAUClearance(
+    id: string,
+    clearanceStatus: Exclude<TGPAUClearanceStatus, "pending">,
+    clearanceApprovedByName: string,
+    clearanceNotes?: string,
+  ): Promise<TGPAUVerification> {
+    if (this.useMock) throw new Error("TGPAU verifications require real backend")
+    const res = await fetch(`${API_BASE}/v1/tgpau-verifications/${id}/clearance`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clearanceStatus, clearanceApprovedByName, clearanceNotes }),
+    })
+    return res.json()
+  }
+
+  // ── Notices (Phase 03) ─────────────────────────────────────────────────────
+
+  async getNoticesForRecord(collectionRecordId: string): Promise<Notice[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/notices?collectionRecordId=${collectionRecordId}`)
+    if (!res.ok) return []
+    return res.json()
+  }
+
+  async createNoticeForRecord(data: {
+    collectionRecordId: string
+    noticeSequence: number
+    deliveryMethod: string
+    issueDate: string
+    dueDate: string
+  }): Promise<Notice> {
+    if (this.useMock) throw new Error("Notices require real backend")
+    const res = await fetch(`${API_BASE}/v1/notices`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Create failed")
+    }
+    return res.json()
+  }
+
+  async confirmNoticeService(id: string, data: NoticeServiceInput): Promise<Notice> {
+    if (this.useMock) throw new Error("Notices require real backend")
+    const res = await fetch(`${API_BASE}/v1/notices/${id}/service`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    return res.json()
+  }
+
+  async recordOwnerResponse(id: string, data: OwnerResponseInput): Promise<Notice> {
+    if (this.useMock) throw new Error("Notices require real backend")
+    const res = await fetch(`${API_BASE}/v1/notices/${id}/response`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    return res.json()
+  }
+
+  async calculateNoticeSchedule(
+    vehicleType: "2W" | "4W" | "Commercial",
+    crimeType: string,
+    issueDateNotice1: string,
+  ): Promise<NoticeSchedule> {
+    if (this.useMock) {
+      const base = new Date(issueDateNotice1)
+      const n2 = new Date(base.getTime() + 7 * 86400000)
+      const n3 = new Date(base.getTime() + 14 * 86400000)
+      return {
+        noticesRequired: 3,
+        intervalDays: [7, 7],
+        schedule: [
+          { sequence: 1, issueDate: base.toISOString(), dueDate: new Date(base.getTime() + 7 * 86400000).toISOString() },
+          { sequence: 2, issueDate: n2.toISOString(), dueDate: new Date(n2.getTime() + 7 * 86400000).toISOString() },
+          { sequence: 3, issueDate: n3.toISOString(), dueDate: new Date(n3.getTime() + 7 * 86400000).toISOString() },
+        ],
+        source: "fallback_defaults",
+      }
+    }
+    const res = await fetch(`${API_BASE}/v1/notice-rules/calculate-schedule`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vehicleType, crimeType, issueDateNotice1 }),
+    })
+    return res.json()
+  }
+
+  async checkEligibility(collectionRecordId: string): Promise<{
+    eligible: boolean
+    checks: {
+      shoApproved: boolean
+      tgpauCleared: boolean
+      noticeCount: number
+      noticesComplete: boolean
+      ownerResponseBlocking: boolean
+    }
+    currentStatus: string
+  }> {
+    if (this.useMock) {
+      return {
+        eligible: false,
+        checks: { shoApproved: false, tgpauCleared: false, noticeCount: 0, noticesComplete: false, ownerResponseBlocking: false },
+        currentStatus: "draft",
+      }
+    }
+    const res = await fetch(`${API_BASE}/v1/eligibility/${collectionRecordId}`)
     return res.json()
   }
 }

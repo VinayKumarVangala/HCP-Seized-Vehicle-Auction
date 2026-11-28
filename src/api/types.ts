@@ -63,7 +63,62 @@ export type SeizureStatus = "draft" | "submitted" | "pending_approval" | "approv
 
 export type NoticeType = "registered_post" | "speed_post" | "newspaper"
 
+export type NoticeDeliveryMethod = "registered_post" | "speed_post" | "newspaper" | "hand_delivery"
+
+export type NoticeServiceStatus =
+  | "pending" | "sent" | "service_confirmed" | "service_failed" | "returned_undelivered"
+
 export type NoticeStatus = "pending" | "sent" | "delivered" | "returned" | "failed"
+
+export type OwnerResponseStatus = "no_response" | "owner_responded" | "claim_filed" | "dispute_raised"
+
+export type TGPAUVerificationResult = "clear" | "record_found" | "inconclusive" | "further_required"
+
+export type TGPAUClearanceStatus = "pending" | "cleared" | "blocked" | "escalated"
+
+export interface TGPAUVerification {
+  id: string
+  collectionRecordId: string
+  searchedRegistrationNumber?: string
+  searchedChassisNumber?: string
+  searchedEngineNumber?: string
+  searchedOwnerName?: string
+  verificationResult?: TGPAUVerificationResult
+  resultNotes?: string
+  verifiedBy: string
+  verifiedByName: string
+  verificationDate: string
+  clearanceStatus: TGPAUClearanceStatus
+  clearanceApprovedBy?: string
+  clearanceApprovedByName?: string
+  clearanceDate?: string
+  clearanceNotes?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TGPAUCreateInput {
+  collectionRecordId: string
+  searchedRegistrationNumber?: string
+  searchedChassisNumber?: string
+  searchedEngineNumber?: string
+  searchedOwnerName?: string
+  verifiedByName: string
+  verificationDate: string
+}
+
+export interface NoticeScheduleEntry {
+  sequence: number
+  issueDate: string
+  dueDate: string
+}
+
+export interface NoticeSchedule {
+  noticesRequired: number
+  intervalDays: number[]
+  schedule: NoticeScheduleEntry[]
+  source: "notice_rules" | "fallback_defaults"
+}
 
 export type LotStatus = "draft" | "published" | "live" | "paused" | "closed" | "sold" | "cancelled"
 
@@ -203,7 +258,7 @@ export interface SeizureCreateInput {
 export type CollectionStatus =
   | "draft" | "submitted" | "sho_approved" | "sho_rejected"
   | "notice_1_sent" | "notice_2_sent" | "notice_3_sent"
-  | "tgpau_pending" | "tgpau_verified" | "tgpau_rejected"
+  | "tgpau_pending" | "tgpau_cleared" | "tgpau_verified" | "tgpau_rejected"
   | "claim_period_active" | "claim_period_expired" | "claimed_by_owner"
   | "legal_review" | "legal_cleared" | "court_stay"
   | "rto_forwarded" | "rto_inspected"
@@ -270,26 +325,54 @@ export interface SeizureUpdateInput {
 export interface Notice {
   id: string
   seizureId: string
+  collectionRecordId?: string
+  noticeSequence?: number
   noticeType: NoticeType
+  deliveryMethod?: NoticeDeliveryMethod
   noticeNumber: string
   issueDate: string
   dueDate: string
   status: NoticeStatus
-  deliveryDate?: string
-  deliveryMode?: string
+  serviceStatus?: NoticeServiceStatus
+  serviceDate?: string
+  serviceConfirmedBy?: string
   acknowledgmentNumber?: string
   returnedReason?: string
+  deliveryAttempts?: number
+  ownerResponseStatus?: OwnerResponseStatus
+  ownerResponseDate?: string
+  ownerResponseNotes?: string
+  isFinalNotice?: boolean
+  deliveryDate?: string
+  deliveryMode?: string
   attempts: number
   createdAt: string
   updatedAt: string
 }
 
 export interface NoticeCreateInput {
-  seizureId: string
-  noticeType: NoticeType
+  seizureId?: string
+  collectionRecordId?: string
+  noticeSequence?: number
+  noticeType?: NoticeType
+  deliveryMethod?: NoticeDeliveryMethod
   issueDate: string
   dueDate: string
   deliveryMode?: string
+}
+
+export interface NoticeServiceInput {
+  serviceStatus: NoticeServiceStatus
+  serviceDate?: string
+  acknowledgmentNumber?: string
+  returnedReason?: string
+  deliveryAttempts?: number
+}
+
+export interface OwnerResponseInput {
+  ownerResponseStatus: Exclude<OwnerResponseStatus, "no_response">
+  ownerResponseDate: string
+  ownerResponseNotes?: string
 }
 
 /* ------------------------------------------------------------------ */
