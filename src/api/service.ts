@@ -56,6 +56,25 @@ export type { ActivityLogEntry, ActivityLogType }
 
 const USE_MOCK = import.meta.env.VITE_ENABLE_MOCK_API !== "false"
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api"
+const V1 = `${API_BASE}/v1`
+
+function getStoredToken(): string {
+  try {
+    return localStorage.getItem("svams_token") ?? ""
+  } catch {
+    return ""
+  }
+}
+
+function authFetch(url: string, init?: RequestInit): Promise<Response> {
+  const token = getStoredToken()
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string> | undefined),
+  }
+  if (token) headers["Authorization"] = `Bearer ${token}`
+  return fetch(url, { ...init, headers })
+}
 
 type ServiceMethods = {
   login: (creds: LoginCredentials) => Promise<AuthSession>
@@ -119,9 +138,8 @@ export class ApiService implements ServiceMethods {
         employeeId: creds.employeeId,
         password: creds.password,
       })
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await authFetch(`${API_BASE}/auth/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(creds),
     })
     if (!res.ok) throw new Error("Login failed")
@@ -130,45 +148,83 @@ export class ApiService implements ServiceMethods {
 
   async getUser(id: string) {
     if (this.useMock) return mockStore.getUser(id)
-    const res = await fetch(`${API_BASE}/users/${id}`)
+    const res = await authFetch(`${API_BASE}/users/${id}`)
     return res.json()
   }
 
   async getUsers() {
     if (this.useMock) return mockStore.getUsers()
-    const res = await fetch(`${API_BASE}/users`)
+    const res = await authFetch(`${API_BASE}/users`)
     return res.json()
   }
 
   async getVehicles(params?: VehicleFilters) {
     if (this.useMock) return mockStore.getVehicles(params)
     const qs = new URLSearchParams(params as Record<string, string>).toString()
-    const res = await fetch(`${API_BASE}/vehicles?${qs}`)
+    const res = await authFetch(`${V1}/vehicles?${qs}`)
     return res.json()
   }
 
   async getVehicle(id: string) {
     if (this.useMock) return mockStore.getVehicle(id)
-    const res = await fetch(`${API_BASE}/vehicles/${id}`)
+    const res = await authFetch(`${V1}/vehicles/${id}`)
+    return res.json()
+  }
+
+  async createVehicle(data: {
+    registrationNumber: string
+    chassisNumber: string
+    engineNumber: string
+    trNumber?: string
+    vehicleType: string
+    vehicleSubCategory?: string
+    make: string
+    model: string
+    year: number
+    color: string
+    fuelType: string
+    ownerName: string
+    ownerAddress: string
+    ownerPhone?: string
+    rcNumber?: string
+    rcExpiry?: string
+    insuranceNumber?: string
+    insuranceExpiry?: string
+    fitnessNumber?: string
+    fitnessExpiry?: string
+    hypothecation?: string
+    currentValue?: number
+  }): Promise<Vehicle> {
+    if (this.useMock) {
+      return { id: `v-${Date.now()}`, ...data, images: [], vahanVerified: false, cctnsVerified: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } as Vehicle
+    }
+    const res = await authFetch(`${V1}/vehicles`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to create vehicle")
+    }
     return res.json()
   }
 
   async getSeizures(params?: PaginationParams) {
     if (this.useMock) return mockStore.getSeizures(params)
     const qs = new URLSearchParams(params as Record<string, string>).toString()
-    const res = await fetch(`${API_BASE}/seizures?${qs}`)
+    const res = await authFetch(`${API_BASE}/seizures?${qs}`)
     return res.json()
   }
 
   async getSeizure(id: string) {
     if (this.useMock) return mockStore.getSeizure(id)
-    const res = await fetch(`${API_BASE}/seizures/${id}`)
+    const res = await authFetch(`${API_BASE}/seizures/${id}`)
     return res.json()
   }
 
   async createSeizure(data: SeizureCreateInput) {
     if (this.useMock) return mockStore.createSeizure(data as Partial<Seizure>)
-    const res = await fetch(`${API_BASE}/seizures`, {
+    const res = await authFetch(`${API_BASE}/seizures`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -178,7 +234,7 @@ export class ApiService implements ServiceMethods {
 
   async updateSeizure(id: string, data: SeizureUpdateInput) {
     if (this.useMock) return mockStore.updateSeizure(id, data)
-    const res = await fetch(`${API_BASE}/seizures/${id}`, {
+    const res = await authFetch(`${API_BASE}/seizures/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -188,13 +244,13 @@ export class ApiService implements ServiceMethods {
 
   async getNotices(seizureId: string) {
     if (this.useMock) return mockStore.getNotices(seizureId)
-    const res = await fetch(`${API_BASE}/seizures/${seizureId}/notices`)
+    const res = await authFetch(`${API_BASE}/seizures/${seizureId}/notices`)
     return res.json()
   }
 
   async createNotice(data: NoticeCreateInput) {
     if (this.useMock) return mockStore.createNotice(data)
-    const res = await fetch(`${API_BASE}/notices`, {
+    const res = await authFetch(`${API_BASE}/notices`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -204,7 +260,7 @@ export class ApiService implements ServiceMethods {
 
   async updateNotice(id: string, data: Partial<Notice>) {
     if (this.useMock) return mockStore.updateNotice(id, data)
-    const res = await fetch(`${API_BASE}/notices/${id}`, {
+    const res = await authFetch(`${API_BASE}/notices/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -215,19 +271,19 @@ export class ApiService implements ServiceMethods {
   async getLots(params?: PaginationParams) {
     if (this.useMock) return mockStore.getLots(params)
     const qs = new URLSearchParams(params as Record<string, string>).toString()
-    const res = await fetch(`${API_BASE}/lots?${qs}`)
+    const res = await authFetch(`${API_BASE}/lots?${qs}`)
     return res.json()
   }
 
   async getLot(id: string) {
     if (this.useMock) return mockStore.getLot(id)
-    const res = await fetch(`${API_BASE}/lots/${id}`)
+    const res = await authFetch(`${API_BASE}/lots/${id}`)
     return res.json()
   }
 
   async createLot(data: AuctionLotCreateInput) {
     if (this.useMock) return mockStore.createLot(data)
-    const res = await fetch(`${API_BASE}/lots`, {
+    const res = await authFetch(`${API_BASE}/lots`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -237,7 +293,7 @@ export class ApiService implements ServiceMethods {
 
   async updateLot(id: string, data: Partial<AuctionLot>) {
     if (this.useMock) return mockStore.updateLot(id, data)
-    const res = await fetch(`${API_BASE}/lots/${id}`, {
+    const res = await authFetch(`${API_BASE}/lots/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -247,13 +303,13 @@ export class ApiService implements ServiceMethods {
 
   async getBids(lotId: string) {
     if (this.useMock) return mockStore.getBids(lotId)
-    const res = await fetch(`${API_BASE}/lots/${lotId}/bids`)
+    const res = await authFetch(`${API_BASE}/lots/${lotId}/bids`)
     return res.json()
   }
 
   async placeBid(data: BidCreateInput) {
     if (this.useMock) return mockStore.placeBid(data)
-    const res = await fetch(`${API_BASE}/bids`, {
+    const res = await authFetch(`${API_BASE}/bids`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -263,13 +319,13 @@ export class ApiService implements ServiceMethods {
 
   async getNoticeRules() {
     if (this.useMock) return mockStore.getNoticeRules()
-    const res = await fetch(`${API_BASE}/notice-rules`)
+    const res = await authFetch(`${V1}/notice-rules`)
     return res.json()
   }
 
   async updateNoticeRule(id: string, data: Partial<NoticeRule>) {
     if (this.useMock) return mockStore.updateNoticeRule(id, data)
-    const res = await fetch(`${API_BASE}/notice-rules/${id}`, {
+    const res = await authFetch(`${V1}/notice-rules/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -280,13 +336,13 @@ export class ApiService implements ServiceMethods {
   async getAuditLogs(params?: PaginationParams) {
     if (this.useMock) return mockStore.getAuditLogs(params)
     const qs = new URLSearchParams(params as Record<string, string>).toString()
-    const res = await fetch(`${API_BASE}/audit-logs?${qs}`)
+    const res = await authFetch(`${API_BASE}/audit-logs?${qs}`)
     return res.json()
   }
 
   async addAuditLog(data: Partial<AuditLog>) {
     if (this.useMock) return mockStore.addAuditLog(data)
-    const res = await fetch(`${API_BASE}/audit-logs`, {
+    const res = await authFetch(`${API_BASE}/audit-logs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -297,13 +353,13 @@ export class ApiService implements ServiceMethods {
   async getNotifications(recipientRole?: RoleCode) {
     if (this.useMock) return mockStore.getNotifications(recipientRole)
     const qs = recipientRole ? `?role=${recipientRole}` : ""
-    const res = await fetch(`${API_BASE}/notifications${qs}`)
+    const res = await authFetch(`${API_BASE}/notifications${qs}`)
     return res.json()
   }
 
   async createNotification(data: Partial<Notification>) {
     if (this.useMock) return mockStore.createNotification(data)
-    const res = await fetch(`${API_BASE}/notifications`, {
+    const res = await authFetch(`${API_BASE}/notifications`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -313,25 +369,25 @@ export class ApiService implements ServiceMethods {
 
   async markNotificationRead(id: string) {
     if (this.useMock) return mockStore.markNotificationRead(id)
-    await fetch(`${API_BASE}/notifications/${id}/read`, { method: "POST" })
+    await authFetch(`${API_BASE}/notifications/${id}/read`, { method: "POST" })
   }
 
   async getPSDashboardStats() {
     if (this.useMock) return mockStore.getPSDashboardStats()
-    const res = await fetch(`${API_BASE}/ps/dashboard-stats`)
+    const res = await authFetch(`${API_BASE}/ps/dashboard-stats`)
     return res.json()
   }
 
   async getActivityLog(limit?: number) {
     if (this.useMock) return mockStore.getActivityLog(limit)
     const qs = limit ? `?limit=${limit}` : ""
-    const res = await fetch(`${API_BASE}/activity-log${qs}`)
+    const res = await authFetch(`${API_BASE}/activity-log${qs}`)
     return res.json()
   }
 
   async addActivityLog(entry: Omit<ActivityLogEntry, "id">) {
     if (this.useMock) return mockStore.addActivityLog(entry)
-    const res = await fetch(`${API_BASE}/activity-log`, {
+    const res = await authFetch(`${API_BASE}/activity-log`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(entry),
@@ -346,7 +402,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<VehicleConditionRecord | undefined> {
     if (this.useMock) return mockStore.getVehicleCondition(seizureId)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/seizures/${seizureId}/condition`)
+    const res = await authFetch(`${API_BASE}/seizures/${seizureId}/condition`)
     return res.json()
   }
 
@@ -355,7 +411,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<VehicleConditionRecord> {
     if (this.useMock) return mockStore.createVehicleCondition(data)
     // TODO: real backend
-    const res = await fetch(
+    const res = await authFetch(
       `${API_BASE}/seizures/${data.seizureId}/condition`,
       {
         method: "POST",
@@ -372,7 +428,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<VehicleConditionRecord> {
     if (this.useMock) return mockStore.updateVehicleCondition(conditionId, data)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/conditions/${conditionId}`, {
+    const res = await authFetch(`${API_BASE}/conditions/${conditionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -385,7 +441,7 @@ export class ApiService implements ServiceMethods {
   async startClaimPeriod(seizureId: string): Promise<Seizure> {
     if (this.useMock) return mockStore.startClaimPeriod(seizureId)
     // TODO: real backend
-    const res = await fetch(
+    const res = await authFetch(
       `${API_BASE}/seizures/${seizureId}/claim-period/start`,
       { method: "POST" },
     )
@@ -400,7 +456,7 @@ export class ApiService implements ServiceMethods {
     if (this.useMock)
       return mockStore.waiveClaimPeriod(seizureId, reason, approvedBy)
     // TODO: real backend
-    const res = await fetch(
+    const res = await authFetch(
       `${API_BASE}/seizures/${seizureId}/claim-period/waive`,
       {
         method: "POST",
@@ -419,7 +475,7 @@ export class ApiService implements ServiceMethods {
     if (this.useMock) return mockStore.getCourtStays(filters)
     // TODO: real backend
     const qs = new URLSearchParams(filters as Record<string, string>).toString()
-    const res = await fetch(`${API_BASE}/court-stays?${qs}`)
+    const res = await authFetch(`${API_BASE}/court-stays?${qs}`)
     return res.json()
   }
 
@@ -428,7 +484,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<CourtStay> {
     if (this.useMock) return mockStore.createCourtStay(data)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/court-stays`, {
+    const res = await authFetch(`${API_BASE}/court-stays`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -444,7 +500,7 @@ export class ApiService implements ServiceMethods {
     if (this.useMock)
       return mockStore.vacateCourtStay(stayId, vacateReason, vacatedBy)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/court-stays/${stayId}/vacate`, {
+    const res = await authFetch(`${API_BASE}/court-stays/${stayId}/vacate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ vacateReason, vacatedBy }),
@@ -458,7 +514,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<AuctionLot> {
     if (this.useMock) return mockStore.placeLotOnCourtHold(lotId, stayId)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/lots/${lotId}/court-hold`, {
+    const res = await authFetch(`${API_BASE}/lots/${lotId}/court-hold`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stayId }),
@@ -473,7 +529,7 @@ export class ApiService implements ServiceMethods {
     if (this.useMock)
       return mockStore.releaseLotFromCourtHold(lotId, resolution)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/lots/${lotId}/court-hold/release`, {
+    const res = await authFetch(`${API_BASE}/lots/${lotId}/court-hold/release`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ resolution }),
@@ -490,7 +546,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<BidResult> {
     if (this.useMock) return mockStore.placeBidAtomic(lotId, bidderId, amount)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/bids/atomic`, {
+    const res = await authFetch(`${API_BASE}/bids/atomic`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lotId, bidderId, amount }),
@@ -506,7 +562,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<AutoBidConfig | undefined> {
     if (this.useMock) return mockStore.getAutoBid(lotId, bidderId)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`)
+    const res = await authFetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`)
     return res.json()
   }
 
@@ -517,7 +573,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<AutoBidConfig> {
     if (this.useMock) return mockStore.setAutoBid(lotId, bidderId, maxAmount)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/lots/${lotId}/auto-bid`, {
+    const res = await authFetch(`${API_BASE}/lots/${lotId}/auto-bid`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bidderId, maxAmount }),
@@ -528,7 +584,7 @@ export class ApiService implements ServiceMethods {
   async cancelAutoBid(lotId: string, bidderId: string): Promise<void> {
     if (this.useMock) return mockStore.cancelAutoBid(lotId, bidderId)
     // TODO: real backend
-    await fetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`, {
+    await authFetch(`${API_BASE}/lots/${lotId}/auto-bid/${bidderId}`, {
       method: "DELETE",
     })
   }
@@ -545,7 +601,7 @@ export class ApiService implements ServiceMethods {
     if (filters?.bidderId) params["bidderId"] = filters.bidderId
     if (filters?.search) params["search"] = filters.search
     const qs = new URLSearchParams(params).toString()
-    const res = await fetch(`${API_BASE}/emd-refunds?${qs}`)
+    const res = await authFetch(`${V1}/emd-refunds?${qs}`)
     return res.json()
   }
 
@@ -554,7 +610,7 @@ export class ApiService implements ServiceMethods {
     initiatedBy: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.initiateRefund(refundId, initiatedBy)
-    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/initiate`, {
+    const res = await authFetch(`${V1}/emd-refunds/${refundId}/initiate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initiatedBy }),
@@ -567,7 +623,7 @@ export class ApiService implements ServiceMethods {
     utrNumber: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.completeRefund(refundId, utrNumber)
-    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/complete`, {
+    const res = await authFetch(`${V1}/emd-refunds/${refundId}/complete`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ utrNumber }),
@@ -580,7 +636,7 @@ export class ApiService implements ServiceMethods {
     failureReason: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.failRefund(refundId, failureReason)
-    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/fail`, {
+    const res = await authFetch(`${V1}/emd-refunds/${refundId}/fail`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ failureReason }),
@@ -593,7 +649,7 @@ export class ApiService implements ServiceMethods {
     forfeitReason: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.forfeitEMD(refundId, forfeitReason)
-    const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/forfeit`, {
+    const res = await authFetch(`${V1}/emd-refunds/${refundId}/forfeit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ forfeitReason }),
@@ -611,7 +667,7 @@ export class ApiService implements ServiceMethods {
     if (filters?.paymentStatus) params["paymentStatus"] = filters.paymentStatus
     if (filters?.lotId) params["lotId"] = filters.lotId
     const qs = new URLSearchParams(params).toString()
-    const res = await fetch(`${API_BASE}/sale-confirmations?${qs}`)
+    const res = await authFetch(`${V1}/sale-confirmations?${qs}`)
     return res.json()
   }
 
@@ -622,8 +678,8 @@ export class ApiService implements ServiceMethods {
   ): Promise<SaleConfirmation> {
     if (this.useMock)
       return mockStore.markSalePaid(confirmationId, utrNumber, amount)
-    const res = await fetch(
-      `${API_BASE}/sale-confirmations/${confirmationId}/pay`,
+    const res = await authFetch(
+      `${V1}/sale-confirmations/${confirmationId}/pay`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -638,8 +694,8 @@ export class ApiService implements ServiceMethods {
     action: "offered_to_h2" | "relisted" | "cancelled",
   ): Promise<SaleConfirmation> {
     if (this.useMock) return mockStore.handleDefault(confirmationId, action)
-    const res = await fetch(
-      `${API_BASE}/sale-confirmations/${confirmationId}/default`,
+    const res = await authFetch(
+      `${V1}/sale-confirmations/${confirmationId}/default`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -654,7 +710,7 @@ export class ApiService implements ServiceMethods {
   async getWatchlist(bidderId: string): Promise<WatchlistItem[]> {
     if (this.useMock) return mockStore.getWatchlist(bidderId)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/bidders/${bidderId}/watchlist`)
+    const res = await authFetch(`${API_BASE}/bidders/${bidderId}/watchlist`)
     return res.json()
   }
 
@@ -664,7 +720,7 @@ export class ApiService implements ServiceMethods {
   ): Promise<WatchlistItem> {
     if (this.useMock) return mockStore.addToWatchlist(bidderId, lotId)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/bidders/${bidderId}/watchlist`, {
+    const res = await authFetch(`${API_BASE}/bidders/${bidderId}/watchlist`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lotId }),
@@ -675,7 +731,7 @@ export class ApiService implements ServiceMethods {
   async removeFromWatchlist(bidderId: string, lotId: string): Promise<void> {
     if (this.useMock) return mockStore.removeFromWatchlist(bidderId, lotId)
     // TODO: real backend
-    await fetch(`${API_BASE}/bidders/${bidderId}/watchlist/${lotId}`, {
+    await authFetch(`${API_BASE}/bidders/${bidderId}/watchlist/${lotId}`, {
       method: "DELETE",
     })
   }
@@ -685,14 +741,14 @@ export class ApiService implements ServiceMethods {
   async getSystemConfig(): Promise<SystemConfig> {
     if (this.useMock) return mockStore.getSystemConfig()
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/system/config`)
+    const res = await authFetch(`${API_BASE}/system/config`)
     return res.json()
   }
 
   async updateSystemConfig(data: Partial<SystemConfig>): Promise<SystemConfig> {
     if (this.useMock) return mockStore.updateSystemConfig(data)
     // TODO: real backend
-    const res = await fetch(`${API_BASE}/system/config`, {
+    const res = await authFetch(`${API_BASE}/system/config`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -704,7 +760,7 @@ export class ApiService implements ServiceMethods {
 
   async getEligibleVehicles(): Promise<Seizure[]> {
     if (this.useMock) return mockStore.getEligibleVehicles()
-    const res = await fetch(`${API_BASE}/seizures/eligible`)
+    const res = await authFetch(`${API_BASE}/seizures/eligible`)
     return res.json()
   }
 
@@ -712,14 +768,14 @@ export class ApiService implements ServiceMethods {
 
   async getDepartments(): Promise<Department[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/departments`)
+    const res = await authFetch(`${V1}/departments`)
     if (!res.ok) return []
     return res.json()
   }
 
   async getPoliceStations(): Promise<PoliceStation[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/police-stations`)
+    const res = await authFetch(`${V1}/police-stations`)
     if (!res.ok) return []
     return res.json()
   }
@@ -733,13 +789,13 @@ export class ApiService implements ServiceMethods {
       return { data: [], total: 0, page: 1, limit: 25, totalPages: 0 }
     }
     const qs = new URLSearchParams(filters as Record<string, string>).toString()
-    const res = await fetch(`${API_BASE}/v1/collection-records?${qs}`)
+    const res = await authFetch(`${V1}/collection-records?${qs}`)
     return res.json()
   }
 
   async getCollectionRecord(id: string): Promise<CollectionRecord | undefined> {
     if (this.useMock) return undefined
-    const res = await fetch(`${API_BASE}/v1/collection-records/${id}`)
+    const res = await authFetch(`${V1}/collection-records/${id}`)
     if (!res.ok) return undefined
     return res.json()
   }
@@ -750,7 +806,7 @@ export class ApiService implements ServiceMethods {
     if (this.useMock) {
       throw new Error("Collection records require the real backend (Phase 02+)")
     }
-    const res = await fetch(`${API_BASE}/v1/collection-records`, {
+    const res = await authFetch(`${V1}/collection-records`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -770,7 +826,7 @@ export class ApiService implements ServiceMethods {
     if (this.useMock) {
       throw new Error("Collection records require the real backend (Phase 02+)")
     }
-    const res = await fetch(`${API_BASE}/v1/collection-records/${id}/status`, {
+    const res = await authFetch(`${V1}/collection-records/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status, ...opts }),
@@ -785,7 +841,7 @@ export class ApiService implements ServiceMethods {
     excludeId?: string
   }): Promise<{ duplicates: Pick<Vehicle, "id" | "registrationNumber" | "chassisNumber" | "engineNumber" | "make" | "model">[] }> {
     if (this.useMock) return { duplicates: [] }
-    const res = await fetch(`${API_BASE}/v1/vehicles/check-duplicate`, {
+    const res = await authFetch(`${V1}/vehicles/check-duplicate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
@@ -797,14 +853,14 @@ export class ApiService implements ServiceMethods {
 
   async getTGPAUVerifications(collectionRecordId: string): Promise<TGPAUVerification[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/tgpau-verifications/collection-record/${collectionRecordId}`)
+    const res = await authFetch(`${V1}/tgpau-verifications/collection-record/${collectionRecordId}`)
     if (!res.ok) return []
     return res.json()
   }
 
   async createTGPAUVerification(data: TGPAUCreateInput): Promise<TGPAUVerification> {
     if (this.useMock) throw new Error("TGPAU verifications require real backend")
-    const res = await fetch(`${API_BASE}/v1/tgpau-verifications`, {
+    const res = await authFetch(`${V1}/tgpau-verifications`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -822,7 +878,7 @@ export class ApiService implements ServiceMethods {
     resultNotes?: string,
   ): Promise<TGPAUVerification> {
     if (this.useMock) throw new Error("TGPAU verifications require real backend")
-    const res = await fetch(`${API_BASE}/v1/tgpau-verifications/${id}/result`, {
+    const res = await authFetch(`${V1}/tgpau-verifications/${id}/result`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ verificationResult, resultNotes }),
@@ -837,7 +893,7 @@ export class ApiService implements ServiceMethods {
     clearanceNotes?: string,
   ): Promise<TGPAUVerification> {
     if (this.useMock) throw new Error("TGPAU verifications require real backend")
-    const res = await fetch(`${API_BASE}/v1/tgpau-verifications/${id}/clearance`, {
+    const res = await authFetch(`${V1}/tgpau-verifications/${id}/clearance`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clearanceStatus, clearanceApprovedByName, clearanceNotes }),
@@ -849,7 +905,7 @@ export class ApiService implements ServiceMethods {
 
   async getNoticesForRecord(collectionRecordId: string): Promise<Notice[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/notices?collectionRecordId=${collectionRecordId}`)
+    const res = await authFetch(`${V1}/notices?collectionRecordId=${collectionRecordId}`)
     if (!res.ok) return []
     return res.json()
   }
@@ -862,7 +918,7 @@ export class ApiService implements ServiceMethods {
     dueDate: string
   }): Promise<Notice> {
     if (this.useMock) throw new Error("Notices require real backend")
-    const res = await fetch(`${API_BASE}/v1/notices`, {
+    const res = await authFetch(`${V1}/notices`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -876,7 +932,7 @@ export class ApiService implements ServiceMethods {
 
   async confirmNoticeService(id: string, data: NoticeServiceInput): Promise<Notice> {
     if (this.useMock) throw new Error("Notices require real backend")
-    const res = await fetch(`${API_BASE}/v1/notices/${id}/service`, {
+    const res = await authFetch(`${V1}/notices/${id}/service`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -886,7 +942,7 @@ export class ApiService implements ServiceMethods {
 
   async recordOwnerResponse(id: string, data: OwnerResponseInput): Promise<Notice> {
     if (this.useMock) throw new Error("Notices require real backend")
-    const res = await fetch(`${API_BASE}/v1/notices/${id}/response`, {
+    const res = await authFetch(`${V1}/notices/${id}/response`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -914,7 +970,7 @@ export class ApiService implements ServiceMethods {
         source: "fallback_defaults",
       }
     }
-    const res = await fetch(`${API_BASE}/v1/notice-rules/calculate-schedule`, {
+    const res = await authFetch(`${V1}/notice-rules/calculate-schedule`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ vehicleType, crimeType, issueDateNotice1 }),
@@ -940,7 +996,7 @@ export class ApiService implements ServiceMethods {
         currentStatus: "draft",
       }
     }
-    const res = await fetch(`${API_BASE}/v1/eligibility/${collectionRecordId}`)
+    const res = await authFetch(`${V1}/eligibility/${collectionRecordId}`)
     return res.json()
   }
 
@@ -954,7 +1010,7 @@ export class ApiService implements ServiceMethods {
     const qs = new URLSearchParams()
     if (params?.status) qs.set("status", params.status)
     if (params?.collectionRecordId) qs.set("collectionRecordId", params.collectionRecordId)
-    const res = await fetch(`${API_BASE}/v1/unclaimed-classifications?${qs}`)
+    const res = await authFetch(`${V1}/unclaimed-classifications?${qs}`)
     return res.json()
   }
 
@@ -962,7 +1018,7 @@ export class ApiService implements ServiceMethods {
     data: import("./types").UnclaimedClassificationCreateInput,
   ): Promise<import("./types").UnclaimedClassification> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/unclaimed-classifications`, {
+    const res = await authFetch(`${V1}/unclaimed-classifications`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -979,7 +1035,7 @@ export class ApiService implements ServiceMethods {
     revocationReason: string,
   ): Promise<import("./types").UnclaimedClassification> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/unclaimed-classifications/${id}/revoke`, {
+    const res = await authFetch(`${V1}/unclaimed-classifications/${id}/revoke`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ revocationReason }),
@@ -995,19 +1051,19 @@ export class ApiService implements ServiceMethods {
 
   async getProclamationBatches(): Promise<import("./types").ProclamationBatch[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/proclamation-batches`)
+    const res = await authFetch(`${V1}/proclamation-batches`)
     return res.json()
   }
 
   async getProclamationBatch(id: string): Promise<import("./types").ProclamationBatch> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/proclamation-batches/${id}`)
+    const res = await authFetch(`${V1}/proclamation-batches/${id}`)
     return res.json()
   }
 
   async createProclamationBatch(): Promise<import("./types").ProclamationBatch> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/proclamation-batches`, { method: "POST" })
+    const res = await authFetch(`${V1}/proclamation-batches`, { method: "POST" })
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
       throw new Error((err as { message?: string }).message ?? "Failed to create batch")
@@ -1020,7 +1076,7 @@ export class ApiService implements ServiceMethods {
     collectionRecordId: string,
   ): Promise<import("./types").ProclamationBatchVehicle> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/proclamation-batches/${batchId}/vehicles`, {
+    const res = await authFetch(`${V1}/proclamation-batches/${batchId}/vehicles`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ collectionRecordId }),
@@ -1037,7 +1093,7 @@ export class ApiService implements ServiceMethods {
     collectionRecordId: string,
   ): Promise<void> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    await fetch(`${API_BASE}/v1/proclamation-batches/${batchId}/vehicles/${collectionRecordId}`, {
+    await authFetch(`${V1}/proclamation-batches/${batchId}/vehicles/${collectionRecordId}`, {
       method: "DELETE",
     })
   }
@@ -1047,7 +1103,7 @@ export class ApiService implements ServiceMethods {
     data: import("./types").ProclamationStatusUpdateInput,
   ): Promise<import("./types").ProclamationBatch> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/proclamation-batches/${batchId}/status`, {
+    const res = await authFetch(`${V1}/proclamation-batches/${batchId}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1069,13 +1125,13 @@ export class ApiService implements ServiceMethods {
     const qs = new URLSearchParams()
     if (params?.status) qs.set("status", params.status)
     if (params?.collectionRecordId) qs.set("collectionRecordId", params.collectionRecordId)
-    const res = await fetch(`${API_BASE}/v1/ownership-claims?${qs}`)
+    const res = await authFetch(`${V1}/ownership-claims?${qs}`)
     return res.json()
   }
 
   async getOwnershipClaim(id: string): Promise<import("./types").OwnershipClaim> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/ownership-claims/${id}`)
+    const res = await authFetch(`${V1}/ownership-claims/${id}`)
     return res.json()
   }
 
@@ -1083,7 +1139,7 @@ export class ApiService implements ServiceMethods {
     data: import("./types").ClaimCreateInput,
   ): Promise<import("./types").OwnershipClaim> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/ownership-claims`, {
+    const res = await authFetch(`${V1}/ownership-claims`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1097,7 +1153,7 @@ export class ApiService implements ServiceMethods {
 
   private async claimPatch(id: string, endpoint: string, body?: object): Promise<import("./types").OwnershipClaim> {
     if (this.useMock) throw new Error("Mock mode — use real API")
-    const res = await fetch(`${API_BASE}/v1/ownership-claims/${id}/${endpoint}`, {
+    const res = await authFetch(`${V1}/ownership-claims/${id}/${endpoint}`, {
       method: "PATCH",
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
@@ -1141,19 +1197,19 @@ export class ApiService implements ServiceMethods {
 
   async getRTOForwardingBatches(): Promise<import("./types").RTOForwardingBatch[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches`)
+    const res = await authFetch(`${V1}/rto/forwarding-batches`)
     return res.json()
   }
 
   async getRTOForwardingBatch(id: string): Promise<import("./types").RTOForwardingBatch> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches/${id}`)
+    const res = await authFetch(`${V1}/rto/forwarding-batches/${id}`)
     return res.json()
   }
 
   async createRTOForwardingBatch(data: import("./types").RTOForwardingBatchCreateInput): Promise<import("./types").RTOForwardingBatch> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches`, {
+    const res = await authFetch(`${V1}/rto/forwarding-batches`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1167,7 +1223,7 @@ export class ApiService implements ServiceMethods {
 
   async addVehicleToRTOBatch(batchId: string, collectionRecordId: string): Promise<import("./types").RTOForwardingBatchVehicle> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches/${batchId}/vehicles`, {
+    const res = await authFetch(`${V1}/rto/forwarding-batches/${batchId}/vehicles`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ collectionRecordId }),
@@ -1185,13 +1241,13 @@ export class ApiService implements ServiceMethods {
     if (filters?.collectionRecordId) params.set("collectionRecordId", filters.collectionRecordId)
     if (filters?.forwardingBatchId) params.set("forwardingBatchId", filters.forwardingBatchId)
     const qs = params.toString()
-    const res = await fetch(`${API_BASE}/v1/rto/inspections${qs ? `?${qs}` : ""}`)
+    const res = await authFetch(`${V1}/rto/inspections${qs ? `?${qs}` : ""}`)
     return res.json()
   }
 
   async createRTOInspection(data: import("./types").RTOInspectionCreateInput): Promise<import("./types").RTOInspection> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/rto/inspections`, {
+    const res = await authFetch(`${V1}/rto/inspections`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1205,7 +1261,7 @@ export class ApiService implements ServiceMethods {
 
   async issueRTOCertificate(inspectionId: string, data: import("./types").RTOCertificateInput): Promise<import("./types").RTOInspection> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/rto/inspections/${inspectionId}/certificate`, {
+    const res = await authFetch(`${V1}/rto/inspections/${inspectionId}/certificate`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1219,7 +1275,7 @@ export class ApiService implements ServiceMethods {
 
   async getRTOAuctionEligibility(collectionRecordId: string): Promise<import("./types").RTOAuctionEligibility> {
     if (this.useMock) return { canProceed: true, reason: null, classification: "roadworthy" }
-    const res = await fetch(`${API_BASE}/v1/rto/inspection-status/${collectionRecordId}`)
+    const res = await authFetch(`${V1}/rto/inspection-status/${collectionRecordId}`)
     return res.json()
   }
 
@@ -1227,19 +1283,19 @@ export class ApiService implements ServiceMethods {
 
   async getAuctionProposals(): Promise<import("./types").AuctionProposal[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/auction-proposals`)
+    const res = await authFetch(`${V1}/auction-proposals`)
     return res.json()
   }
 
   async getAuctionProposal(id: string): Promise<import("./types").AuctionProposal> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-proposals/${id}`)
+    const res = await authFetch(`${V1}/auction-proposals/${id}`)
     return res.json()
   }
 
   async createAuctionProposal(data: import("./types").AuctionProposalCreateInput): Promise<import("./types").AuctionProposal> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-proposals`, {
+    const res = await authFetch(`${V1}/auction-proposals`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1253,7 +1309,7 @@ export class ApiService implements ServiceMethods {
 
   async addVehicleToProposal(proposalId: string, collectionRecordId: string, reservePrice: number): Promise<import("./types").AuctionProposalVehicle> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-proposals/${proposalId}/vehicles`, {
+    const res = await authFetch(`${V1}/auction-proposals/${proposalId}/vehicles`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ collectionRecordId, reservePrice }),
@@ -1267,14 +1323,14 @@ export class ApiService implements ServiceMethods {
 
   async removeVehicleFromProposal(proposalId: string, collectionRecordId: string): Promise<void> {
     if (this.useMock) return
-    await fetch(`${API_BASE}/v1/auction-proposals/${proposalId}/vehicles/${collectionRecordId}`, {
+    await authFetch(`${V1}/auction-proposals/${proposalId}/vehicles/${collectionRecordId}`, {
       method: "DELETE",
     })
   }
 
   async updateAuctionProposalStatus(proposalId: string, data: import("./types").AuctionProposalStatusUpdateInput): Promise<import("./types").AuctionProposal> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-proposals/${proposalId}/status`, {
+    const res = await authFetch(`${V1}/auction-proposals/${proposalId}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1290,19 +1346,19 @@ export class ApiService implements ServiceMethods {
 
   async getAuctionEvents(): Promise<import("./types").AuctionEvent[]> {
     if (this.useMock) return []
-    const res = await fetch(`${API_BASE}/v1/auction-events`)
+    const res = await authFetch(`${V1}/auction-events`)
     return res.json()
   }
 
   async getAuctionEvent(id: string): Promise<import("./types").AuctionEvent> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-events/${id}`)
+    const res = await authFetch(`${V1}/auction-events/${id}`)
     return res.json()
   }
 
   async createAuctionEvent(data: import("./types").AuctionEventCreateInput): Promise<import("./types").AuctionEvent> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-events`, {
+    const res = await authFetch(`${V1}/auction-events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1316,7 +1372,7 @@ export class ApiService implements ServiceMethods {
 
   async updateAuctionEventStatus(eventId: string, status: import("./types").AuctionEventStatus): Promise<import("./types").AuctionEvent> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-events/${eventId}/status`, {
+    const res = await authFetch(`${V1}/auction-events/${eventId}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
@@ -1330,7 +1386,7 @@ export class ApiService implements ServiceMethods {
 
   async createAuctionLot(eventId: string, data: import("./types").AuctionLotCreateInput2): Promise<import("./types").AuctionLotRecord> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-events/${eventId}/lots`, {
+    const res = await authFetch(`${V1}/auction-events/${eventId}/lots`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -1344,7 +1400,7 @@ export class ApiService implements ServiceMethods {
 
   async recordLotResult(eventId: string, lotId: string, data: import("./types").AuctionLotResultInput): Promise<unknown> {
     if (this.useMock) throw new Error("Not implemented in mock")
-    const res = await fetch(`${API_BASE}/v1/auction-events/${eventId}/lots/${lotId}/result`, {
+    const res = await authFetch(`${V1}/auction-events/${eventId}/lots/${lotId}/result`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),

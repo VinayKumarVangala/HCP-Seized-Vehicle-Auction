@@ -1335,6 +1335,7 @@ export const PSNewSeizure = () => {
   const [reportFile, setReportFile] = useState("")
   const [savingDraft, setSavingDraft] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("")
   const [fetchingVahan, setFetchingVahan] = useState(false)
   const [ownerFetched, setOwnerFetched] = useState(false)
   const [duplicateWarning, setDuplicateWarning] = useState(false)
@@ -1476,26 +1477,39 @@ export const PSNewSeizure = () => {
     setTimeout(() => setSavingDraft(false), 800)
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setSubmitting(true)
-    setTimeout(() => {
-      setSubmitting(false)
-      if (user) {
-        apiService.addActivityLog({
-          type: incomingState.prefillRow ? "csv_import" : "manual_seizure",
-          title: incomingState.prefillRow
-            ? "CSV row saved with documents"
-            : "New seizure registered",
-          description: form.registrationNumber
-            ? `Vehicle ${form.registrationNumber} (${form.make} ${form.model}) submitted for SHO approval`
-            : "New seizure submitted for SHO approval",
-          registrationNumber: form.registrationNumber || undefined,
-          performedBy: user.name,
-          performedByRole: user.role,
-          timestamp: new Date().toISOString(),
-        })
-      }
-      // If in CSV flow and there are more rows, navigate to next row
+    setError("")
+    try {
+      const vehicle = await apiService.createVehicle({
+        registrationNumber: form.registrationNumber,
+        chassisNumber: form.chassisNumber,
+        engineNumber: form.engineNumber,
+        trNumber: form.trNumber || undefined,
+        vehicleType: form.vehicleType,
+        vehicleSubCategory: form.vehicleSubCategory || undefined,
+        make: form.make,
+        model: form.model,
+        year: parseInt(form.year, 10),
+        color: form.color,
+        fuelType: form.fuelType,
+        ownerName: form.ownerName,
+        ownerAddress: form.registeredAddress,
+        ownerPhone: form.mobileNumber || undefined,
+      })
+
+      await apiService.createCollectionRecord({
+        vehicleId: vehicle.id,
+        sourceDepartment: (form.sourceDepartment as "Traffic" | "LawAndOrder" | "Abandoned") || "Traffic",
+        collectedByName: user?.name ?? "",
+        collectionDate: form.seizureDateTime || new Date().toISOString(),
+        collectionLocation: form.placeOfSeizure || "Unknown",
+        collectionReason: form.firNumber ? `FIR: ${form.firNumber}` : "Police seizure",
+        storageLocation: form.storageLocation || form.custodyLocation || "PS compound",
+        firNumber: form.firNumber || undefined,
+        caseReference: form.seizureMemoNumber || undefined,
+      })
+
       if (inCsvFlow && csvRowIndex < csvRows.length - 1) {
         const nextIdx = csvRowIndex + 1
         navigate("/ps-new-seizure", {
@@ -1510,7 +1524,10 @@ export const PSNewSeizure = () => {
       } else {
         navigate("/ps-vehicle-list")
       }
-    }, 1500)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Submission failed")
+      setSubmitting(false)
+    }
   }
 
   const handleCsvJumpTo = (idx: number) => {
@@ -1671,6 +1688,13 @@ export const PSNewSeizure = () => {
               />
             )}
           </div>
+
+          {/* Submit error */}
+          {error && (
+            <div className="mx-6 mb-2 rounded-md bg-destructive/10 text-destructive px-4 py-2 text-sm">
+              {error}
+            </div>
+          )}
 
           {/* Sticky Footer */}
           <div className="sticky bottom-0 border-t border-slate-200 bg-white/90 backdrop-blur-sm px-6 py-4 flex items-center justify-between gap-3">

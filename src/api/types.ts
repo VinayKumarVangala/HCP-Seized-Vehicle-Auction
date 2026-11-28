@@ -303,7 +303,7 @@ export interface CollectionRecord {
 
 export interface CollectionRecordCreateInput {
   vehicleId: string
-  policeStationId: string
+  policeStationId?: string
   sourceDepartment: SourceDepartment
   collectedByName: string
   collectionDate: string

@@ -91,7 +91,7 @@ router.get("/:id", requireAuth, async (req, res) => {
 
 const createSchema = z.object({
   vehicleId: z.string().uuid(),
-  policeStationId: z.string().uuid(),
+  policeStationId: z.string().uuid().optional(),
   sourceDepartment: z.enum(["Traffic", "LawAndOrder", "Abandoned"]),
   collectedByName: z.string().min(1),
   collectionDate: z.string().min(1),
@@ -119,7 +119,7 @@ router.post("/", requireAuth, validate(createSchema), async (req, res) => {
     .values({
       collectionNumber,
       vehicleId: data.vehicleId,
-      policeStationId: data.policeStationId,
+      policeStationId: data.policeStationId ?? req.user.policeStationId ?? (() => { throw new AppError(400, "MISSING_STATION", "policeStationId is required") })(),
       sourceDepartment: data.sourceDepartment,
       collectedBy: req.user.sub,
       collectedByName: data.collectedByName,

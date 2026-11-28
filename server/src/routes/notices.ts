@@ -251,7 +251,7 @@ noticeRulesRouter.get("/", requireAuth, async (_req, res) => {
 })
 
 const scheduleSchema = z.object({
-  vehicleType: z.enum(["2W", "4W", "Commercial"]),
+  vehicleType: z.enum(["2W", "3W", "LMV", "LGV", "MMV", "HMV", "Farm", "Construction", "Special"]),
   crimeType: z.string().default("general"),
   issueDateNotice1: z.string().min(1),
 })

@@ -9,13 +9,15 @@ import { AppError } from "../middleware/error.js"
 
 const router = Router()
 
+const VEHICLE_TYPES = ["2W", "3W", "LMV", "LGV", "MMV", "HMV", "Farm", "Construction", "Special"] as const
+
 const vehicleSearchSchema = z.object({
   search: z.string().optional(),
   registrationNumber: z.string().optional(),
   chassisNumber: z.string().optional(),
   engineNumber: z.string().optional(),
   trNumber: z.string().optional(),
-  vehicleType: z.enum(["2W", "4W", "Commercial"]).optional(),
+  vehicleType: z.enum(VEHICLE_TYPES).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(25),
 })
@@ -75,7 +77,8 @@ const vehicleCreateSchema = z.object({
   chassisNumber: z.string().min(1),
   engineNumber: z.string().min(1),
   trNumber: z.string().optional(),
-  vehicleType: z.enum(["2W", "4W", "Commercial"]),
+  vehicleType: z.enum(VEHICLE_TYPES),
+  vehicleSubCategory: z.string().optional(),
   make: z.string().min(1),
   model: z.string().min(1),
   year: z.number().int().min(1900).max(2030),
@@ -170,6 +173,7 @@ router.post("/", requireAuth, validate(vehicleCreateSchema), async (req, res) =>
       engineNumber: data.engineNumber,
       trNumber: data.trNumber ?? null,
       vehicleType: data.vehicleType,
+      vehicleSubCategory: data.vehicleSubCategory ?? null,
       make: data.make,
       model: data.model,
       year: data.year,
