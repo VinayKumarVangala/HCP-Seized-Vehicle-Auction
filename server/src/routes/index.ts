@@ -11,6 +11,8 @@ import claimsRouter from "./claims.js"
 import rtoRouter from "./rto.js"
 import auctionProposalsRouter from "./auction-proposals.js"
 import auctionEventsRouter from "./auction-events.js"
+import saleConfirmationsRouter from "./sale-confirmations.js"
+import emdRefundsRouter from "./emd-refunds.js"
 
 const router = Router()
 
@@ -33,5 +35,7 @@ router.use("/ownership-claims", claimsRouter)
 router.use("/rto", rtoRouter)
 router.use("/auction-proposals", auctionProposalsRouter)
 router.use("/auction-events", auctionEventsRouter)
+router.use("/sale-confirmations", saleConfirmationsRouter)
+router.use("/emd-refunds", emdRefundsRouter)
 
 export default router

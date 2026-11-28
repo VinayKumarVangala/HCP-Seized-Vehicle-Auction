@@ -230,7 +230,7 @@ router.patch("/:id/status", requireAuth, validate(statusUpdateSchema), async (re
 
   const [updated] = await db
     .update(auctionProposals)
-    .set(updateValues as Parameters<typeof db.update>[0] extends infer T ? (T extends object ? Partial<T> : never) : never)
+    .set(updateValues as unknown as typeof auctionProposals.$inferInsert)
     .where(eq(auctionProposals.id, proposalId))
     .returning()
 

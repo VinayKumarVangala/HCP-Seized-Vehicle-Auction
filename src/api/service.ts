@@ -539,8 +539,12 @@ export class ApiService implements ServiceMethods {
     filters?: EMDRefundFilters,
   ): Promise<PaginatedResponse<EMDRefund>> {
     if (this.useMock) return mockStore.getEMDRefunds(filters)
-    // TODO: real backend
-    const qs = new URLSearchParams(filters as Record<string, string>).toString()
+    const params: Record<string, string> = {}
+    if (filters?.status) params["status"] = filters.status
+    if (filters?.lotId) params["lotId"] = filters.lotId
+    if (filters?.bidderId) params["bidderId"] = filters.bidderId
+    if (filters?.search) params["search"] = filters.search
+    const qs = new URLSearchParams(params).toString()
     const res = await fetch(`${API_BASE}/emd-refunds?${qs}`)
     return res.json()
   }
@@ -550,7 +554,6 @@ export class ApiService implements ServiceMethods {
     initiatedBy: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.initiateRefund(refundId, initiatedBy)
-    // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/initiate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -564,7 +567,6 @@ export class ApiService implements ServiceMethods {
     utrNumber: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.completeRefund(refundId, utrNumber)
-    // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/complete`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -578,7 +580,6 @@ export class ApiService implements ServiceMethods {
     failureReason: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.failRefund(refundId, failureReason)
-    // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/fail`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -592,7 +593,6 @@ export class ApiService implements ServiceMethods {
     forfeitReason: string,
   ): Promise<EMDRefund> {
     if (this.useMock) return mockStore.forfeitEMD(refundId, forfeitReason)
-    // TODO: real backend
     const res = await fetch(`${API_BASE}/emd-refunds/${refundId}/forfeit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -607,8 +607,10 @@ export class ApiService implements ServiceMethods {
     filters?: SaleConfirmationFilters,
   ): Promise<PaginatedResponse<SaleConfirmation>> {
     if (this.useMock) return mockStore.getSaleConfirmations(filters)
-    // TODO: real backend
-    const qs = new URLSearchParams(filters as Record<string, string>).toString()
+    const params: Record<string, string> = {}
+    if (filters?.paymentStatus) params["paymentStatus"] = filters.paymentStatus
+    if (filters?.lotId) params["lotId"] = filters.lotId
+    const qs = new URLSearchParams(params).toString()
     const res = await fetch(`${API_BASE}/sale-confirmations?${qs}`)
     return res.json()
   }
@@ -620,7 +622,6 @@ export class ApiService implements ServiceMethods {
   ): Promise<SaleConfirmation> {
     if (this.useMock)
       return mockStore.markSalePaid(confirmationId, utrNumber, amount)
-    // TODO: real backend
     const res = await fetch(
       `${API_BASE}/sale-confirmations/${confirmationId}/pay`,
       {
@@ -637,7 +638,6 @@ export class ApiService implements ServiceMethods {
     action: "offered_to_h2" | "relisted" | "cancelled",
   ): Promise<SaleConfirmation> {
     if (this.useMock) return mockStore.handleDefault(confirmationId, action)
-    // TODO: real backend
     const res = await fetch(
       `${API_BASE}/sale-confirmations/${confirmationId}/default`,
       {
