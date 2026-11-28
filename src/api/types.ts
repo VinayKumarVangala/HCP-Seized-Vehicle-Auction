@@ -256,16 +256,14 @@ export interface SeizureCreateInput {
 /* ------------------------------------------------------------------ */
 
 export type CollectionStatus =
-  | "draft" | "submitted" | "sho_approved" | "sho_rejected"
+  | "draft" | "submitted" | "pending_sho_approval" | "sho_approved" | "sho_rejected"
+  | "pending_tgpau" | "tgpau_cleared" | "notice_in_progress" | "notices_complete"
   | "notice_1_sent" | "notice_2_sent" | "notice_3_sent"
-  | "tgpau_pending" | "tgpau_cleared" | "tgpau_verified" | "tgpau_rejected"
-  | "claim_period_active" | "claim_period_expired" | "claimed_by_owner"
-  | "legal_review" | "legal_cleared" | "court_stay"
-  | "rto_forwarded" | "rto_inspected"
-  | "unclaimed" | "notices_complete"
-  | "proclamation_pending" | "proclamation_published" | "proclaimed"
-  | "claim_period_active" | "eligible_for_auction" | "in_auction" | "auction_won" | "sold"
-  | "written_off" | "transferred"
+  | "unclaimed" | "proclamation_pending" | "proclamation_published"
+  | "claim_period_active" | "claim_period_expired" | "claim_accepted"
+  | "rto_pending" | "rto_inspected"
+  | "auction_proposal_pending" | "cp_approved" | "in_auction"
+  | "auctioned_sold" | "auctioned_unsold" | "returned_to_owner" | "scrapped" | "court_stay"
 
 export interface CollectionRecord {
   id: string
@@ -454,6 +452,99 @@ export interface ProclamationStatusUpdateInput {
   publicationDate?: string
   claimPeriodDays?: number
   notes?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Ownership Claim (Phase 05)                                        */
+/* ------------------------------------------------------------------ */
+
+export type ClaimType = "owner" | "legal_heir" | "financier" | "insurance" | "other"
+
+export type ClaimStatus =
+  | "filed"
+  | "documents_pending"
+  | "ps_verified"
+  | "ps_rejected"
+  | "forwarded_to_committee"
+  | "committee_approved"
+  | "committee_rejected"
+  | "forwarded_to_dcp"
+  | "dcp_approved"
+  | "dcp_rejected"
+  | "return_authorized"
+  | "vehicle_returned"
+  | "closed"
+
+export interface OwnershipClaim {
+  id: string
+  claimNumber: string
+  collectionRecordId: string
+  claimType: ClaimType
+  claimantName: string
+  claimantAddress: string
+  claimantPhone: string
+  claimantIdType: string
+  claimantIdNumber: string
+  claimDescription: string
+  status: ClaimStatus
+  filedAt: string
+  filedBy: string
+  psVerificationStatus?: string
+  psVerificationNotes?: string
+  psVerifiedBy?: string
+  psVerifiedAt?: string
+  committeeForwardedAt?: string
+  committeeDecision?: string
+  committeeDecisionDate?: string
+  committeeDecisionBy?: string
+  committeeNotes?: string
+  dcpForwardedAt?: string
+  dcpApprovalStatus?: string
+  dcpApprovalReferenceNumber?: string
+  dcpApprovedBy?: string
+  dcpApprovedAt?: string
+  dcpNotes?: string
+  returnAuthorizationNumber?: string
+  returnAuthorizedAt?: string
+  vehicleHandoverDate?: string
+  handoverAcknowledgmentRef?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ClaimCreateInput {
+  collectionRecordId: string
+  claimType: ClaimType
+  claimantName: string
+  claimantAddress: string
+  claimantPhone: string
+  claimantIdType: string
+  claimantIdNumber: string
+  claimDescription: string
+  filedAt: string
+}
+
+export interface PSVerifyInput {
+  psVerificationStatus: "approved" | "rejected"
+  psVerificationNotes?: string
+}
+
+export interface CommitteeDecisionInput {
+  committeeDecision: "approved" | "rejected"
+  committeeDecisionBy: string
+  committeeNotes?: string
+}
+
+export interface DCPDecisionInput {
+  dcpApprovalStatus: "approved" | "rejected"
+  dcpApprovedBy: string
+  dcpApprovalReferenceNumber?: string
+  dcpNotes?: string
+}
+
+export interface HandoverInput {
+  vehicleHandoverDate: string
+  handoverAcknowledgmentRef: string
 }
 
 /* ------------------------------------------------------------------ */

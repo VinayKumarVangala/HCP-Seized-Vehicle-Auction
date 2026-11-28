@@ -47,6 +47,8 @@ import {
   BIDBrowse,
   BIDLotDetail,
   BIDBiddingScreen,
+  ClaimRegister,
+  DCPApprovalQueue,
   PSUnclaimedRegister,
   AUCProclamationMgmt,
   CourtStayRegister,
@@ -206,6 +208,18 @@ const PROTECTED_ROUTES: Array<{
     element: <BIDBiddingScreen />,
 
     roles: ["Bidder"],
+  },
+
+  {
+    path: "/claim-register",
+    element: <ClaimRegister />,
+    roles: ["PS", "SHO", "Legal", "Admin"],
+  },
+
+  {
+    path: "/dcp-approval-queue",
+    element: <DCPApprovalQueue />,
+    roles: ["DCP", "CommitteeMember"],
   },
 
   {

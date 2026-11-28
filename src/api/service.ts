@@ -1058,6 +1058,84 @@ export class ApiService implements ServiceMethods {
     }
     return res.json()
   }
+
+  // ── Phase 05: Ownership Claims ───────────────────────────────────────────────
+
+  async getOwnershipClaims(params?: {
+    status?: import("./types").ClaimStatus
+    collectionRecordId?: string
+  }): Promise<import("./types").OwnershipClaim[]> {
+    if (this.useMock) return []
+    const qs = new URLSearchParams()
+    if (params?.status) qs.set("status", params.status)
+    if (params?.collectionRecordId) qs.set("collectionRecordId", params.collectionRecordId)
+    const res = await fetch(`${API_BASE}/v1/ownership-claims?${qs}`)
+    return res.json()
+  }
+
+  async getOwnershipClaim(id: string): Promise<import("./types").OwnershipClaim> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/ownership-claims/${id}`)
+    return res.json()
+  }
+
+  async fileOwnershipClaim(
+    data: import("./types").ClaimCreateInput,
+  ): Promise<import("./types").OwnershipClaim> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/ownership-claims`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to file claim")
+    }
+    return res.json()
+  }
+
+  private async claimPatch(id: string, endpoint: string, body?: object): Promise<import("./types").OwnershipClaim> {
+    if (this.useMock) throw new Error("Mock mode — use real API")
+    const res = await fetch(`${API_BASE}/v1/ownership-claims/${id}/${endpoint}`, {
+      method: "PATCH",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? `Failed: ${endpoint}`)
+    }
+    return res.json()
+  }
+
+  async psVerifyClaim(id: string, data: import("./types").PSVerifyInput) {
+    return this.claimPatch(id, "ps-verify", data)
+  }
+
+  async forwardToCommittee(id: string) {
+    return this.claimPatch(id, "forward-committee")
+  }
+
+  async recordCommitteeDecision(id: string, data: import("./types").CommitteeDecisionInput) {
+    return this.claimPatch(id, "committee-decision", data)
+  }
+
+  async forwardToDCP(id: string) {
+    return this.claimPatch(id, "forward-dcp")
+  }
+
+  async recordDCPDecision(id: string, data: import("./types").DCPDecisionInput) {
+    return this.claimPatch(id, "dcp-decision", data)
+  }
+
+  async authorizeReturn(id: string) {
+    return this.claimPatch(id, "authorize-return")
+  }
+
+  async recordHandover(id: string, data: import("./types").HandoverInput) {
+    return this.claimPatch(id, "handover", data)
+  }
 }
 
 export const apiService = new ApiService()

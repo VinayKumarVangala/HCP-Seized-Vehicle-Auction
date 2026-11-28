@@ -24,6 +24,7 @@ import {
   Sliders,
   Star,
   Activity,
+  ClipboardIcon as Clipboard,
   type IconComponent,
 } from "./shared/ui"
 
@@ -47,8 +48,8 @@ export const HOME_ROUTES: Record<RoleCode, string> = {
   Finance: "/fin-dashboard",
   Admin: "/adm-dashboard",
   Bidder: "/bid-dashboard",
-  CommitteeMember: "/adm-dashboard",
-  DCP: "/adm-dashboard",
+  CommitteeMember: "/dcp-approval-queue",
+  DCP: "/dcp-approval-queue",
   RTOInspector: "/adm-dashboard",
 }
 
@@ -103,6 +104,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
     {
+      label: "Claim Register",
+      route: "claim-register",
+      icon: Clipboard,
+      section: "Work",
+    },
+    {
       label: "Activity Log",
       route: "ps-activity-log",
       icon: Activity,
@@ -124,6 +131,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
     {
+      label: "Claim Register",
+      route: "claim-register",
+      icon: Clipboard,
+      section: "Work",
+    },
+    {
       label: "Proclamations",
       route: "auc-proclamation",
       icon: Gavel,
@@ -136,6 +149,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       label: "Unclaimed Register",
       route: "ps-unclaimed-register",
       icon: Star,
+      section: "Work",
+    },
+    {
+      label: "Claim Register",
+      route: "claim-register",
+      icon: Clipboard,
       section: "Work",
     },
     {
@@ -243,8 +262,34 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Auctions",
     },
   ],
-  CommitteeMember: [home("adm-dashboard")],
-  DCP: [home("adm-dashboard")],
+  CommitteeMember: [
+    {
+      label: "Review Queue",
+      route: "dcp-approval-queue",
+      icon: Clipboard,
+      section: "Work",
+    },
+    {
+      label: "Claim Register",
+      route: "claim-register",
+      icon: Clipboard,
+      section: "Work",
+    },
+  ],
+  DCP: [
+    {
+      label: "Approval Queue",
+      route: "dcp-approval-queue",
+      icon: Clipboard,
+      section: "Work",
+    },
+    {
+      label: "Claim Register",
+      route: "claim-register",
+      icon: Clipboard,
+      section: "Work",
+    },
+  ],
   RTOInspector: [home("adm-dashboard")],
 }
 
