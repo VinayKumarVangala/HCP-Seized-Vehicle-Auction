@@ -50,7 +50,7 @@ export const HOME_ROUTES: Record<RoleCode, string> = {
   Bidder: "/bid-dashboard",
   CommitteeMember: "/dcp-approval-queue",
   DCP: "/dcp-approval-queue",
-  RTOInspector: "/adm-dashboard",
+  RTOInspector: "/rto-inspection-register",
 }
 
 /** Display names for role codes */
@@ -179,6 +179,18 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
     {
+      label: "RTO Forwarding",
+      route: "rto-forwarding",
+      icon: Car,
+      section: "Work",
+    },
+    {
+      label: "RTO Inspections",
+      route: "rto-inspection-register",
+      icon: Search,
+      section: "Work",
+    },
+    {
       label: "Eligible Vehicles",
       route: "auc-eligible",
       icon: Car,
@@ -290,7 +302,14 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
   ],
-  RTOInspector: [home("adm-dashboard")],
+  RTOInspector: [
+    {
+      label: "Inspection Register",
+      route: "rto-inspection-register",
+      icon: Search,
+      section: "Work",
+    },
+  ],
 }
 
 export const getMenuForRole = (role: RoleCode): NavItem[] =>

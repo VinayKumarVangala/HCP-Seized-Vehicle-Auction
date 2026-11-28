@@ -55,6 +55,8 @@ import {
   FinEMDRefundQueue,
   FinPaymentDefaults,
   AdmAuctionParameters,
+  RTOForwarding,
+  RTOInspectionRegister,
 } from "./screens"
 
 import { RouteGuard, RequireAuth } from "./routes/AppRoutes"
@@ -256,6 +258,18 @@ const PROTECTED_ROUTES: Array<{
     path: "/adm-auction-parameters",
     element: <AdmAuctionParameters />,
     roles: ["Admin"],
+  },
+
+  {
+    path: "/rto-forwarding",
+    element: <RTOForwarding />,
+    roles: ["AuctionCell", "SHO", "Admin"],
+  },
+
+  {
+    path: "/rto-inspection-register",
+    element: <RTOInspectionRegister />,
+    roles: ["RTOInspector", "AuctionCell", "SHO", "Admin"],
   },
 ]
 

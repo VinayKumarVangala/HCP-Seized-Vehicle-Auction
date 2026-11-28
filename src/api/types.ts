@@ -548,6 +548,80 @@ export interface HandoverInput {
 }
 
 /* ------------------------------------------------------------------ */
+/* RTO Inspection (Phase 06)                                         */
+/* ------------------------------------------------------------------ */
+
+export type RTOClassification = "roadworthy" | "scrap"
+export type RTOInspectionStatus = "pending" | "inspected" | "certificate_issued"
+
+export interface RTOForwardingBatch {
+  id: string
+  batchNumber: string
+  forwardedTo: string
+  forwardedAt: string
+  forwardedBy: string
+  forwardedByName: string
+  notes?: string
+  createdAt: string
+  vehicles?: RTOForwardingBatchVehicle[]
+}
+
+export interface RTOForwardingBatchVehicle {
+  id: string
+  batchId: string
+  collectionRecordId: string
+  addedAt: string
+}
+
+export interface RTOInspection {
+  id: string
+  collectionRecordId: string
+  forwardingBatchId?: string
+  inspectionDate: string
+  inspectorName: string
+  inspectorDesignation?: string
+  inspectionFindings: string
+  classification: RTOClassification
+  certificateNumber?: string
+  certificateDate?: string
+  status: RTOInspectionStatus
+  recordedBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface RTOForwardingBatchCreateInput {
+  forwardedTo: string
+  forwardedAt: string
+  forwardedByName: string
+  notes?: string
+}
+
+export interface RTOInspectionCreateInput {
+  collectionRecordId: string
+  forwardingBatchId?: string
+  inspectionDate: string
+  inspectorName: string
+  inspectorDesignation?: string
+  inspectionFindings: string
+  classification: RTOClassification
+  certificateNumber?: string
+  certificateDate?: string
+}
+
+export interface RTOCertificateInput {
+  certificateNumber: string
+  certificateDate: string
+}
+
+export interface RTOAuctionEligibility {
+  canProceed: boolean
+  reason: string | null
+  classification: RTOClassification | null
+  certificateNumber?: string | null
+}
+
+/* ------------------------------------------------------------------ */
 /* Document                                                           */
 /* ------------------------------------------------------------------ */
 

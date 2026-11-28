@@ -1136,6 +1136,92 @@ export class ApiService implements ServiceMethods {
   async recordHandover(id: string, data: import("./types").HandoverInput) {
     return this.claimPatch(id, "handover", data)
   }
+
+  // ── RTO (Phase 06) ──────────────────────────────────────────────────────────
+
+  async getRTOForwardingBatches(): Promise<import("./types").RTOForwardingBatch[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches`)
+    return res.json()
+  }
+
+  async getRTOForwardingBatch(id: string): Promise<import("./types").RTOForwardingBatch> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches/${id}`)
+    return res.json()
+  }
+
+  async createRTOForwardingBatch(data: import("./types").RTOForwardingBatchCreateInput): Promise<import("./types").RTOForwardingBatch> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to create batch")
+    }
+    return res.json()
+  }
+
+  async addVehicleToRTOBatch(batchId: string, collectionRecordId: string): Promise<import("./types").RTOForwardingBatchVehicle> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/rto/forwarding-batches/${batchId}/vehicles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionRecordId }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to add vehicle")
+    }
+    return res.json()
+  }
+
+  async getRTOInspections(filters?: { collectionRecordId?: string; forwardingBatchId?: string }): Promise<import("./types").RTOInspection[]> {
+    if (this.useMock) return []
+    const params = new URLSearchParams()
+    if (filters?.collectionRecordId) params.set("collectionRecordId", filters.collectionRecordId)
+    if (filters?.forwardingBatchId) params.set("forwardingBatchId", filters.forwardingBatchId)
+    const qs = params.toString()
+    const res = await fetch(`${API_BASE}/v1/rto/inspections${qs ? `?${qs}` : ""}`)
+    return res.json()
+  }
+
+  async createRTOInspection(data: import("./types").RTOInspectionCreateInput): Promise<import("./types").RTOInspection> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/rto/inspections`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to record inspection")
+    }
+    return res.json()
+  }
+
+  async issueRTOCertificate(inspectionId: string, data: import("./types").RTOCertificateInput): Promise<import("./types").RTOInspection> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/rto/inspections/${inspectionId}/certificate`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to issue certificate")
+    }
+    return res.json()
+  }
+
+  async getRTOAuctionEligibility(collectionRecordId: string): Promise<import("./types").RTOAuctionEligibility> {
+    if (this.useMock) return { canProceed: true, reason: null, classification: "roadworthy" }
+    const res = await fetch(`${API_BASE}/v1/rto/inspection-status/${collectionRecordId}`)
+    return res.json()
+  }
 }
 
 export const apiService = new ApiService()

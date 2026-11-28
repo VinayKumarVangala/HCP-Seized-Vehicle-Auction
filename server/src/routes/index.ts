@@ -8,6 +8,7 @@ import noticesRouter, { noticeRulesRouter, eligibilityRouter } from "./notices.j
 import unclaimedRouter from "./unclaimed.js"
 import proclamationsRouter from "./proclamations.js"
 import claimsRouter from "./claims.js"
+import rtoRouter from "./rto.js"
 
 const router = Router()
 
@@ -27,5 +28,6 @@ router.use("/eligibility", eligibilityRouter)
 router.use("/unclaimed-classifications", unclaimedRouter)
 router.use("/proclamation-batches", proclamationsRouter)
 router.use("/ownership-claims", claimsRouter)
+router.use("/rto", rtoRouter)
 
 export default router
