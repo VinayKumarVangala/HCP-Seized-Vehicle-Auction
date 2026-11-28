@@ -8,10 +8,15 @@ import { errorHandler } from "./middleware/error.js"
 const app = express()
 const PORT = parseInt(process.env["PORT"] ?? "3001", 10)
 
-const corsOrigins = (process.env["CORS_ORIGINS"] ?? "http://localhost:8443").split(",").map((s) => s.trim())
+const rawOrigins = process.env["CORS_ORIGINS"] ?? "http://localhost:8443"
+// "*" means reflect any origin (supports credentials on any LAN IP)
+const corsOriginOption: cors.CorsOptions["origin"] =
+  rawOrigins === "*"
+    ? true
+    : rawOrigins.split(",").map((s) => s.trim())
 
 app.use(helmet())
-app.use(cors({ origin: corsOrigins, credentials: true }))
+app.use(cors({ origin: corsOriginOption, credentials: true }))
 app.use(express.json({ limit: "10mb" }))
 
 app.use("/api/v1", routes)
