@@ -47,6 +47,7 @@ interface SeizureForm {
   registrationNumber: string
   chassisNumber: string
   engineNumber: string
+  trNumber: string
   make: string
   model: string
   year: string
@@ -62,9 +63,12 @@ interface SeizureForm {
   firNumber: string
   investigatingOfficer: string
   policeStation: string
+  policeStationId: string
+  sourceDepartment: string
   district: string
   vehicleCategory: string
   custodyLocation: string
+  storageLocation: string
   keysAvailable: string
   conditionNotes: string
 
@@ -121,6 +125,7 @@ const EMPTY_FORM: SeizureForm = {
   registrationNumber: "",
   chassisNumber: "",
   engineNumber: "",
+  trNumber: "",
   make: "",
   model: "",
   year: "",
@@ -134,9 +139,12 @@ const EMPTY_FORM: SeizureForm = {
   firNumber: "",
   investigatingOfficer: "",
   policeStation: "",
+  policeStationId: "",
+  sourceDepartment: "",
   district: "",
   vehicleCategory: "",
   custodyLocation: "",
+  storageLocation: "",
   keysAvailable: "",
   conditionNotes: "",
   ownerName: "",
@@ -368,6 +376,19 @@ const Step1 = ({
       </div>
     </div>
 
+    <div className="md:w-1/2">
+      <label className={LBL}>TR Number (Traffic Receipt)</label>
+      <Input
+        id="trNumber"
+        placeholder="TR/HYD/2025/00123"
+        value={form.trNumber}
+        onChange={(e) => set({ trNumber: e.target.value })}
+      />
+      <p className="text-[10px] text-slate-400 mt-1">
+        Issued by Traffic dept. — mandatory for traffic seizures.
+      </p>
+    </div>
+
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
         <label className={LBL}>Make / Manufacturer{REQ}</label>
@@ -526,7 +547,7 @@ const Step2 = ({ form, set }: Step2Props) => (
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       <div>
-        <label className={LBL}>Police Station</label>
+        <label className={LBL}>Police Station{REQ}</label>
         <Input
           id="policeStation"
           placeholder="Banjara Hills PS"
@@ -535,12 +556,37 @@ const Step2 = ({ form, set }: Step2Props) => (
         />
       </div>
       <div>
+        <label className={LBL}>Source Department{REQ}</label>
+        <Select
+          id="sourceDepartment"
+          value={form.sourceDepartment}
+          onChange={(e) => set({ sourceDepartment: e.target.value })}
+          options={[
+            { value: "Traffic", label: "Traffic — Seized by Traffic dept." },
+            { value: "LawAndOrder", label: "Law & Order — Crime / L&O seizure" },
+            { value: "Abandoned", label: "Abandoned — Unclaimed / abandoned vehicle" },
+          ]}
+        />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div>
         <label className={LBL}>District</label>
         <Input
           id="district"
           placeholder="Hyderabad"
           value={form.district}
           onChange={(e) => set({ district: e.target.value })}
+        />
+      </div>
+      <div>
+        <label className={LBL}>Storage Location{REQ}</label>
+        <Input
+          id="storageLocation"
+          placeholder="PS Yard — Banjara Hills"
+          value={form.storageLocation}
+          onChange={(e) => set({ storageLocation: e.target.value })}
         />
       </div>
     </div>

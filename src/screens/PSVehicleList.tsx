@@ -37,6 +37,9 @@ export const PSVehicleList = () => {
   const urlStatus = searchParams.get("status") ?? ""
 
   const [search, setSearch] = useState("")
+  const [chassisSearch, setChassisSearch] = useState("")
+  const [engineSearch, setEngineSearch] = useState("")
+  const [trSearch, setTrSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState<VehicleType | "">("")
   const [statusFilter, setStatusFilter] = useState(urlStatus)
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
@@ -48,7 +51,10 @@ export const PSVehicleList = () => {
     setError("")
     try {
       const res = await apiService.getVehicles({
-        search,
+        search: search || undefined,
+        chassisNumber: chassisSearch || undefined,
+        engineNumber: engineSearch || undefined,
+        trNumber: trSearch || undefined,
         vehicleType: typeFilter || undefined,
         status: (overrideStatus ?? statusFilter) as SeizureStatus || undefined,
         limit: 50,
@@ -169,11 +175,26 @@ export const PSVehicleList = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">
           <Input
-            placeholder="Search reg. number / owner / model"
+            placeholder="Reg. number / owner / model"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+          />
+          <Input
+            placeholder="Chassis number"
+            value={chassisSearch}
+            onChange={(e) => setChassisSearch(e.target.value)}
+          />
+          <Input
+            placeholder="Engine number"
+            value={engineSearch}
+            onChange={(e) => setEngineSearch(e.target.value)}
+          />
+          <Input
+            placeholder="TR number"
+            value={trSearch}
+            onChange={(e) => setTrSearch(e.target.value)}
           />
           <Select
             placeholder="Vehicle type"
@@ -191,7 +212,7 @@ export const PSVehicleList = () => {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           />
-          <Button variant="primary" onClick={handleApply} className="w-full">
+          <Button variant="primary" onClick={handleApply} className="sm:col-span-2 w-full">
             Apply
           </Button>
         </div>

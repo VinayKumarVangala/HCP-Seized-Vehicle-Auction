@@ -48,6 +48,9 @@ const ROLE_PERMISSIONS: Record<RoleCode, string[]> = {
   SHO: ["seizures:approve", "seizures:reject", "seizures:review"],
   PS: ["seizures:create", "notices:record", "documents:upload"],
   Bidder: ["bids:place", "wallet:view", "auctions:browse"],
+  CommitteeMember: ["auctions:observe", "reports:view"],
+  DCP: ["reports:view", "seizures:view", "auctions:observe"],
+  RTOInspector: ["rto:inspect", "rto:classify"],
 }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {

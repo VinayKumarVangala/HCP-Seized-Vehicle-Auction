@@ -4,7 +4,31 @@
  * Rule R-002: No `any` type; use these interfaces.
  */
 
-export type RoleCode = "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder"
+export type RoleCode = "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder" | "CommitteeMember" | "DCP" | "RTOInspector"
+
+export type SourceDepartment = "Traffic" | "LawAndOrder" | "Abandoned"
+
+export interface Department {
+  id: string
+  name: string
+  code: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PoliceStation {
+  id: string
+  name: string
+  code: string
+  district: string
+  zone?: string
+  address: string
+  phone?: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
 
 export type UserStatus = "active" | "inactive" | "suspended"
 
@@ -79,6 +103,7 @@ export interface Vehicle {
   registrationNumber: string
   chassisNumber: string
   engineNumber: string
+  trNumber?: string
   vehicleType: VehicleType
   make: string
   model: string
@@ -87,6 +112,7 @@ export interface Vehicle {
   fuelType: string
   ownerName: string
   ownerAddress: string
+  ownerPhone?: string
   rcNumber: string
   rcExpiry: string
   insuranceNumber: string
@@ -108,6 +134,10 @@ export interface VehicleFilters extends PaginationParams {
   vehicleType?: VehicleType
   status?: SeizureStatus
   policeStation?: string
+  registrationNumber?: string
+  chassisNumber?: string
+  engineNumber?: string
+  trNumber?: string
 }
 
 /* ------------------------------------------------------------------ */
@@ -120,6 +150,9 @@ export interface Seizure {
   vehicleId: string
   vehicle?: Vehicle
   policeStation: string
+  policeStationId?: string
+  sourceDepartment?: SourceDepartment
+  storageLocation?: string
   seizedBy: string
   seizedByName: string
   seizureDate: string
@@ -150,6 +183,9 @@ export interface Seizure {
 export interface SeizureCreateInput {
   vehicleId: string
   policeStation: string
+  policeStationId?: string
+  sourceDepartment?: SourceDepartment
+  storageLocation?: string
   seizureDate: string
   seizureLocation: string
   seizureReason: string
@@ -158,6 +194,66 @@ export interface SeizureCreateInput {
   courtCaseNumber?: string
   documents?: DocumentCreateInput[]
   valuation?: ValuationCreateInput
+}
+
+/* ------------------------------------------------------------------ */
+/* Collection Record (domain model for Seizure — Phase 02+)           */
+/* ------------------------------------------------------------------ */
+
+export type CollectionStatus =
+  | "draft" | "submitted" | "sho_approved" | "sho_rejected"
+  | "notice_1_sent" | "notice_2_sent" | "notice_3_sent"
+  | "tgpau_pending" | "tgpau_verified" | "tgpau_rejected"
+  | "claim_period_active" | "claim_period_expired" | "claimed_by_owner"
+  | "legal_review" | "legal_cleared" | "court_stay"
+  | "rto_forwarded" | "rto_inspected"
+  | "proclamation_pending" | "proclaimed"
+  | "eligible_for_auction" | "in_auction" | "auction_won" | "sold"
+  | "written_off" | "transferred"
+
+export interface CollectionRecord {
+  id: string
+  collectionNumber: string
+  vehicleId: string
+  vehicle?: Vehicle
+  policeStationId: string
+  station?: PoliceStation
+  sourceDepartment: SourceDepartment
+  collectedBy: string
+  collectedByName: string
+  collectionDate: string
+  collectionLocation: string
+  collectionReason: string
+  storageLocation: string
+  firNumber?: string
+  firDate?: string
+  caseReference?: string
+  status: CollectionStatus
+  shoApprovedBy?: string
+  shoApprovedByName?: string
+  shoApprovedAt?: string
+  rejectionReason?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CollectionRecordCreateInput {
+  vehicleId: string
+  policeStationId: string
+  sourceDepartment: SourceDepartment
+  collectedByName: string
+  collectionDate: string
+  collectionLocation: string
+  collectionReason: string
+  storageLocation: string
+  firNumber?: string
+  firDate?: string
+  caseReference?: string
+}
+
+export interface CollectionRecordFilters extends PaginationParams {
+  status?: CollectionStatus
+  policeStationId?: string
 }
 
 export interface SeizureUpdateInput {

@@ -47,6 +47,9 @@ export const HOME_ROUTES: Record<RoleCode, string> = {
   Finance: "/fin-dashboard",
   Admin: "/adm-dashboard",
   Bidder: "/bid-dashboard",
+  CommitteeMember: "/adm-dashboard",
+  DCP: "/adm-dashboard",
+  RTOInspector: "/adm-dashboard",
 }
 
 /** Display names for role codes */
@@ -58,6 +61,9 @@ export const ROLE_LABELS: Record<RoleCode, string> = {
   Finance: "Finance",
   Admin: "Admin",
   Bidder: "Bidder",
+  CommitteeMember: "Committee Member",
+  DCP: "DCP",
+  RTOInspector: "RTO Inspector",
 }
 
 const home = (route: string, matches?: string[]): NavItem => ({
@@ -201,6 +207,9 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Auctions",
     },
   ],
+  CommitteeMember: [home("adm-dashboard")],
+  DCP: [home("adm-dashboard")],
+  RTOInspector: [home("adm-dashboard")],
 }
 
 export const getMenuForRole = (role: RoleCode): NavItem[] =>

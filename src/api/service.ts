@@ -37,6 +37,11 @@ import type {
   SaleConfirmationFilters,
   WatchlistItem,
   SystemConfig,
+  Department,
+  PoliceStation,
+  CollectionRecord,
+  CollectionRecordCreateInput,
+  CollectionRecordFilters,
 } from "./types"
 import { mockStore } from "./mockStore"
 import type { ActivityLogEntry, ActivityLogType } from "./mockStore"
@@ -692,8 +697,92 @@ export class ApiService implements ServiceMethods {
 
   async getEligibleVehicles(): Promise<Seizure[]> {
     if (this.useMock) return mockStore.getEligibleVehicles()
-    // TODO: real backend
     const res = await fetch(`${API_BASE}/seizures/eligible`)
+    return res.json()
+  }
+
+  // ── Departments & Police Stations ─────────────────────────────────────
+
+  async getDepartments(): Promise<Department[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/departments`)
+    if (!res.ok) return []
+    return res.json()
+  }
+
+  async getPoliceStations(): Promise<PoliceStation[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/police-stations`)
+    if (!res.ok) return []
+    return res.json()
+  }
+
+  // ── Collection Records ────────────────────────────────────────────────
+
+  async getCollectionRecords(
+    filters?: CollectionRecordFilters,
+  ): Promise<PaginatedResponse<CollectionRecord>> {
+    if (this.useMock) {
+      return { data: [], total: 0, page: 1, limit: 25, totalPages: 0 }
+    }
+    const qs = new URLSearchParams(filters as Record<string, string>).toString()
+    const res = await fetch(`${API_BASE}/v1/collection-records?${qs}`)
+    return res.json()
+  }
+
+  async getCollectionRecord(id: string): Promise<CollectionRecord | undefined> {
+    if (this.useMock) return undefined
+    const res = await fetch(`${API_BASE}/v1/collection-records/${id}`)
+    if (!res.ok) return undefined
+    return res.json()
+  }
+
+  async createCollectionRecord(
+    data: CollectionRecordCreateInput,
+  ): Promise<CollectionRecord> {
+    if (this.useMock) {
+      throw new Error("Collection records require the real backend (Phase 02+)")
+    }
+    const res = await fetch(`${API_BASE}/v1/collection-records`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Create failed")
+    }
+    return res.json()
+  }
+
+  async updateCollectionRecordStatus(
+    id: string,
+    status: CollectionRecord["status"],
+    opts?: { rejectionReason?: string; shoApprovedByName?: string },
+  ): Promise<CollectionRecord> {
+    if (this.useMock) {
+      throw new Error("Collection records require the real backend (Phase 02+)")
+    }
+    const res = await fetch(`${API_BASE}/v1/collection-records/${id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, ...opts }),
+    })
+    return res.json()
+  }
+
+  async checkVehicleDuplicate(params: {
+    registrationNumber?: string
+    chassisNumber?: string
+    engineNumber?: string
+    excludeId?: string
+  }): Promise<{ duplicates: Pick<Vehicle, "id" | "registrationNumber" | "chassisNumber" | "engineNumber" | "make" | "model">[] }> {
+    if (this.useMock) return { duplicates: [] }
+    const res = await fetch(`${API_BASE}/v1/vehicles/check-duplicate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    })
     return res.json()
   }
 }
