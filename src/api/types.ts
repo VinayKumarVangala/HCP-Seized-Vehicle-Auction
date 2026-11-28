@@ -622,6 +622,138 @@ export interface RTOAuctionEligibility {
 }
 
 /* ------------------------------------------------------------------ */
+/* Auction Proposal (Phase 07)                                       */
+/* ------------------------------------------------------------------ */
+
+export type AuctionProposalStatus =
+  | "draft"
+  | "submitted_to_cp"
+  | "cp_approved"
+  | "cp_rejected"
+  | "returned_for_correction"
+
+export interface AuctionProposalVehicle {
+  id: string
+  proposalId: string
+  collectionRecordId: string
+  reservePrice: string
+  addedAt: string
+  addedBy: string
+}
+
+export interface AuctionProposal {
+  id: string
+  proposalNumber: string
+  status: AuctionProposalStatus
+  proposedAuctionDate?: string
+  proposedVenue?: string
+  submittedToCpAt?: string
+  submittedBy?: string
+  cpDecisionAt?: string
+  cpDecisionBy?: string
+  cpOrderNumber?: string
+  rejectionReason?: string
+  notes?: string
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+  vehicles?: AuctionProposalVehicle[]
+}
+
+export interface AuctionProposalCreateInput {
+  proposedAuctionDate?: string
+  proposedVenue?: string
+  notes?: string
+}
+
+export interface AuctionProposalStatusUpdateInput {
+  status: Exclude<AuctionProposalStatus, "draft">
+  cpOrderNumber?: string
+  rejectionReason?: string
+  cpDecisionBy?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Auction Event (Phase 07)                                          */
+/* ------------------------------------------------------------------ */
+
+export type AuctionEventStatus = "draft" | "published" | "live" | "paused" | "closed" | "sold" | "unsold" | "cancelled" | "on_hold"
+
+export interface AuctionEvent {
+  id: string
+  eventNumber: string
+  proposalId?: string
+  auctionPhase: number
+  title: string
+  description?: string
+  venue: string
+  auctionNoticeReference?: string
+  startDate: string
+  endDate: string
+  status: AuctionEventStatus
+  createdBy: string
+  createdByName: string
+  createdAt: string
+  updatedAt: string
+  lots?: AuctionLotRecord[]
+}
+
+export interface AuctionLotRecord {
+  id: string
+  lotNumber: string
+  auctionEventId: string
+  collectionRecordId: string
+  reservePrice: string
+  startingBid: string
+  bidIncrement: string
+  currentBid?: string
+  currentBidderId?: string
+  status: AuctionEventStatus
+  autoExtendMinutes: number
+  autoExtendWindowMinutes: number
+  extensionCount: number
+  maxExtensions: number
+  hardCloseTime?: string
+  courtHold: boolean
+  courtHoldReason?: string
+  terms?: string
+  createdAt: string
+  updatedAt: string
+  closedAt?: string
+  winnerBidId?: string
+}
+
+export interface AuctionEventCreateInput {
+  proposalId?: string
+  title: string
+  description?: string
+  venue: string
+  auctionNoticeReference?: string
+  startDate: string
+  endDate: string
+  auctionPhase?: number
+}
+
+export interface AuctionLotCreateInput2 {
+  collectionRecordId: string
+  reservePrice: number
+  startingBid: number
+  bidIncrement: number
+  autoExtendMinutes?: number
+  autoExtendWindowMinutes?: number
+  maxExtensions?: number
+  terms?: string
+}
+
+export interface AuctionLotResultInput {
+  result: "sold" | "unsold" | "withdrawn" | "on_hold"
+  finalAmount?: number
+  winnerBidderId?: string
+  winnerBidderName?: string
+  unsoldReason?: string
+}
+
+/* ------------------------------------------------------------------ */
 /* Document                                                           */
 /* ------------------------------------------------------------------ */
 

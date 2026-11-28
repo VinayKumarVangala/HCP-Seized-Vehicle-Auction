@@ -9,6 +9,8 @@ import unclaimedRouter from "./unclaimed.js"
 import proclamationsRouter from "./proclamations.js"
 import claimsRouter from "./claims.js"
 import rtoRouter from "./rto.js"
+import auctionProposalsRouter from "./auction-proposals.js"
+import auctionEventsRouter from "./auction-events.js"
 
 const router = Router()
 
@@ -29,5 +31,7 @@ router.use("/unclaimed-classifications", unclaimedRouter)
 router.use("/proclamation-batches", proclamationsRouter)
 router.use("/ownership-claims", claimsRouter)
 router.use("/rto", rtoRouter)
+router.use("/auction-proposals", auctionProposalsRouter)
+router.use("/auction-events", auctionEventsRouter)
 
 export default router

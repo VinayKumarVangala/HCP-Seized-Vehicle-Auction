@@ -1222,6 +1222,139 @@ export class ApiService implements ServiceMethods {
     const res = await fetch(`${API_BASE}/v1/rto/inspection-status/${collectionRecordId}`)
     return res.json()
   }
+
+  // ── Auction Proposals (Phase 07) ────────────────────────────────────────────
+
+  async getAuctionProposals(): Promise<import("./types").AuctionProposal[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/auction-proposals`)
+    return res.json()
+  }
+
+  async getAuctionProposal(id: string): Promise<import("./types").AuctionProposal> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-proposals/${id}`)
+    return res.json()
+  }
+
+  async createAuctionProposal(data: import("./types").AuctionProposalCreateInput): Promise<import("./types").AuctionProposal> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-proposals`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to create proposal")
+    }
+    return res.json()
+  }
+
+  async addVehicleToProposal(proposalId: string, collectionRecordId: string, reservePrice: number): Promise<import("./types").AuctionProposalVehicle> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-proposals/${proposalId}/vehicles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionRecordId, reservePrice }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to add vehicle")
+    }
+    return res.json()
+  }
+
+  async removeVehicleFromProposal(proposalId: string, collectionRecordId: string): Promise<void> {
+    if (this.useMock) return
+    await fetch(`${API_BASE}/v1/auction-proposals/${proposalId}/vehicles/${collectionRecordId}`, {
+      method: "DELETE",
+    })
+  }
+
+  async updateAuctionProposalStatus(proposalId: string, data: import("./types").AuctionProposalStatusUpdateInput): Promise<import("./types").AuctionProposal> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-proposals/${proposalId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to update proposal status")
+    }
+    return res.json()
+  }
+
+  // ── Auction Events (Phase 07) ───────────────────────────────────────────────
+
+  async getAuctionEvents(): Promise<import("./types").AuctionEvent[]> {
+    if (this.useMock) return []
+    const res = await fetch(`${API_BASE}/v1/auction-events`)
+    return res.json()
+  }
+
+  async getAuctionEvent(id: string): Promise<import("./types").AuctionEvent> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-events/${id}`)
+    return res.json()
+  }
+
+  async createAuctionEvent(data: import("./types").AuctionEventCreateInput): Promise<import("./types").AuctionEvent> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to create event")
+    }
+    return res.json()
+  }
+
+  async updateAuctionEventStatus(eventId: string, status: import("./types").AuctionEventStatus): Promise<import("./types").AuctionEvent> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-events/${eventId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to update event status")
+    }
+    return res.json()
+  }
+
+  async createAuctionLot(eventId: string, data: import("./types").AuctionLotCreateInput2): Promise<import("./types").AuctionLotRecord> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-events/${eventId}/lots`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to create lot")
+    }
+    return res.json()
+  }
+
+  async recordLotResult(eventId: string, lotId: string, data: import("./types").AuctionLotResultInput): Promise<unknown> {
+    if (this.useMock) throw new Error("Not implemented in mock")
+    const res = await fetch(`${API_BASE}/v1/auction-events/${eventId}/lots/${lotId}/result`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error((err as { message?: string }).message ?? "Failed to record lot result")
+    }
+    return res.json()
+  }
 }
 
 export const apiService = new ApiService()

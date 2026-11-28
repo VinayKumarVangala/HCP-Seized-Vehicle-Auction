@@ -57,6 +57,7 @@ import {
   AdmAuctionParameters,
   RTOForwarding,
   RTOInspectionRegister,
+  AUCAuctionProposal,
 } from "./screens"
 
 import { RouteGuard, RequireAuth } from "./routes/AppRoutes"
@@ -270,6 +271,12 @@ const PROTECTED_ROUTES: Array<{
     path: "/rto-inspection-register",
     element: <RTOInspectionRegister />,
     roles: ["RTOInspector", "AuctionCell", "SHO", "Admin"],
+  },
+
+  {
+    path: "/auc-proposals",
+    element: <AUCAuctionProposal />,
+    roles: ["AuctionCell", "Admin", "DCP"],
   },
 ]
 

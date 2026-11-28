@@ -197,6 +197,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
     {
+      label: "Auction Proposals",
+      route: "auc-proposals",
+      icon: FileText,
+      section: "Work",
+    },
+    {
       label: "Create Lot",
       route: "auc-create-lot",
       icon: Package,
@@ -238,6 +244,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       route: "adm-auction-parameters",
       icon: Sliders,
       section: "Settings",
+    },
+    {
+      label: "Auction Proposals",
+      route: "auc-proposals",
+      icon: FileText,
+      section: "Oversight",
     },
     {
       label: "Court Stays",
@@ -299,6 +311,12 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       label: "Claim Register",
       route: "claim-register",
       icon: Clipboard,
+      section: "Work",
+    },
+    {
+      label: "Auction Proposals",
+      route: "auc-proposals",
+      icon: FileText,
       section: "Work",
     },
   ],
