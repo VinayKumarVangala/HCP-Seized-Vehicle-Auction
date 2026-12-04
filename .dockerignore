@@ -11,7 +11,6 @@ Thumbs.db
 # Docker files (not needed in build context)
 docker-compose*.yml
 Dockerfile
-nginx.conf
 *.md
 
 # Server lives in its own build context

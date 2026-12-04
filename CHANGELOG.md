@@ -4,6 +4,24 @@ All notable changes to this project are documented here.
 
 ---
 
+## [3.0.0-dev] — Unreleased (branch `feat/v3`)
+
+Plan: `docs/FEATv3.md` (rev 2). Branch cut from `v2` at `9def8d5`.
+
+### Planning — 2026-12-04
+- **Added** `docs/FEATv3.md`: role consolidation to 5 staff roles (Super Admin, SHO, Police Admin, RTO Inspector, Auction Incharge, Auction Admin) plus a public citizen portal; Traffic / Law & Order as the platform-wide vehicle source; police-to-auction hand-off; per-role dashboards; permission matrix; screen mapping.
+- **Rev 2 decisions** recorded in `docs/FEATv3.md`: Observer role dropped (D1); zone scoping built on the official Range → Zone → Division → PS hierarchy from `reference/` (D2); every import uses the PS template pattern with per-row Edit links (D3); scoped activity logs (D4); `/` is the public portal with Login top-right (D5); mandatory security baseline (D6); real PostgreSQL only, production compose profile (D7).
+- **Phases** v3.0 – v3.7 defined (`docs/FEATv3.md` §11).
+- **Kept** the uncommitted `.dockerignore` fix (nginx.conf was excluded from the web build context, so the image could not copy it).
+
+---
+
+## [2.x] — `v2` branch
+
+Phases 01–10 (domain model, TGPAU, notices, unclaimed/proclamation, claims, RTO, auction proposals/events, finance, vehicle taxonomy, real-DB wiring, Docker). See `git log v2` for details; they were not recorded here at the time.
+
+---
+
 ## [1.1.0] — 2026-11-08
 
 ### Sprint A — P0 Missing Features
