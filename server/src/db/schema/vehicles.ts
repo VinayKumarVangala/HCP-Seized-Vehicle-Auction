@@ -1,4 +1,5 @@
 import { pgTable, pgEnum, text, timestamp, integer, numeric, boolean, uuid, jsonb } from "drizzle-orm/pg-core"
+import { divisions } from "./org.js"
 
 export const vehicleTypeEnum = pgEnum("vehicle_type", [
   "2W",
@@ -25,15 +26,22 @@ export const departments = pgTable("departments", {
   isActive: boolean("is_active").notNull().default(true),
 })
 
+export const stationWingEnum = pgEnum("station_wing", ["LawAndOrder", "Traffic"])
+
 export const policeStations = pgTable("police_stations", {
   id: uuid("id").primaryKey().defaultRandom(),
   stationCode: text("station_code").notNull().unique(),
   name: text("name").notNull(),
-  district: text("district").notNull(),
+  // Spelling as published on the HCP "Know Your PS" page, kept for traceability
+  sourceName: text("source_name"),
+  wing: stationWingEnum("wing").notNull().default("LawAndOrder"),
+  divisionId: uuid("division_id").references(() => divisions.id),
+  district: text("district").notNull().default("Hyderabad"),
   address: text("address"),
   phone: text("phone"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const vehicles = pgTable("vehicles", {

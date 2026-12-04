@@ -1,30 +1,66 @@
-import "dotenv/config"
+import { config, isProduction } from "./config.js"
 import express from "express"
 import cors from "cors"
 import helmet from "helmet"
+import rateLimit from "express-rate-limit"
 import routes from "./routes/index.js"
-import { errorHandler } from "./middleware/error.js"
+import { errorHandler, notFoundHandler, AppError } from "./middleware/error.js"
+import { bootstrap } from "./db/bootstrap.js"
+import { pool } from "./db/index.js"
 
 const app = express()
-const PORT = parseInt(process.env["PORT"] ?? "3001", 10)
 
-const rawOrigins = process.env["CORS_ORIGINS"] ?? "http://localhost:8443"
-// "*" means reflect any origin (supports credentials on any LAN IP)
-const corsOriginOption: cors.CorsOptions["origin"] =
-  rawOrigins === "*"
-    ? true
-    : rawOrigins.split(",").map((s) => s.trim())
+app.disable("x-powered-by")
+app.set("trust proxy", config.TRUST_PROXY)
 
 app.use(helmet())
-app.use(cors({ origin: corsOriginOption, credentials: true }))
-app.use(express.json({ limit: "10mb" }))
+
+const allowedOrigins = config.CORS_ORIGINS.split(",")
+  .map((s) => s.trim())
+  .filter(Boolean)
+// Behind nginx the browser is same-origin; cross-origin calls are only allowed for listed dev origins
+app.use(cors({ origin: allowedOrigins.includes("*") ? true : allowedOrigins, credentials: false }))
+
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 60_000,
+    limit: 300,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: () => {
+      throw new AppError(429, "RATE_LIMITED", "Too many requests. Please slow down.")
+    },
+  }),
+)
+
+app.use(express.json({ limit: "1mb" }))
 
 app.use("/api/v1", routes)
+app.use("/api", notFoundHandler)
 
-app.use(errorHandler as express.ErrorRequestHandler)
+app.use(errorHandler)
 
-app.listen(PORT, () => {
-  console.log(`[svams-server] listening on http://localhost:${PORT}`)
+async function start() {
+  await bootstrap()
+  const server = app.listen(config.PORT, () => {
+    console.log(`[svams-server] listening on :${config.PORT} (${config.NODE_ENV})`)
+  })
+
+  const shutdown = (signal: string) => {
+    console.log(`[svams-server] ${signal} received, shutting down`)
+    server.close(() => {
+      pool.end().finally(() => process.exit(0))
+    })
+    setTimeout(() => process.exit(1), 10_000).unref()
+  }
+  process.on("SIGTERM", () => shutdown("SIGTERM"))
+  process.on("SIGINT", () => shutdown("SIGINT"))
+}
+
+start().catch((err) => {
+  console.error("[svams-server] failed to start:", isProduction ? (err as Error).message : err)
+  process.exit(1)
 })
 
 export default app

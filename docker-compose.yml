@@ -1,3 +1,15 @@
+# SVAMS — development / LAN stack (db + api + web).
+#
+#   cp .env.docker .env        # then edit values
+#   docker compose up -d --build
+#   open http://<this-machine-ip>:8080
+#
+# Production: layer docker-compose.prod.yml on top (see SETUP.md):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# The schema is created by the API at startup (server/migrations, Drizzle
+# migrator under an advisory lock) — Postgres init scripts are not used.
+
 services:
 
   # ── PostgreSQL ──────────────────────────────────────────────────────────────
@@ -9,11 +21,7 @@ services:
       POSTGRES_USER: svams_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-svams_dev_password}
     volumes:
-      # Persistent data — survives container restarts and upgrades
       - postgres_data:/var/lib/postgresql/data
-      # Initial schema + migrations run automatically on first start (empty DB)
-      - ./server/migrations/0001_initial_schema.sql:/docker-entrypoint-initdb.d/01_initial_schema.sql:ro
-      - ./server/migrations/0002_vehicle_taxonomy_v2.sql:/docker-entrypoint-initdb.d/02_vehicle_taxonomy_v2.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U svams_user -d svams"]
       interval: 10s
@@ -21,10 +29,10 @@ services:
       retries: 5
       start_period: 20s
     restart: unless-stopped
-    # Expose only if you need direct psql access from the host.
-    # Remove or comment out for a fully-locked setup.
+    # Published on the host for psql access during development only.
+    # Bound to 127.0.0.1 so other machines on the LAN cannot reach the database.
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
 
   # ── Express API ─────────────────────────────────────────────────────────────
   api:
@@ -33,22 +41,29 @@ services:
       dockerfile: Dockerfile
     container_name: svams-api
     environment:
-      DATABASE_URL: postgresql://svams_user:${POSTGRES_PASSWORD:-svams_dev_password}@db:5432/svams
-      JWT_SECRET: ${JWT_SECRET:-insecure-change-this-before-first-use}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 3001
-      NODE_ENV: production
-      # "*" reflects any request origin so the app works from any LAN IP
-      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      DATABASE_URL: postgresql://svams_user:${POSTGRES_PASSWORD:-svams_dev_password}@db:5432/svams
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-not-for-production-use}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      # Browsers reach the API through nginx on the same origin, so no CORS origins are needed
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # One proxy hop (nginx) in front of the API
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      SUPERADMIN_EMPLOYEE_ID: ${SUPERADMIN_EMPLOYEE_ID:-SUPERADMIN}
+      # Used only when no Super Admin exists yet; the account must change it at first login
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-Demo@2026svams}
+      SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Super Administrator}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
-    # The API is intentionally NOT published to the host by default.
-    # nginx in the web container proxies /api/* to this service internally.
-    # Uncomment the line below if you need direct API access from the host.
-    # ports:
-    #   - "${API_PORT:-3001}:3001"
+    # Not published to the host: nginx in the web container proxies /api/* here.
 
   # ── React frontend (nginx) ───────────────────────────────────────────────────
   web:
@@ -56,18 +71,20 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        # /api is a relative URL — the browser sends requests to the same
-        # host:port it loaded the page from, and nginx proxies them to the api
-        # container. No IP address is ever baked into the build.
+        # Relative URL: the browser calls the same host:port that served the page
+        # and nginx proxies to the api container, so any LAN IP works.
         VITE_API_URL: /api
-        VITE_ENABLE_MOCK_API: "false"
+        VITE_ENABLE_MOCK_API: ${VITE_ENABLE_MOCK_API:-false}
     container_name: svams-web
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   postgres_data:
+    driver: local
+  uploads:
     driver: local

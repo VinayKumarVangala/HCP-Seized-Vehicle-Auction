@@ -138,7 +138,7 @@ export class ApiService implements ServiceMethods {
         employeeId: creds.employeeId,
         password: creds.password,
       })
-    const res = await authFetch(`${API_BASE}/auth/login`, {
+    const res = await authFetch(`${V1}/auth/login`, {
       method: "POST",
       body: JSON.stringify(creds),
     })

@@ -13,14 +13,22 @@ import auctionProposalsRouter from "./auction-proposals.js"
 import auctionEventsRouter from "./auction-events.js"
 import saleConfirmationsRouter from "./sale-confirmations.js"
 import emdRefundsRouter from "./emd-refunds.js"
+import activityLogsRouter from "./activity-logs.js"
+import { pool } from "../db/index.js"
 
 const router = Router()
 
-router.get("/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() })
+router.get("/health", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1")
+    res.json({ status: "ok", db: "ok", timestamp: new Date().toISOString() })
+  } catch {
+    res.status(503).json({ status: "degraded", db: "unreachable", timestamp: new Date().toISOString() })
+  }
 })
 
 router.use("/auth", authRouter)
+router.use("/activity-logs", activityLogsRouter)
 router.use("/departments", departmentsRouter)
 router.use("/police-stations", policeStationsRouter)
 router.use("/vehicles", vehiclesRouter)

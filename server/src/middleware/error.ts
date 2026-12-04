@@ -12,7 +12,16 @@ export class AppError extends Error {
   }
 }
 
-export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
+interface HttpParserError {
+  type?: string
+  status?: number
+}
+
+export function notFoundHandler(req: Request, _res: Response) {
+  throw new AppError(404, "NOT_FOUND", `No route for ${req.method} ${req.path}`)
+}
+
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       code: err.code,
@@ -23,7 +32,18 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return
   }
 
-  console.error("[unhandled error]", err)
+  const parserError = err as HttpParserError
+  if (parserError?.type === "entity.too.large") {
+    res.status(413).json({ code: "PAYLOAD_TOO_LARGE", message: "Request body is too large", statusCode: 413 })
+    return
+  }
+  if (parserError?.type === "entity.parse.failed") {
+    res.status(400).json({ code: "INVALID_JSON", message: "Request body is not valid JSON", statusCode: 400 })
+    return
+  }
+
+  // Details stay in the server log; the client only gets a generic message
+  console.error(`[unhandled error] ${req.method} ${req.originalUrl}`, err)
   res.status(500).json({
     code: "INTERNAL_SERVER_ERROR",
     message: "An unexpected error occurred",

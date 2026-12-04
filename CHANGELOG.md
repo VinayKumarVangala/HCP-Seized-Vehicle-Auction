@@ -14,6 +14,32 @@ Plan: `docs/FEATv3.md` (rev 2). Branch cut from `v2` at `9def8d5`.
 - **Phases** v3.0 – v3.7 defined (`docs/FEATv3.md` §11).
 - **Kept** the uncommitted `.dockerignore` fix (nginx.conf was excluded from the web build context, so the image could not copy it).
 
+### v3.0 Platform foundation — 2026-12-04
+**Breaking:** the database schema was re-baselined. Existing v2 dev databases must be recreated (`docker compose down -v`); a dump of the previous dev DB was kept in `backups/` (git-ignored).
+
+Server
+- **Express 5** (async route errors now reach the error handler instead of crashing the process); `express-rate-limit` added.
+- **Config validation** (`server/src/config.ts`): the API refuses to start on missing/invalid env; in production it also rejects placeholder or short `JWT_SECRET`, `CORS_ORIGINS=*`, `SEED_DEMO`, and a missing 32-byte `DATA_ENCRYPTION_KEY`.
+- **Roles** reduced to `SuperAdmin, SHO, PoliceAdmin, RTOInspector, AuctionIncharge, AuctionAdmin` (FEATv3 §3).
+- **Organisation hierarchy** tables `ranges → zones → divisions → police_stations` (with `wing` Law & Order / Traffic), seeded from `reference/Know Your Police Station.html`: 2 ranges, 7 zones, 26 divisions, 73 L&O stations (`server/src/db/data/hcp-hierarchy.ts`). Users carry `policeStationId` (SHO) or `zoneIds` (Police Admin / Auction Incharge; empty = city-wide).
+- **Migrations** regenerated as `server/migrations/0000_v3_baseline.sql` (Drizzle) and applied by the API at startup under a Postgres advisory lock; Postgres init scripts are no longer used. `db:generate` runs drizzle-kit through tsx.
+- **Bootstrap** seeds hierarchy, departments, system-config defaults and the first Super Admin from `SUPERADMIN_*` env (forced password change); dev-only demo accounts via `SEED_DEMO` (`server/src/db/seed-demo.ts`).
+- **Auth hardening**: bcrypt cost 12; password policy (10+ chars, letter + digit); generic login error with constant-time dummy hash; lockout for 15 min after 5 failures; per-IP login limit; JWT carries a `tokenVersion` so password change / disable revokes old tokens; user re-loaded from the DB on every request; `POST /auth/change-password`, `POST /auth/logout`.
+- **Activity log** (`activity_logs`, `server/src/lib/activity.ts`, `GET /api/v1/activity-logs`): append-only; scope per FEATv3 D4 — own actions; Police Admin also sees SHOs in their zones; Auction Admin also sees Auction Incharge and RTO Inspector; Super Admin sees everyone. Login success/failure/lockout are logged.
+- Helmet, `x-powered-by` off, `trust proxy`, global API rate limit, 1 MB JSON limit, JSON 404 for unknown `/api` routes, health check pings the DB (503 when down), graceful shutdown.
+
+Docker & deployment
+- `docker-compose.yml` (dev/LAN): real API by default (`VITE_ENABLE_MOCK_API=false`), DB published on 127.0.0.1 only, `uploads` volume, api healthcheck gates web start, no init SQL mounts.
+- **New** `docker-compose.prod.yml` overlay: mandatory secrets (`:?`), `NODE_ENV=production`, no DB port, demo seeding off, log rotation, nightly `pg_dump` backup service (14-day retention to `./backups`).
+- nginx: fixed API proxy (path forwarded unchanged — the earlier `/api/v1/` target produced `/api/v1/v1/...`); `server_tokens off`; CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP; per-IP request limits (stricter on `/api/v1/auth/`); 6 MB body limit; `index.html` never cached; dotfiles and source maps denied. Proxy settings in `nginx-proxy-params.inc`.
+- API image runs as the non-root `node` user and ships `migrations/`; healthchecks use `127.0.0.1` (busybox `localhost` resolved to IPv6 and reported the web container unhealthy).
+- `.env.docker` template rewritten for the new variables (no secrets).
+
+Frontend
+- Real-API login now calls `/api/v1/auth/login`. The UI itself still uses the v2 roles and screens; it moves to the v3 roles and API in v3.1.
+
+Verified: server and web `tsc --noEmit`, `npm run build`, clean `docker compose up --build` (all three containers healthy), login / lockout / activity-log scoping through nginx.
+
 ---
 
 ## [2.x] — `v2` branch

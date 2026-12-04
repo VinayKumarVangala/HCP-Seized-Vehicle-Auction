@@ -9,7 +9,8 @@ export function validate<T>(schema: ZodSchema<T>, source: "body" | "query" = "bo
       const details = formatZodError(result.error)
       throw new AppError(400, "VALIDATION_ERROR", "Request validation failed", details)
     }
-    req[source] = result.data as typeof req[typeof source]
+    // Express 5 exposes req.query as a getter, so replace it instead of assigning
+    Object.defineProperty(req, source, { value: result.data, writable: true, configurable: true, enumerable: true })
     next()
   }
 }

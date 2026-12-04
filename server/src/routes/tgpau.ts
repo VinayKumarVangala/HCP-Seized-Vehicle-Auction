@@ -102,7 +102,7 @@ const clearanceSchema = z.object({
 router.patch(
   "/:id/clearance",
   requireAuth,
-  requireRole("SHO", "Admin"),
+  requireRole("SHO", "SuperAdmin"),
   validate(clearanceSchema),
   async (req, res) => {
     if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")

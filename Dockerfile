@@ -25,10 +25,12 @@ FROM nginx:1.27-alpine AS production
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx-proxy-params.inc /etc/nginx/conf.d/proxy_params.inc
 
 EXPOSE 80
 
+# 127.0.0.1, not localhost: busybox wget resolves localhost to ::1 first and nginx listens on IPv4
 HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
-  CMD wget -qO- http://localhost/index.html || exit 1
+  CMD wget -qO /dev/null http://127.0.0.1/index.html || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

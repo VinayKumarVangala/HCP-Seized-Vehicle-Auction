@@ -34,7 +34,7 @@ router.get("/", requireAuth, validate(listSchema, "query"), async (req, res) => 
   const conditions = []
 
   // Station-scoped query: PS officers see only their station's records
-  if (req.user?.policeStationId && req.user.role === "PS") {
+  if (req.user?.policeStationId && req.user.role === "SHO") {
     conditions.push(eq(vehicleCollectionRecords.policeStationId, req.user.policeStationId))
   }
   if (status) {

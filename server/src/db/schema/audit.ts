@@ -1,21 +1,34 @@
-import { pgTable, pgEnum, text, timestamp, jsonb, uuid } from "drizzle-orm/pg-core"
+import { pgTable, text, timestamp, jsonb, uuid, index } from "drizzle-orm/pg-core"
 
-export const auditSeverityEnum = pgEnum("audit_severity", ["info", "warning", "error", "critical"])
-
-export const auditEvents = pgTable("audit_events", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull(),
-  userName: text("user_name").notNull(),
-  userRole: text("user_role").notNull(),
-  action: text("action").notNull(),
-  entityType: text("entity_type").notNull(),
-  entityId: uuid("entity_id"),
-  beforeValue: jsonb("before_value"),
-  afterValue: jsonb("after_value"),
-  ipAddress: text("ip_address"),
-  severity: auditSeverityEnum("severity").notNull().default("info"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-})
+// Append-only. No update/delete routes exist for this table.
+export const activityLogs = pgTable(
+  "activity_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actorId: uuid("actor_id"),
+    actorName: text("actor_name").notNull(),
+    actorRole: text("actor_role").notNull(),
+    // Scope snapshot at the time of the action, used to filter what admins may see
+    actorStationId: uuid("actor_station_id"),
+    actorZoneIds: jsonb("actor_zone_ids").$type<string[]>().notNull().default([]),
+    action: text("action").notNull(),
+    summary: text("summary").notNull(),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    entityRef: text("entity_ref"),
+    beforeValue: jsonb("before_value"),
+    afterValue: jsonb("after_value"),
+    importJobId: uuid("import_job_id"),
+    approvalOrderId: uuid("approval_order_id"),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("activity_logs_actor_idx").on(t.actorId, t.createdAt),
+    index("activity_logs_entity_idx").on(t.entityType, t.entityId),
+    index("activity_logs_created_idx").on(t.createdAt),
+  ],
+)
 
 export const notifications = pgTable("notifications", {
   id: uuid("id").primaryKey().defaultRandom(),

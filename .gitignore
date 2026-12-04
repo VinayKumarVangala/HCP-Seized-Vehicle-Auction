@@ -36,3 +36,6 @@ dev-output*.log
 
 # TypeScript
 *.tsbuildinfo
+
+# Docker backups (prod overlay)
+backups/

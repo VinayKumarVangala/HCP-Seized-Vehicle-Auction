@@ -148,7 +148,44 @@ src/
 
 ---
 
-## 6. Production deployment checklist
+## 6. Docker (v3)
+
+### Development / LAN
+
+```bash
+cp .env.docker .env          # optional; defaults work for a dev box
+docker compose up -d --build
+```
+
+Open `http://<this-machine-ip>:8080` from any device on the network. The API creates the schema (`server/migrations`) and seeds the HCP Range → Zone → Division → PS hierarchy at startup.
+
+Demo accounts (dev only, `SEED_DEMO=true`), password `Demo@2026svams`:
+
+| Employee ID | Role | Scope |
+|---|---|---|
+| `SUPERADMIN` | Super Admin | all (must change password at first login) |
+| `SHO-CHARMINAR`, `SHO-BANJARAHILLS` | SHO | own station |
+| `PA-CITY` | Police Admin | city-wide |
+| `PA-SOUTH` | Police Admin | Charminar + Golconda zones |
+| `RTO-01` | RTO Inspector | — |
+| `AI-01` | Auction Incharge | city-wide |
+| `AA-01` | Auction Admin | — |
+
+Upgrading from a v2 database: the v3 schema is a new baseline, so recreate the volume with `docker compose down -v`.
+
+### Production
+
+```bash
+cp .env.docker .env   # set NODE_ENV=production, POSTGRES_PASSWORD, JWT_SECRET,
+                      # DATA_ENCRYPTION_KEY, SUPERADMIN_EMPLOYEE_ID, SUPERADMIN_PASSWORD
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+The overlay refuses to start without those secrets, removes the DB port, disables demo data, rotates logs and runs a nightly `pg_dump` into `./backups`. Terminate TLS in front of the web container (load balancer or outer reverse proxy) and set `TRUST_PROXY=2` when you add that extra hop.
+
+---
+
+## 7. Production deployment checklist
 
 - [ ] `npm run build` completes without errors
 - [ ] `VITE_ENABLE_MOCK_API=false` in production `.env`
@@ -167,7 +204,7 @@ See `RULES_AND_CONSTRAINTS.md` section 8 for the full pre-deployment checklist.
 
 ---
 
-## 7. Support
+## 8. Support
 
 - **IT Helpdesk**: 040-2329-0000
 - **Email**: it-support@telangana.gov.in
