@@ -13,15 +13,22 @@ import {
   useState,
   type FormEvent,
 } from "react"
-import { useSearchParams } from "react-router-dom"
+
+import { Link, useSearchParams } from "react-router-dom"
+
 import { useOrg } from "../contexts/OrgContext"
+
+import { useSourceFilter } from "../contexts/SourceFilterContext"
+
 import { ApiError, errorMessage, staffApi } from "../api/service"
+
 import type {
   StationInput,
   StationRecord,
   StationWing,
   SystemSetting,
 } from "../api/types"
+
 import {
   Alert,
   Badge,
@@ -37,29 +44,44 @@ import {
   Table,
   type TableColumn,
 } from "../shared/ui"
+
 import { formatDateTime, WING_LABELS } from "../shared/format"
 
 /* ------------------------------------------------------------------ */
+
 /* Police stations                                                    */
+
 /* ------------------------------------------------------------------ */
 
 interface StationForm {
   stationCode: string
+
   name: string
+
   wing: StationWing
+
   divisionId: string
+
   address: string
+
   phone: string
+
   isActive: boolean
 }
 
 const emptyStation: StationForm = {
   stationCode: "",
+
   name: "",
+
   wing: "Traffic",
+
   divisionId: "",
+
   address: "",
+
   phone: "",
+
   isActive: true,
 }
 
@@ -67,42 +89,65 @@ type StationErrors = Partial<Record<keyof StationForm | "form", string>>
 
 const suggestCode = (name: string, wing: StationWing) => {
   const core = name
+
     .toUpperCase()
+
     .replace(/\b(TRAFFIC|POLICE|STATION|PS|T\.?P\.?S)\b/g, "")
+
     .replace(/[^A-Z0-9]/g, "")
+
   return core ? `${wing === "Traffic" ? "TPS" : "PS"}-${core}`.slice(0, 32) : ""
 }
 
 const StationFormModal = ({
   open,
+
   editing,
+
   onClose,
+
   onSaved,
 }: {
   open: boolean
+
   editing: StationRecord | null
+
   onClose: () => void
+
   onSaved: (message: string) => void
 }) => {
   const { divisions } = useOrg()
+
   const [form, setForm] = useState<StationForm>(emptyStation)
+
   const [codeTouched, setCodeTouched] = useState(false)
+
   const [errors, setErrors] = useState<StationErrors>({})
+
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!open) return
+
     setErrors({})
+
     setCodeTouched(Boolean(editing))
+
     setForm(
       editing
         ? {
             stationCode: editing.stationCode,
+
             name: editing.name,
+
             wing: editing.wing,
+
             divisionId: editing.divisionId ?? "",
+
             address: editing.address ?? "",
+
             phone: editing.phone ?? "",
+
             isActive: editing.isActive,
           }
         : emptyStation,
@@ -112,64 +157,89 @@ const StationFormModal = ({
   const set = <K extends keyof StationForm>(key: K, value: StationForm[K]) => {
     setForm((f) => {
       const next = { ...f, [key]: value }
+
       if (!codeTouched && (key === "name" || key === "wing"))
         next.stationCode = suggestCode(next.name, next.wing)
+
       return next
     })
+
     setErrors((e) => ({ ...e, [key]: undefined }))
   }
 
   const divisionOptions = useMemo(
     () =>
       [...divisions]
+
         .sort(
           (a, b) =>
             a.zoneName.localeCompare(b.zoneName) ||
             a.name.localeCompare(b.name),
         )
+
         .map((d) => ({ value: d.id, label: `${d.zoneName} — ${d.name}` })),
+
     [divisions],
   )
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault()
+
     const found: StationErrors = {}
+
     if (!/^[A-Za-z0-9-]{3,32}$/.test(form.stationCode.trim()))
       found.stationCode = "Use 3–32 letters, digits or hyphens."
+
     if (form.name.trim().length < 2) found.name = "Enter the station name."
+
     if (!form.divisionId) found.divisionId = "Choose the zone and division."
+
     if (form.phone.trim() && !/^[0-9+\- ]{6,20}$/.test(form.phone.trim()))
       found.phone = "Enter a valid phone number."
+
     setErrors(found)
+
     if (Object.keys(found).length) return
 
     const input: StationInput = {
       stationCode: form.stationCode.trim().toUpperCase(),
+
       name: form.name.trim(),
+
       wing: form.wing,
+
       divisionId: form.divisionId,
+
       address: form.address.trim(),
+
       phone: form.phone.trim(),
     }
+
     setSaving(true)
+
     try {
       if (editing) {
         await staffApi.updateStation(editing.id, {
           ...input,
+
           isActive: form.isActive,
         })
+
         onSaved(`Saved ${input.name}.`)
       } else {
         await staffApi.createStation(input)
+
         onSaved(`Added ${input.name}.`)
       }
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.details).length) {
         const next: StationErrors = {}
+
         for (const key of Object.keys(err.details)) {
           next[((key in emptyStation ? key : "form") as keyof StationErrors)] =
             err.field(key)
         }
+
         setErrors({ ...next, form: next.form ?? err.message })
       } else setErrors({ form: errorMessage(err) })
     } finally {
@@ -211,6 +281,7 @@ const StationFormModal = ({
             value={form.wing}
             options={[
               { value: "Traffic", label: "Traffic" },
+
               { value: "LawAndOrder", label: "Law & Order" },
             ]}
             onChange={(e) => set("wing", e.target.value as StationWing)}
@@ -222,6 +293,7 @@ const StationFormModal = ({
             value={form.stationCode}
             onChange={(e) => {
               setCodeTouched(true)
+
               set("stationCode", e.target.value.toUpperCase())
             }}
             error={errors.stationCode}
@@ -276,26 +348,45 @@ const StationFormModal = ({
 export const AdminStations = () => {
   const {
     zones,
+
     divisions,
+
     loading: orgLoading,
+
     error: orgError,
+
     reload: reloadOrg,
   } = useOrg()
+
   const [params, setParams] = useSearchParams()
+
   const [rows, setRows] = useState<StationRecord[]>([])
+
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState<string | null>(null)
+
   const [notice, setNotice] = useState<string | null>(null)
+
   const [zoneId, setZoneId] = useState("")
-  const [wing, setWing] = useState<StationWing | "">("")
+
+  // Defaults to the header source switch; changing it here changes it there too
+
+  const { source: wing, setSource: setWing } = useSourceFilter()
+
   const [search, setSearch] = useState("")
+
   const [showInactive, setShowInactive] = useState(false)
+
   const [formOpen, setFormOpen] = useState(false)
+
   const [editing, setEditing] = useState<StationRecord | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
+
     setError(null)
+
     try {
       setRows(await staffApi.listStations({ includeInactive: true }))
     } catch (err) {
@@ -310,28 +401,38 @@ export const AdminStations = () => {
   }, [load])
 
   const editId = params.get("edit")
+
   useEffect(() => {
     if (!editId) return
+
     staffApi
+
       .getStation(editId)
+
       .then((s) => {
         setEditing(s)
+
         setFormOpen(true)
       })
+
       .catch((err: unknown) => {
         setError(errorMessage(err, "That station could not be opened."))
+
         setParams({}, { replace: true })
       })
   }, [editId, setParams])
 
   const closeForm = () => {
     setFormOpen(false)
+
     setEditing(null)
+
     if (editId) setParams({}, { replace: true })
   }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
+
     return rows.filter(
       (s) =>
         (showInactive || s.isActive) &&
@@ -345,8 +446,10 @@ export const AdminStations = () => {
 
   const counts = useMemo(() => {
     const active = rows.filter((s) => s.isActive)
+
     return {
       lawAndOrder: active.filter((s) => s.wing === "LawAndOrder").length,
+
       traffic: active.filter((s) => s.wing === "Traffic").length,
     }
   }, [rows])
@@ -354,40 +457,56 @@ export const AdminStations = () => {
   const columns: TableColumn<StationRecord>[] = [
     {
       key: "stationCode",
+
       label: "Code",
+
       sortable: true,
+
       render: (s) => <span className="font-mono text-xs">{s.stationCode}</span>,
     },
+
     { key: "name", label: "Station", sortable: true },
+
     {
       key: "wing",
+
       label: "Wing",
+
       render: (s) => (
         <Badge variant={s.wing === "Traffic" ? "warning" : "info"}>
           {WING_LABELS[s.wing]}
         </Badge>
       ),
     },
+
     { key: "zoneName", label: "Zone", sortable: true },
+
     { key: "divisionName", label: "Division", sortable: true },
+
     {
       key: "isActive",
+
       label: "Status",
+
       render: (s) => (
         <Badge variant={s.isActive ? "success" : "default"}>
           {s.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
     },
+
     {
       key: "actions",
+
       label: "",
+
       render: (s) => (
         <Button
           variant="ghost"
           size="sm"
           onClick={(e) => {
             e.stopPropagation()
+
             setParams({ edit: s.id })
           }}
         >
@@ -406,6 +525,7 @@ export const AdminStations = () => {
           <Button
             onClick={() => {
               setEditing(null)
+
               setFormOpen(true)
             }}
             className="gap-1.5"
@@ -447,8 +567,12 @@ export const AdminStations = () => {
         <Alert type="info" className="mb-4">
           Traffic police stations are not listed on the HCP reference page, so
           none are pre-loaded. Add each one with
-          <strong> Add station</strong> and wing <strong>Traffic</strong>. Bulk
-          import arrives with the shared import tool.
+          <strong> Add station</strong> and wing <strong>Traffic</strong>, or
+          import many at once from{" "}
+          <Link to="/imports" className="font-medium underline">
+            Bulk imports
+          </Link>
+          .
         </Alert>
       )}
 
@@ -467,6 +591,7 @@ export const AdminStations = () => {
             value={zoneId}
             options={[
               { value: "", label: "All zones" },
+
               ...zones.map((z) => ({ value: z.id, label: z.name })),
             ]}
             onChange={(e) => setZoneId(e.target.value)}
@@ -477,7 +602,9 @@ export const AdminStations = () => {
             value={wing}
             options={[
               { value: "", label: "Both wings" },
+
               { value: "LawAndOrder", label: "Law & Order" },
+
               { value: "Traffic", label: "Traffic" },
             ]}
             onChange={(e) => setWing(e.target.value as StationWing | "")}
@@ -508,8 +635,11 @@ export const AdminStations = () => {
         onClose={closeForm}
         onSaved={(m) => {
           closeForm()
+
           setNotice(m)
+
           load()
+
           reloadOrg()
         }}
       />
@@ -518,56 +648,80 @@ export const AdminStations = () => {
 }
 
 /* ------------------------------------------------------------------ */
+
 /* Workflow settings                                                  */
+
 /* ------------------------------------------------------------------ */
 
 const SETTING_META: Record<string, {
   label: string
+
   unit?: string
+
   options?: { value: string, label: string }[]
 }> = {
   notice_interval_days: { label: "Days between notices", unit: "days" },
+
   notice_interval_basis: {
     label: "Count the notice interval from",
+
     options: [
       { value: "issue", label: "Date the notice was issued" },
+
       { value: "service", label: "Date the notice was served" },
     ],
   },
+
   claim_period_days: { label: "Claim period after proclamation", unit: "days" },
+
   payment_deadline_days: {
     label: "Buyer payment deadline after auction",
+
     unit: "days",
   },
+
   reclaim_visit_days: {
     label: "Days for a citizen to visit the station after a reclaim request",
+
     unit: "days",
   },
 }
 
 const SettingRow = ({
   setting,
+
   onSaved,
 }: {
   setting: SystemSetting
+
   onSaved: (s: SystemSetting) => void
 }) => {
   const meta = SETTING_META[setting.key] ?? { label: setting.key }
+
   const [value, setValue] = useState(setting.value)
+
   const [saving, setSaving] = useState(false)
+
   const [error, setError] = useState<string | null>(null)
+
   const [saved, setSaved] = useState(false)
 
   useEffect(() => setValue(setting.value), [setting.value])
 
   const save = async (ev: FormEvent) => {
     ev.preventDefault()
+
     setSaving(true)
+
     setError(null)
+
     setSaved(false)
+
     try {
       const updated = await staffApi.updateSetting(setting.key, value.trim())
+
       onSaved(updated)
+
       setSaved(true)
     } catch (err) {
       setError(
@@ -581,6 +735,7 @@ const SettingRow = ({
   }
 
   const dirty = value.trim() !== setting.value
+
   return (
     <form
       onSubmit={save}
@@ -626,12 +781,16 @@ const SettingRow = ({
 
 export const AdminSettings = () => {
   const [settings, setSettings] = useState<SystemSetting[]>([])
+
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
+
     setError(null)
+
     try {
       setSettings(await staffApi.settings())
     } catch (err) {

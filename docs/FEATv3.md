@@ -801,6 +801,15 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 
 **Rev 2.1 note (v3.1 delivery):** bulk import of users and police stations moved from v3.1 to v3.2 so it is built once on the shared `ImportFlow` (D3) instead of a one-off importer. In v3.1 Super Admin adds records one at a time (create / edit forms with deep links `?edit=<id>`).
 
+**Rev 2.2 note (v3.2 delivery):**
+- The full **Vehicle Detail** page moves to v3.3, where vehicles get their real API. v3.2 ships the shared `LifecycleStepper` component that page will use. The stepper is used first on the import job page.
+- **Who can import:** imports are limited to the permission of the records they create. Police stations need `masters:manage` (Super Admin). User accounts need `user:manage` (Super Admin for any role, Auction Admin for Auction Incharge / RTO Inspector).
+- **Who sees an import job:** its creator. Super Admin sees all jobs.
+- **Rollback** is soft and available for 24 h after the first import. Created stations are deactivated. Created users are deactivated and signed out. Records stay for the audit trail, so the same codes cannot be imported again.
+- **Approval order registers:** they are kept per side. Police Admin holds the `police` register and Auction Admin the `auction` register; Super Admin can read both. A scanned copy (PDF/JPEG/PNG, at most 5 MB) is mandatory, and one file can be attached to only one order.
+- **Exports** are limited to records that exist today: users, police stations, the activity log, approval orders and import history. Vehicle, notice and auction reports join the Export Builder registry in their own phases.
+- **Temporary passwords** for imported users are shown once after import and are never stored.
+
 **Database note:** v3 replaces the hand-written SQL migrations with Drizzle-generated migrations applied by the API at start-up. Existing v2 development databases must be recreated once (`docker compose down -v`). There is no production data yet, so no data migration is needed.
 
 | Phase | Name | Scope | Exit check |

@@ -182,6 +182,24 @@ Sizes: `sm`, `md`, `lg`
 - **Modal** — Modal dialog
 - **Drawer** — Side drawer panel
 
+#### Lifecycle (`src/shared/ui/LifecycleStepper.tsx`, v3.2)
+- **LifecycleStepper** — shows where a record stands in its lifecycle. Props:
+  - `steps` — `{ key, label, detail? }`
+  - `current` — the key of the current step
+  - `stopped` — marks the current step as halted (rolled back, rejected)
+  - `complete` — marks the last step as done
+  - `ariaLabel`
+
+  Layout and accessibility: horizontal from `sm:`, vertical on phones; states are announced to screen readers. First used on the import job page; the Vehicle Detail page uses it from v3.3.
+
+#### Domain components (v3.2)
+- **ApprovalOrderForm / ApprovalOrderCard / ScannedCopyButton** (`src/components/ApprovalOrder.tsx`) — record, show and edit an offline approval order with a mandatory scanned copy. Reuse them on any decision screen that needs an order, passing `defaults.linkedType` / `linkedId`.
+
+#### Helpers (v3.2)
+- `src/shared/download.ts` — `saveBlob`, `saveCsv` (formula-injection safe, UTF-8 BOM), `formatBytes`.
+- `src/shared/entityLinks.ts` — `entityLink(role, entityType, entityId)`, the role-aware edit link used by the activity log and imports.
+- `src/contexts/SourceFilterContext.tsx` — `useSourceFilter()`: the header `All · L&O · TRF` switch, saved per user on the device and not shown to SHO.
+
 #### Icons (`src/shared/ui/Icons.tsx`)
 40+ SVG icon components including: SearchIcon, FilterIcon, ExportIcon, AddIcon, EditIcon, DeleteIcon, ViewIcon, ApproveIcon, RejectIcon, DownloadIcon, UploadIcon, SettingsIcon, UserIcon, MenuIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, AlertIcon, BellIcon, HelpIcon, LayoutDashboard, Car, PlusCircle, FileText, CheckCircle, Package, Activity, Users, Award, LayoutGrid, Gavel, Building2, LogOut, Globe, HelpCircle, Sun, Moon, ShieldCheck, PlusIcon, Lock, Rocket, Database, CreditCard, AlertCircle, ClockIcon, TrendingUpIcon, SaveIcon, RefreshCwIcon, FileCheckIcon, XCircleIcon, ArchiveIcon, TruckIcon, CalendarIcon, MailIcon, PhoneIcon, MapPinIcon, DollarSignIcon, ReceiptIcon, ClipboardIcon, PrinterIcon
 
@@ -341,6 +359,16 @@ Routes are organized by role with guards:
 | AdminDashboard | `/adm-dashboard` | System overview and metrics |
 | ADMNoticeRules | `/adm-notice-rules` | Configurable compliance rules |
 | AdminUsers | `/adm-users` | Officer accounts + roles |
+
+### 8.8 Shared staff tools (v3.2)
+
+| Screen | Route | Roles | Description |
+|--------|-------|-------|-------------|
+| ImportsHome | `/imports` | Super Admin, Auction Admin | Import types with template download and CSV upload; import history |
+| ImportJobScreen | `/imports/:id` | Super Admin, Auction Admin | Review, fix rows (Save & next), import, roll back; links to created records |
+| ActivityLog | `/activity` | All staff | Scoped activity with filters, before/after detail and edit links |
+| ApprovalOrders | `/orders` | Police Admin, Auction Admin, Super Admin (read) | Approval order register; `?open=<id>` deep link |
+| ExportBuilder | `/exports` | All staff | Report, columns, filters, preview; CSV / XLSX / PDF download |
 
 ---
 

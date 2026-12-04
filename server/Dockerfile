@@ -22,6 +22,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/dist ./dist
 # SQL migrations are applied by the API at startup (under an advisory lock)
 COPY migrations ./migrations
+# Letterhead logos for PDF exports
+COPY assets ./assets
 
 RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
 USER node

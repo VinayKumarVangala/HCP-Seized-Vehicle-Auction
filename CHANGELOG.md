@@ -67,6 +67,68 @@ Verified: server and web `tsc --noEmit`, `npm run build`, Docker rebuild; API ch
 
 ---
 
+### v3.2 Shared building blocks — 2026-12-04
+Exit check passed on Docker. A station import and a user import each went through template → upload → fix rows → import → job page → activity entry → "Edit" link, which opened the created record. Rollback, approval orders and exports were also checked per role.
+
+Server
+- **Bulk import framework** (`server/src/lib/imports.ts`, `routes/imports.ts`). Each import type declares its columns once, and the template, the checks, the row editor and the apply step all follow from that declaration.
+  - Tables: `import_jobs`, `import_job_rows`.
+  - Endpoints: `GET /imports/types`, `GET /imports/:type/template`, `POST /imports/:type/preview`, `GET /imports/jobs[/:id]`, `PUT /imports/jobs/:id/rows/:rowNo`, `POST /imports/jobs/:id/apply|rollback|cancel`.
+  - **Template:** a CSV with the header, one example row and `#` column notes. If the example row is left in, it is flagged.
+  - **Limits:** RFC 4180 parsing, at most 2000 rows, and a 5 MB JSON limit on `/imports` only.
+  - **Checks:** within-file duplicate detection. Rows are re-checked whenever any row is edited, and again immediately before they are written.
+  - **Apply:** each row is claimed atomically, so a double click or a second tab cannot create a record twice.
+  - **Logging:** every created record is logged with `importJobId` and an entity link.
+  - **Rollback:** within 24 h; it deactivates the created records.
+- **Import types:**
+  - **Police stations:** wing aliases `L&O` / `TRF`; division by code.
+  - **User accounts:** roles limited to the ones the importer may manage; SHO station code; zone codes separated by `;`. A one-time temporary password is returned per account and not stored.
+- **File uploads** (`lib/files.ts`, `POST /files`, `GET /files/:id`):
+  - Raw body, at most 5 MB.
+  - The file type comes from its content (PDF/JPEG/PNG); the name and browser type are ignored.
+  - Files are stored under random names in `UPLOAD_DIR`, with a SHA-256 hash.
+  - JPEG EXIF/XMP/IPTC segments are removed, which drops GPS location.
+  - Downloads need sign-in and permission, and are sent as attachments with `no-store` and a sandbox CSP.
+  - Table: `stored_files`.
+- **Approval orders** (`routes/approval-orders.ts`, table `approval_orders`):
+  - Type, reference, date (not in the future), authority, outcome, remarks, optional link to a record, and a mandatory scanned copy.
+  - Police and auction registers are kept separate; Super Admin reads both. Create and edit need `approval-order:record`.
+  - Edits are logged with before/after values and `approvalOrderId`.
+- **Export Builder** (`lib/reports.ts`, `lib/export-writers.ts`, `routes/exports.ts`, table `export_logs`):
+  - Reports: users, police stations, activity log, approval orders, import history. Each report applies the same scope as its screen.
+  - 20-row preview; downloads of at most 10 000 rows.
+  - Formats: CSV with a BOM, XLSX (exceljs: frozen header, filter, "About" sheet) and landscape PDF (pdfkit: letterhead logos, repeated header row, page numbers).
+  - Spreadsheet formula injection is neutralised in CSV and XLSX.
+  - Every download is logged.
+- `temporaryPassword()` moved to `lib/password.ts` (shared by user create and import). Letterhead logos are copied to `server/assets/` and shipped in the API image.
+- Migration `0001_v3_2_platform.sql` adds the five tables.
+
+Frontend
+- **Bulk imports** (`/imports`, `/imports/:id`; Super Admin and Auction Admin):
+  - Per-type cards with the accepted columns, a template download and CSV upload.
+  - Import history.
+  - The job page shows a lifecycle stepper, counts, row filters, a check-report CSV and an import button (with optional "Check" rows).
+  - **Row editor** follows the station CSV flow: a row strip to jump between rows, field-level errors, and Previous / Save / Save & next.
+  - Imported rows link to "Edit account" / "Edit station".
+  - Rollback asks for confirmation.
+  - **One-time temporary passwords:** shown once in a dialog that can be downloaded as CSV.
+- **Activity log** (`/activity`, every role), with the scope described in the subtitle:
+  - Filters: action group, record type, IST date range, import job.
+  - Entries link to the record's edit screen.
+  - The detail dialog shows before/after values (secrets hidden), the client address and links to the import or approval order.
+- **Approval orders** (`/orders`; Police Admin, Auction Admin, Super Admin read-only):
+  - Register with search and filters; `?open=<id>` deep link.
+  - Shared `ApprovalOrderForm` / `ApprovalOrderCard` (`src/components/ApprovalOrder.tsx`) with upload and a scanned-copy download.
+- **Export builder** (`/exports`, every role): report, filters, column picker, format, live preview, row-limit guard.
+- **Source filter:** an `All · L&O · TRF` switch in the staff header, saved per user on the device and hidden for SHO (`SourceFilterContext`). The police-station list and the export Wing filter follow it.
+- **`LifecycleStepper`** shared component (`src/shared/ui`): horizontal on desktop, vertical on phones, with done / current / stopped states and screen-reader labels.
+- `staffApi` gains import, file, approval-order and export calls, plus `requestFile()` for binary responses. Helpers: `shared/download.ts` (save a blob, a formula-safe CSV), `shared/entityLinks.ts` (role-aware edit links).
+- **Navigation:** Bulk Imports (Super Admin, Auction Admin), Approval Orders (Police Admin, Auction Admin, Super Admin), Activity Log and Export Builder (all roles).
+
+Plan changes: `docs/FEATv3.md` §11 Rev 2.2 note. The Vehicle Detail page moves to v3.3. The note also records import permissions, rollback semantics, approval registers and the report scope.
+
+Known: `npm audit` on the API reports pre-existing advisories in `drizzle-orm` (<0.45.2) and `zod` (<4.6.6), and a moderate `uuid` advisory pulled in by `exceljs`. Each fix needs a major upgrade, so it is left for a dedicated dependency update.
+
 ## [2.x] — `v2` branch
 
 Phases 01–10 (domain model, TGPAU, notices, unclaimed/proclamation, claims, RTO, auction proposals/events, finance, vehicle taxonomy, real-DB wiring, Docker). See `git log v2` for details; they were not recorded here at the time.

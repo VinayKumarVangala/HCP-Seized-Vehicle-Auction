@@ -1,0 +1,72 @@
+/**
+ * SVAMS — where a record opens for editing (docs/FEATv3.md D3)
+ * Activity entries, import rows and approval orders link straight to the
+ * screen that edits the record. A link is only offered when the role can open
+ * that screen; the server still checks every request.
+ */
+
+import type { RoleCode } from "../api/types"
+
+export interface EntityLink {
+  to: string
+  label: string
+}
+
+const enc = encodeURIComponent
+
+export const entityLink = (
+  role: RoleCode,
+  entityType: string | null,
+  entityId: string | null,
+): EntityLink | null => {
+  if (!entityType) return null
+  switch (entityType) {
+    case "user":
+      if (!entityId) return null
+      if (role === "SuperAdmin")
+        return {
+          to: `/admin/users?edit=${enc(entityId)}`,
+          label: "Edit account",
+        }
+      if (role === "AuctionAdmin")
+        return {
+          to: `/auction/users?edit=${enc(entityId)}`,
+          label: "Edit account",
+        }
+      return null
+    case "police_station":
+      return role === "SuperAdmin" && entityId
+        ? { to: `/admin/stations?edit=${enc(entityId)}`, label: "Edit station" }
+        : null
+    case "system_config":
+      return role === "SuperAdmin"
+        ? { to: "/admin/settings", label: "Open settings" }
+        : null
+    case "import_job":
+      return entityId && (role === "SuperAdmin" || role === "AuctionAdmin")
+        ? { to: `/imports/${enc(entityId)}`, label: "Open import" }
+        : null
+    case "approval_order":
+      return entityId &&
+        (role === "SuperAdmin" ||
+          role === "PoliceAdmin" ||
+          role === "AuctionAdmin")
+        ? { to: `/orders?open=${enc(entityId)}`, label: "Open order" }
+        : null
+    case "export":
+      return { to: "/exports", label: "Export builder" }
+    default:
+      return null
+  }
+}
+
+/** Plain-language names for record types in filters and tables */
+export const ENTITY_LABELS: Record<string, string> = {
+  user: "User account",
+  police_station: "Police station",
+  system_config: "Workflow setting",
+  import_job: "Bulk import",
+  approval_order: "Approval order",
+  export: "Export",
+  session: "Sign-in",
+}

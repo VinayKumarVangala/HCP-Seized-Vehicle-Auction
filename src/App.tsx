@@ -8,6 +8,9 @@
  *   /uv/*        Police Admin (UV Cell)
  *   /rto/*       RTO Inspector
  *   /auction/*   Auction Admin and Auction Incharge
+ *   /imports     bulk imports (Super Admin, Auction Admin)
+ *   /orders      approval order register (Police / Auction Admin, Super Admin)
+ *   /activity    activity log, /exports export builder (every role)
  *   /account/*   every signed-in role
  *
  * Staff routes need a session; role guards send other roles to their own home.
@@ -21,6 +24,8 @@ import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom"
 import { AuthProvider } from "./contexts/AuthContext"
 
 import { OrgProvider } from "./contexts/OrgContext"
+
+import { SourceFilterProvider } from "./contexts/SourceFilterContext"
 
 import { AppShell } from "./components/AppShell"
 
@@ -53,6 +58,11 @@ import {
   UsersAccess,
   AdminStations,
   AdminSettings,
+  ImportsHome,
+  ImportJobScreen,
+  ActivityLog,
+  ApprovalOrders,
+  ExportBuilder,
 } from "./screens"
 
 /** Shell is mounted once for all staff routes */
@@ -60,11 +70,13 @@ import {
 const StaffLayout = () => (
   <RequireAuth>
     <OrgProvider>
-      <NavProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-      </NavProvider>
+      <SourceFilterProvider>
+        <NavProvider>
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        </NavProvider>
+      </SourceFilterProvider>
     </OrgProvider>
   </RequireAuth>
 )
@@ -83,7 +95,9 @@ const PUBLIC_ROUTES: Array<{ path: string, element: ReactNode }> = [
 
 const STAFF_ROUTES: Array<{
   path: string
+
   element: ReactNode
+
   roles?: RoleCode[]
 }> = [
   // Super Admin
@@ -94,13 +108,17 @@ const STAFF_ROUTES: Array<{
 
   {
     path: "/admin/stations",
+
     element: <AdminStations />,
+
     roles: ["SuperAdmin"],
   },
 
   {
     path: "/admin/settings",
+
     element: <AdminSettings />,
+
     roles: ["SuperAdmin"],
   },
 
@@ -116,7 +134,9 @@ const STAFF_ROUTES: Array<{
 
   {
     path: "/auction",
+
     element: <AuctionAdminDashboard />,
+
     roles: ["AuctionAdmin"],
   },
 
@@ -124,11 +144,43 @@ const STAFF_ROUTES: Array<{
 
   {
     path: "/auction/desk",
+
     element: <AuctionInchargeDashboard />,
+
     roles: ["AuctionIncharge"],
   },
 
+  // Shared tools (FEATv3 §7)
+
+  {
+    path: "/imports",
+
+    element: <ImportsHome />,
+
+    roles: ["SuperAdmin", "AuctionAdmin"],
+  },
+
+  {
+    path: "/imports/:id",
+
+    element: <ImportJobScreen />,
+
+    roles: ["SuperAdmin", "AuctionAdmin"],
+  },
+
+  {
+    path: "/orders",
+
+    element: <ApprovalOrders />,
+
+    roles: ["SuperAdmin", "PoliceAdmin", "AuctionAdmin"],
+  },
+
   // Every signed-in role
+
+  { path: "/activity", element: <ActivityLog /> },
+
+  { path: "/exports", element: <ExportBuilder /> },
 
   { path: "/account", element: <AccountScreen /> },
 

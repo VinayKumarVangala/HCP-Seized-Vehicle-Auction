@@ -6,9 +6,18 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react"
+
 import { Link, useLocation, useNavigate } from "react-router-dom"
+
 import { useAuth } from "../contexts/AuthContext"
+
 import { useOrg } from "../contexts/OrgContext"
+
+import {
+  useSourceFilter,
+  type SourceFilter,
+} from "../contexts/SourceFilterContext"
+
 import {
   useNav,
   groupMenu,
@@ -16,11 +25,17 @@ import {
   HOME_ROUTES,
   ROLE_SHORT_LABELS,
 } from "../nav"
+
 import type { NavItem } from "../nav"
+
 import type { AccessDeniedState } from "../routes/AppRoutes"
+
 import { CHANGE_PASSWORD_ROUTE } from "../routes/AppRoutes"
+
 import { ZONE_SCOPED_ROLES } from "../api/permissions"
+
 import type { User as StaffUser } from "../api/types"
+
 import {
   Alert,
   Badge,
@@ -42,39 +57,54 @@ const LOGO_FALLBACK =
 const useEscape = (active: boolean, onEscape: () => void) => {
   useEffect(() => {
     if (!active) return
+
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onEscape()
     }
+
     document.addEventListener("keydown", handler)
+
     return () => document.removeEventListener("keydown", handler)
   }, [active, onEscape])
 }
 
 /** Station (SHO) or zone scope shown next to the role */
+
 export const useScopeLabel = (user: StaffUser | null): string | null => {
   const { zoneScopeLabel, loading } = useOrg()
+
   if (!user) return null
+
   if (user.role === "SHO") return user.policeStationName ?? "No station linked"
+
   if (ZONE_SCOPED_ROLES.includes(user.role)) {
     if (user.zoneIds.length === 0) return "City-wide"
+
     return loading
       ? `${user.zoneIds.length} zone(s)`
       : zoneScopeLabel(user.zoneIds)
   }
+
   return null
 }
 
 /* ------------------------------------------------------------------ */
+
 /* Sidebar                                                            */
+
 /* ------------------------------------------------------------------ */
 
 const SidebarNav = ({
   menu,
+
   collapsed,
+
   pathname,
 }: {
   menu: NavItem[]
+
   collapsed: boolean
+
   pathname: string
 }) => (
   <nav aria-label="Main" className="flex-1 overflow-y-auto py-4">
@@ -95,7 +125,9 @@ const SidebarNav = ({
         <ul className="space-y-1 px-2">
           {group.items.map((item) => {
             const active = isNavItemActive(item, pathname)
+
             const Icon = item.icon
+
             return (
               <li key={item.route} className="relative group/nav">
                 <Link
@@ -140,46 +172,69 @@ const SidebarNav = ({
 )
 
 /* ------------------------------------------------------------------ */
+
 /* User menu                                                          */
+
 /* ------------------------------------------------------------------ */
 
 const UserMenu = () => {
   const { user, logout } = useAuth()
+
   const navigate = useNavigate()
+
   const scope = useScopeLabel(user)
+
   const [open, setOpen] = useState(false)
+
   const [signingOut, setSigningOut] = useState(false)
+
   const ref = useRef<HTMLDivElement>(null)
+
   const close = useCallback(() => setOpen(false), [])
+
   useEscape(open, close)
 
   useEffect(() => {
     if (!open) return
+
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) close()
     }
+
     document.addEventListener("mousedown", handler)
+
     return () => document.removeEventListener("mousedown", handler)
   }, [open, close])
 
   if (!user) return null
+
   const initials = user.name
+
     .split(" ")
+
     .map((n) => n[0])
+
     .join("")
+
     .toUpperCase()
+
     .slice(0, 2)
 
   const go = (to: string) => {
     close()
+
     navigate(to)
   }
 
   // Leave the staff area first; otherwise the route guard sends us to /login
+
   // and remembers this page as the next user's return target.
+
   const signOut = async () => {
     setSigningOut(true)
+
     navigate("/", { replace: true })
+
     await logout()
   }
 
@@ -266,22 +321,70 @@ const UserMenu = () => {
 }
 
 /* ------------------------------------------------------------------ */
+
 /* Shell                                                              */
+
 /* ------------------------------------------------------------------ */
+
+const SOURCE_OPTIONS: { value: SourceFilter, label: string, short: string }[] = [
+  { value: "", label: "All stations", short: "All" },
+
+  { value: "LawAndOrder", label: "Law & Order stations", short: "L&O" },
+
+  { value: "Traffic", label: "Traffic stations", short: "TRF" },
+]
+
+/** Header switch: which police-station wing lists show by default */
+
+const SourceSwitch = () => {
+  const { source, setSource, available } = useSourceFilter()
+
+  if (!available) return null
+
+  return (
+    <div
+      role="group"
+      aria-label="Show records from"
+      className="flex items-center rounded-md border border-police-border bg-police-light p-0.5"
+    >
+      {SOURCE_OPTIONS.map((o) => (
+        <Button
+          key={o.value || "all"}
+          variant={source === o.value ? "primary" : "ghost"}
+          size="sm"
+          aria-pressed={source === o.value}
+          title={o.label}
+          onClick={() => setSource(o.value)}
+          className="px-2! py-1! text-xs"
+        >
+          {o.short}
+        </Button>
+      ))}
+    </div>
+  )
+}
 
 export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth()
+
   const { getMenu, sidebarCollapsed, setSidebarCollapsed } = useNav()
+
   const location = useLocation()
+
   const navigate = useNavigate()
+
   const scope = useScopeLabel(user)
+
   const [mobileOpen, setMobileOpen] = useState(false)
 
   // During a forced password change there is nowhere else to go
+
   const menu = user && !user.mustChangePassword ? getMenu(user.role) : []
+
   const denied = (location.state as AccessDeniedState | null)?.accessDenied
 
   const closeMobile = useCallback(() => setMobileOpen(false), [])
+
   useEscape(mobileOpen, closeMobile)
 
   useEffect(() => {
@@ -344,6 +447,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+          {menu.length > 0 && <SourceSwitch />}
           <UserMenu />
         </div>
       </header>
@@ -441,6 +545,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                     onClick={() =>
                       navigate(location.pathname, {
                         replace: true,
+
                         state: null,
                       })
                     }

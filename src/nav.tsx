@@ -6,97 +6,208 @@
  */
 
 import { createContext, useCallback, useContext, useState } from "react"
+
 import type { RoleCode } from "./api/types"
+
 import {
+  Activity,
   Building2,
+  Download,
+  FileCheckIcon,
   LayoutDashboard,
   Settings,
+  Upload,
   Users,
   type IconComponent,
 } from "./shared/ui"
 
 export interface NavItem {
   label: string
+
   /** Route path without leading slash */
+
   route: string
+
   icon: IconComponent
+
   /** Group heading in the sidebar; items without a section render at the top */
+
   section?: string
+
   /** Only the exact path marks this item active (dashboards) */
+
   exact?: boolean
 }
 
 /** Landing route for each role after login, on "Go to dashboard" and on access denied */
+
 export const HOME_ROUTES: Record<RoleCode, string> = {
   SuperAdmin: "/admin",
+
   SHO: "/sho",
+
   PoliceAdmin: "/uv",
+
   RTOInspector: "/rto",
+
   AuctionIncharge: "/auction/desk",
+
   AuctionAdmin: "/auction",
 }
 
 /** Display names (FEATv3 §2.1 — never the bare word "Admin") */
+
 export const ROLE_LABELS: Record<RoleCode, string> = {
   SuperAdmin: "Super Admin",
+
   SHO: "Station House Officer",
+
   PoliceAdmin: "Police Admin (UV Cell)",
+
   RTOInspector: "RTO Inspector",
+
   AuctionIncharge: "Auction Incharge",
+
   AuctionAdmin: "Auction Admin",
 }
 
 /** Short labels for badges and tables */
+
 export const ROLE_SHORT_LABELS: Record<RoleCode, string> = {
   SuperAdmin: "Super Admin",
+
   SHO: "SHO",
+
   PoliceAdmin: "Police Admin",
+
   RTOInspector: "RTO Inspector",
+
   AuctionIncharge: "Auction Incharge",
+
   AuctionAdmin: "Auction Admin",
 }
 
 const dashboard = (route: string): NavItem => ({
   label: "Dashboard",
+
   route,
+
   icon: LayoutDashboard,
+
   exact: true,
 })
+
+const activity: NavItem = {
+  label: "Activity Log",
+
+  route: "activity",
+
+  icon: Activity,
+
+  section: "Records",
+}
+
+const exportsItem: NavItem = {
+  label: "Export Builder",
+
+  route: "exports",
+
+  icon: Download,
+
+  section: "Records",
+}
+
+const imports: NavItem = {
+  label: "Bulk Imports",
+
+  route: "imports",
+
+  icon: Upload,
+
+  section: "Administration",
+}
+
+const orders: NavItem = {
+  label: "Approval Orders",
+
+  route: "orders",
+
+  icon: FileCheckIcon,
+
+  section: "Records",
+}
 
 const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
   SuperAdmin: [
     dashboard("admin"),
+
     {
       label: "Users and Access",
+
       route: "admin/users",
+
       icon: Users,
+
       section: "Administration",
     },
+
+    imports,
+
     {
       label: "Police Stations",
+
       route: "admin/stations",
+
       icon: Building2,
+
       section: "Masters",
     },
+
     {
       label: "Workflow Settings",
+
       route: "admin/settings",
+
       icon: Settings,
+
       section: "Settings",
     },
+
+    orders,
+
+    activity,
+
+    exportsItem,
   ],
-  SHO: [dashboard("sho")],
-  PoliceAdmin: [dashboard("uv")],
-  RTOInspector: [dashboard("rto")],
-  AuctionIncharge: [dashboard("auction/desk")],
+
+  SHO: [dashboard("sho"), activity, exportsItem],
+
+  PoliceAdmin: [dashboard("uv"), orders, activity, exportsItem],
+
+  RTOInspector: [dashboard("rto"), activity, exportsItem],
+
+  AuctionIncharge: [dashboard("auction/desk"), activity, exportsItem],
+
   AuctionAdmin: [
     dashboard("auction"),
+
     {
       label: "Staff Accounts",
+
       route: "auction/users",
+
       icon: Users,
+
       section: "Administration",
     },
+
+    imports,
+
+    orders,
+
+    activity,
+
+    exportsItem,
   ],
 }
 
@@ -104,29 +215,39 @@ export const getMenuForRole = (role: RoleCode): NavItem[] =>
   ROLE_MENUS[role] ?? []
 
 /** True when `pathname` is this item's route or a page below it */
+
 export const isNavItemActive = (item: NavItem, pathname: string): boolean => {
   const path = pathname.replace(/^\/+|\/+$/g, "")
+
   if (item.exact) return path === item.route
+
   return path === item.route || path.startsWith(`${item.route}/`)
 }
 
 /** Group a menu into ordered sections, preserving item order */
+
 export const groupMenu = (items: NavItem[]): {
   section?: string
+
   items: NavItem[]
 }[] => {
   const groups: { section?: string, items: NavItem[] }[] = []
+
   for (const item of items) {
     const last = groups[groups.length - 1]
+
     if (last && last.section === item.section) last.items.push(item)
     else groups.push({ section: item.section, items: [item] })
   }
+
   return groups
 }
 
 type NavContextType = {
   getMenu: (role: RoleCode) => NavItem[]
+
   sidebarCollapsed: boolean
+
   setSidebarCollapsed: (collapsed: boolean) => void
 }
 
@@ -134,7 +255,9 @@ const NavContext = createContext<NavContextType | null>(null)
 
 export const useNav = (): NavContextType => {
   const ctx = useContext(NavContext)
+
   if (!ctx) throw new Error("useNav must be used within a NavProvider")
+
   return ctx
 }
 
@@ -151,14 +274,18 @@ const readCollapsed = (): boolean => {
 export const NavProvider = ({ children }: { children: React.ReactNode }) => {
   const [sidebarCollapsed, setCollapsedState] = useState(readCollapsed)
 
-  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
-    setCollapsedState(collapsed)
-    try {
-      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
-    } catch {
-      // storage unavailable (private mode) — preference is session-only
-    }
-  }, [])
+  const setSidebarCollapsed = useCallback(
+    (collapsed: boolean) => {
+      setCollapsedState(collapsed)
+
+      try {
+        localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
+      } catch {
+        // storage unavailable (private mode) — preference is session-only
+      }
+    },
+    [],
+  )
 
   const getMenu = useCallback((role: RoleCode) => getMenuForRole(role), [])
 
