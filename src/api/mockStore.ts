@@ -4,8 +4,7 @@
  */
 
 import type {
-  User,
-  AuthSession,
+  LegacyUser as User,
   Vehicle,
   Seizure,
   Notice,
@@ -17,6 +16,7 @@ import type {
   PaginatedResponse,
   PaginationParams,
   VehicleFilters,
+  LegacyRoleCode,
   RoleCode,
   VehicleConditionRecord,
   VehicleConditionCreateInput,
@@ -48,7 +48,7 @@ export interface ActivityLogEntry {
   seizureNumber?: string
   registrationNumber?: string
   performedBy: string
-  performedByRole: RoleCode
+  performedByRole: LegacyRoleCode | RoleCode
   timestamp: string
   metadata?: Record<string, string>
 }
@@ -60,19 +60,6 @@ const MOCK_DELAY = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? 300)
 // -----------------------------------------------------------------------
 // Seed Data
 // -----------------------------------------------------------------------
-
-const USER_PASSWORDS: Record<string, string> = {
-  "TS-PS-0312": "PS@2026",
-  "TS-SHO-0087": "SHO@2026",
-  "TS-LEG-0024": "Legal@2026",
-  "TS-AUC-0011": "AUC@2026",
-  "TS-FIN-0033": "Fin@2026",
-  "TS-ADM-0001": "Admin@2026",
-  "TS-BID-0247": "Bid@2026",
-  "TS-CM-0004": "CM@2026",
-  "TS-DCP-0001": "DCP@2026",
-  "TS-RTO-0007": "RTO@2026",
-}
 
 const users: User[] = [
   {
@@ -2507,23 +2494,6 @@ const activityLog: ActivityLogEntry[] = [
 // -----------------------------------------------------------------------
 
 export class MockStore {
-  async login(creds: {
-    employeeId: string
-    password: string
-  }): Promise<AuthSession> {
-    await delay(MOCK_DELAY)
-    const user = users.find((u) => u.employeeId === creds.employeeId)
-    if (!user || USER_PASSWORDS[creds.employeeId] !== creds.password)
-      throw new Error("Invalid credentials")
-    const session: AuthSession = {
-      token: `svams_${Date.now()}_${Math.random().toString(36).slice(2)}`,
-      csrfToken: Math.random().toString(36).slice(2),
-      user,
-      expiresAt: new Date(Date.now() + 3600000).toISOString(),
-    }
-    return session
-  }
-
   async getUser(id: string): Promise<User | undefined> {
     await delay(MOCK_DELAY)
     return users.find((u) => u.id === id)
@@ -2870,7 +2840,7 @@ export class MockStore {
   }
 
   // Notifications
-  async getNotifications(recipientRole?: RoleCode): Promise<Notification[]> {
+  async getNotifications(recipientRole?: LegacyRoleCode): Promise<Notification[]> {
     await delay(MOCK_DELAY)
     if (recipientRole)
       return notifications.filter((n) => n.recipientRole === recipientRole)

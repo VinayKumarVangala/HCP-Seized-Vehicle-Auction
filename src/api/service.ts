@@ -7,6 +7,17 @@
 import type {
   AuthSession,
   LoginCredentials,
+  User,
+  ManagedUser,
+  UserInput,
+  UserFilters,
+  OrgRange,
+  StationRecord,
+  StationInput,
+  StationFilters,
+  SystemSetting,
+  ActivityRecord,
+  ActivityFilters,
   Vehicle,
   VehicleFilters,
   Seizure,
@@ -25,7 +36,7 @@ import type {
   Notification,
   PaginatedResponse,
   PaginationParams,
-  RoleCode,
+  LegacyRoleCode,
   VehicleConditionRecord,
   VehicleConditionCreateInput,
   CourtStay,
@@ -77,9 +88,6 @@ function authFetch(url: string, init?: RequestInit): Promise<Response> {
 }
 
 type ServiceMethods = {
-  login: (creds: LoginCredentials) => Promise<AuthSession>
-  getUser: (id: string) => Promise<import("./types").User | undefined>
-  getUsers: () => Promise<import("./types").User[]>
   getVehicles: (params?: VehicleFilters) => Promise<PaginatedResponse<Vehicle>>
   getVehicle: (id: string) => Promise<Vehicle | undefined>
   getSeizures: (
@@ -106,7 +114,7 @@ type ServiceMethods = {
     params?: PaginationParams,
   ) => Promise<PaginatedResponse<AuditLog>>
   addAuditLog: (data: Partial<AuditLog>) => Promise<AuditLog>
-  getNotifications: (recipientRole?: RoleCode) => Promise<Notification[]>
+  getNotifications: (recipientRole?: LegacyRoleCode) => Promise<Notification[]>
   createNotification: (data: Partial<Notification>) => Promise<Notification>
   markNotificationRead: (id: string) => Promise<void>
   getPSDashboardStats: () => Promise<{
@@ -130,32 +138,6 @@ export class ApiService implements ServiceMethods {
 
   constructor(useMock = USE_MOCK) {
     this.useMock = useMock
-  }
-
-  async login(creds: LoginCredentials): Promise<AuthSession> {
-    if (this.useMock)
-      return mockStore.login({
-        employeeId: creds.employeeId,
-        password: creds.password,
-      })
-    const res = await authFetch(`${V1}/auth/login`, {
-      method: "POST",
-      body: JSON.stringify(creds),
-    })
-    if (!res.ok) throw new Error("Login failed")
-    return res.json()
-  }
-
-  async getUser(id: string) {
-    if (this.useMock) return mockStore.getUser(id)
-    const res = await authFetch(`${API_BASE}/users/${id}`)
-    return res.json()
-  }
-
-  async getUsers() {
-    if (this.useMock) return mockStore.getUsers()
-    const res = await authFetch(`${API_BASE}/users`)
-    return res.json()
   }
 
   async getVehicles(params?: VehicleFilters) {
@@ -350,7 +332,7 @@ export class ApiService implements ServiceMethods {
     return res.json()
   }
 
-  async getNotifications(recipientRole?: RoleCode) {
+  async getNotifications(recipientRole?: LegacyRoleCode) {
     if (this.useMock) return mockStore.getNotifications(recipientRole)
     const qs = recipientRole ? `?role=${recipientRole}` : ""
     const res = await authFetch(`${API_BASE}/notifications${qs}`)
@@ -1411,6 +1393,136 @@ export class ApiService implements ServiceMethods {
     }
     return res.json()
   }
+}
+
+// ---------------------------------------------------------------------------
+// v3 staff API — always talks to the real server (no mock), FEATv3 D7
+// ---------------------------------------------------------------------------
+
+/** Window events the AuthProvider listens for */
+export const SESSION_EXPIRED_EVENT = "svams:session-expired"
+export const PASSWORD_CHANGE_EVENT = "svams:password-change-required"
+
+export class ApiError extends Error {
+  status: number
+  code: string
+  details: Record<string, string[]>
+
+  constructor(status: number, code: string, message: string, details?: Record<string, string[]>) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+    this.code = code
+    this.details = details ?? {}
+  }
+
+  /** First message for a field, for inline form errors */
+  field(name: string): string | undefined {
+    return this.details[name]?.[0]
+  }
+}
+
+interface ErrorBody {
+  code?: string
+  message?: string
+  details?: Record<string, string[]>
+}
+
+function toQuery(params: object): string {
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "") qs.set(k, String(v))
+  }
+  const out = qs.toString()
+  return out ? `?${out}` : ""
+}
+
+async function request<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  let res: Response
+  try {
+    res = await authFetch(`${V1}${path}`, {
+      ...init,
+      ...(init?.json !== undefined && { body: JSON.stringify(init.json) }),
+    })
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection and try again.")
+  }
+  if (res.ok) return (await res.json()) as T
+
+  const body = (await res.json().catch(() => ({}))) as ErrorBody
+  const error = new ApiError(
+    res.status,
+    body.code ?? "HTTP_ERROR",
+    body.message ?? `Request failed (${res.status})`,
+    body.details,
+  )
+  const hadToken = Boolean(getStoredToken())
+  if (res.status === 401 && hadToken && !path.startsWith("/auth/login")) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
+  if (res.status === 403 && error.code === "PASSWORD_CHANGE_REQUIRED") {
+    window.dispatchEvent(new Event(PASSWORD_CHANGE_EVENT))
+  }
+  throw error
+}
+
+export interface Paginated<T> {
+  data: T[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export const staffApi = {
+  // Auth
+  login: (creds: LoginCredentials) =>
+    request<AuthSession>("/auth/login", { method: "POST", json: creds }),
+  me: () => request<User>("/auth/me"),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<AuthSession>("/auth/change-password", {
+      method: "POST",
+      json: { currentPassword, newPassword },
+    }),
+  logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
+
+  // Users and access
+  listUsers: (filters: UserFilters = {}) => request<Paginated<ManagedUser>>(`/users${toQuery(filters)}`),
+  getUser: (id: string) => request<User>(`/users/${encodeURIComponent(id)}`),
+  createUser: (input: UserInput) =>
+    request<{ user: User; temporaryPassword: string }>("/users", { method: "POST", json: input }),
+  updateUser: (id: string, input: UserInput) =>
+    request<User>(`/users/${encodeURIComponent(id)}`, { method: "PATCH", json: input }),
+  resetUserPassword: (id: string) =>
+    request<{ temporaryPassword: string }>(`/users/${encodeURIComponent(id)}/reset-password`, {
+      method: "POST",
+    }),
+  unlockUser: (id: string) => request<User>(`/users/${encodeURIComponent(id)}/unlock`, { method: "POST" }),
+
+  // Organisation
+  orgTree: () => request<OrgRange[]>("/org/tree"),
+  listStations: (filters: StationFilters = {}) =>
+    request<StationRecord[]>(`/police-stations${toQuery(filters)}`),
+  getStation: (id: string) => request<StationRecord>(`/police-stations/${encodeURIComponent(id)}`),
+  createStation: (input: StationInput) =>
+    request<StationRecord>("/police-stations", { method: "POST", json: input }),
+  updateStation: (id: string, input: StationInput) =>
+    request<StationRecord>(`/police-stations/${encodeURIComponent(id)}`, { method: "PATCH", json: input }),
+
+  // Workflow settings
+  settings: () => request<SystemSetting[]>("/system-config"),
+  updateSetting: (key: string, value: string) =>
+    request<SystemSetting>(`/system-config/${encodeURIComponent(key)}`, { method: "PUT", json: { value } }),
+
+  // Activity log (scope applied by the server, FEATv3 D4)
+  activity: (filters: ActivityFilters = {}) =>
+    request<Paginated<ActivityRecord>>(`/activity-logs${toQuery(filters)}`),
+}
+
+/** Plain-language message for any thrown value */
+export function errorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (err instanceof ApiError || err instanceof Error) return err.message || fallback
+  return fallback
 }
 
 export const apiService = new ApiService()

@@ -1,6 +1,9 @@
 import { Router } from "express"
 import authRouter from "./auth.js"
-import departmentsRouter, { policeStationsRouter } from "./departments.js"
+import departmentsRouter from "./departments.js"
+import { orgRouter, policeStationsRouter } from "./org.js"
+import usersRouter from "./users.js"
+import systemConfigRouter from "./system-config.js"
 import vehiclesRouter from "./vehicles.js"
 import collectionRecordsRouter from "./collection-records.js"
 import tgpauRouter from "./tgpau.js"
@@ -29,6 +32,9 @@ router.get("/health", async (_req, res) => {
 
 router.use("/auth", authRouter)
 router.use("/activity-logs", activityLogsRouter)
+router.use("/users", usersRouter)
+router.use("/org", orgRouter)
+router.use("/system-config", systemConfigRouter)
 router.use("/departments", departmentsRouter)
 router.use("/police-stations", policeStationsRouter)
 router.use("/vehicles", vehiclesRouter)

@@ -40,6 +40,31 @@ Frontend
 
 Verified: server and web `tsc --noEmit`, `npm run build`, clean `docker compose up --build` (all three containers healthy), login / lockout / activity-log scoping through nginx.
 
+### v3.1 Roles, RBAC and organisation — 2026-12-04
+Server
+- **Permission matrix** (`server/src/lib/permissions.ts`, FEATv3 §4) with `requirePermission(...)`; `MANAGEABLE_ROLES` (Super Admin: all roles; Auction Admin: Auction Incharge and RTO Inspector only).
+- **Scope helpers** (`server/src/lib/scope.ts`): `stationScope()` builds the station / zone condition inside the query; `assertStationInScope()` answers 404 for out-of-scope ids so their existence is not revealed.
+- **New APIs**: `GET /org/tree` (ranges → zones → divisions with L&O / Traffic station counts); `GET|POST|PATCH /police-stations` (scoped list and detail, Super Admin create / edit / deactivate); `GET|POST|PATCH /users`, `POST /users/:id/reset-password`, `POST /users/:id/unlock`; `GET /system-config`, `PUT /system-config/:key` (known keys only, each range-checked). Every change writes an activity-log entry with before / after values (no password hashes).
+- Accounts get a one-time 12-character temporary password (created or reset) and must change it at first sign-in; role, station, zone or status changes and resets revoke existing sessions. Admins cannot change their own role or deactivate themselves.
+- **Forced password change** enforced on the server: while `mustChangePassword` is set, only `/auth/me`, `/auth/change-password` and `/auth/logout` are allowed (403 `PASSWORD_CHANGE_REQUIRED`).
+- Non-UUID ids in URLs return 404 instead of a database error (`idParam`). Profile now includes `lockedUntil`.
+
+Web
+- **Six v3 roles** replace the ten v2 roles in `RoleCode`; v2 roles survive only as `LegacyRoleCode` for the mock store and unrouted legacy screens (removed in v3.7). Mock login and mock passwords removed — sign-in is always against the API.
+- **Public portal at `/`** (D5): Home with search, Unclaimed vehicles, Auctions, Track request (empty states until the public API in v3.6), How to claim; **Login** top-right, **Go to dashboard** when signed in. `/login` has "Back to public portal", returns the user to the page they asked for (same-app paths only), and shows a notice when a session expired.
+- **Staff route trees** `/admin`, `/sho`, `/uv`, `/rto`, `/auction`, `/auction/desk`, `/account`; each role sees only its own sidebar. v2 routes are no longer routed.
+- **AuthContext** rewritten: JWT session re-validated with `/auth/me` on load, cleared on any 401 or token expiry, `can(permission)` from the mirrored matrix (`src/api/permissions.ts`); `staffApi` + `ApiError` in `src/api/service.ts`.
+- **AppShell** rewritten lean: logos, role and scope (station or zones), account menu (My account, Change password, Public portal, Sign out). The v2 mock notification drawer, mock export / import and global search were removed; real versions come in v3.2.
+- **Screens**: role dashboards (scope card + server-scoped recent activity; Super Admin tiles from live data), Users and Access (filters, create / edit with station or zone scope, reset password with one-time display, unlock, deactivate, `?edit=<id>` deep links), Police Stations master (filters, add Traffic stations, edit, deactivate), Workflow Settings, My account, Change password (also the forced first-login step).
+- **Fixes**: shared icons rendered their SVG markup as text (all `shared/ui` icons were blank); shared `Checkbox` printed its label twice.
+- Removed superseded `AdmDashboard` and v2 `AdminUsers` screens.
+
+Docs: FEATv3 rev 2.1 note — bulk user / station import moves to v3.2 to be built on the shared ImportFlow. SETUP §4 now describes real sign-in and the demo accounts.
+
+Tooling note: `oxfmt` with the repo's no-semicolon setting removes the `;` separators inside one-line type literals (`{ a: string; b: number }`) and the parentheses in `(A & B)[]`, producing invalid TypeScript. Formatted files were repaired with comma separators and named types; run `npx tsc --noEmit` after formatting.
+
+Verified: server and web `tsc --noEmit`, `npm run build`, Docker rebuild; API checks through nginx — zone-scoped Police Admin lists only its zones' stations and gets 404 for another zone's station, SHO sees one station, SHO is refused user / station management, Auction Admin sees and manages only its staff, temporary password blocks other APIs until changed, role change revokes the old token, self-lockout refused, setting range check; browser checks — public home, login redirect and return, Super Admin users / stations / dashboard, SHO dashboard on mobile, sign-out back to `/`, no console or CSP errors.
+
 ---
 
 ## [2.x] — `v2` branch

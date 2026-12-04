@@ -443,8 +443,8 @@ const ProposalDetail = ({ proposal, canEdit, canDecide, onRefresh }: ProposalDet
 
 export const AUCAuctionProposal = () => {
   const { user } = useAuth()
-  const isAdmin = user?.role === "Admin" || user?.role === "DCP"
-  const isAuctionCell = user?.role === "AuctionCell"
+  const isAdmin = user?.role === "AuctionAdmin"
+  const isAuctionCell = user?.role === "AuctionAdmin" || user?.role === "AuctionIncharge"
 
   const [proposals, setProposals] = useState<AuctionProposal[]>([])
   const [loading, setLoading] = useState(true)

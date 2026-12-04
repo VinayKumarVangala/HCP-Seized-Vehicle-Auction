@@ -3,14 +3,14 @@
  * Cross-role real-time alerts routed via WebSocket + in-memory store.
  */
 
-import type { Notification, RoleCode } from "./types"
+import type { Notification, LegacyRoleCode } from "./types"
 import { apiService } from "./service"
 
 export class NotificationService {
   async notifySeizureCreated(
     seizureId: string,
     regNo: string,
-    recipientRole: RoleCode,
+    recipientRole: LegacyRoleCode,
   ): Promise<void> {
     await apiService.createNotification({
       recipientRole,
@@ -24,7 +24,7 @@ export class NotificationService {
   async notifySeizureApproved(
     seizureId: string,
     regNo: string,
-    recipientRole: RoleCode,
+    recipientRole: LegacyRoleCode,
   ): Promise<void> {
     await apiService.createNotification({
       recipientRole,
@@ -40,7 +40,7 @@ export class NotificationService {
     lotNumber: string,
     amount: number,
     bidderId: string,
-    recipientRole: RoleCode,
+    recipientRole: LegacyRoleCode,
   ): Promise<void> {
     await apiService.createNotification({
       recipientRole,
@@ -54,7 +54,7 @@ export class NotificationService {
   async notifyNoticeReturned(
     seizureId: string,
     regNo: string,
-    recipientRole: RoleCode,
+    recipientRole: LegacyRoleCode,
   ): Promise<void> {
     await apiService.createNotification({
       recipientRole,
@@ -68,7 +68,7 @@ export class NotificationService {
   async notifyLotPublished(
     lotNumber: string,
     title: string,
-    recipientRole: RoleCode,
+    recipientRole: LegacyRoleCode,
   ): Promise<void> {
     await apiService.createNotification({
       recipientRole,
@@ -79,7 +79,7 @@ export class NotificationService {
     })
   }
 
-  async getNotifications(recipientRole?: RoleCode): Promise<Notification[]> {
+  async getNotifications(recipientRole?: LegacyRoleCode): Promise<Notification[]> {
     return apiService.getNotifications(recipientRole)
   }
 

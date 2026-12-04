@@ -214,7 +214,7 @@ const CommitteeModal = ({ claim, onClose, onDecision }: CommitteeModalProps) => 
 
 export const DCPApprovalQueue = () => {
   const { user } = useAuth()
-  const isDCP = user?.role === "DCP"
+  const isDCP = user?.role === "PoliceAdmin"
   const queueStatus: ClaimStatus = isDCP ? "forwarded_to_dcp" : "forwarded_to_committee"
 
   const [claims, setClaims] = useState<OwnershipClaim[]>([])

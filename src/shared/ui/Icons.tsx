@@ -9,7 +9,7 @@ import type { SVGProps } from "react"
 export type IconProps = SVGProps<SVGSVGElement> & { size?: number | string }
 
 const Icon = (path: string, displayName: string) => {
-  const Comp = ({ size = 20, className, ...props }: IconProps) => (
+  const Comp = ({ size = 20, className, children: _children, ...props }: IconProps) => (
     <svg
       width={size}
       height={size}
@@ -20,10 +20,11 @@ const Icon = (path: string, displayName: string) => {
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
+      aria-hidden={props["aria-label"] ? undefined : true}
       {...props}
-    >
-      {path}
-    </svg>
+      // `path` is a static SVG fragment defined in this file, never user input
+      dangerouslySetInnerHTML={{ __html: path }}
+    />
   )
   Comp.displayName = displayName
   return Comp

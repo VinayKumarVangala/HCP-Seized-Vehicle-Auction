@@ -78,6 +78,8 @@ export async function loadAuthUser(userId: string): Promise<(AuthUser & { tokenV
   }
 }
 
+const PASSWORD_CHANGE_ALLOWED = new Set(["/api/v1/auth/me", "/api/v1/auth/change-password", "/api/v1/auth/logout"])
+
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const authHeader = req.headers["authorization"]
   if (!authHeader?.startsWith("Bearer ")) {
@@ -98,6 +100,11 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
 
   const { status: _s, tokenVersion: _tv, ...principal } = user
   req.user = principal
+
+  // A temporary or seeded password must be replaced before anything else is allowed
+  if (principal.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(req.originalUrl.split("?")[0]!)) {
+    throw new AppError(403, "PASSWORD_CHANGE_REQUIRED", "Change your password to continue")
+  }
   next()
 }
 

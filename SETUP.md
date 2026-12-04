@@ -98,20 +98,9 @@ npm run format
 
 ## 4. Login credentials
 
-Enter the **Employee ID** and **Password** manually on the login screen. The system auto-determines the role from the Employee ID.
+Sign-in always goes to the API (v3 has no mock login). On a development stack with `SEED_DEMO=true` the demo accounts in **§6 Docker** are created automatically (password `Demo@2026svams`). The first Super Admin comes from `SUPERADMIN_EMPLOYEE_ID` / `SUPERADMIN_PASSWORD` and must change the password at first sign-in. Other accounts are created by the Super Admin under **Users and Access**; each gets a one-time temporary password.
 
-| Role | Employee ID | Password | Name | Home Route |
-|------|-------------|----------|------|------------|
-| PS Officer | `TS-PS-0312` | `PS@2026` | Ravi Kumar | `/ps-dashboard` |
-| SHO | `TS-SHO-0087` | `SHO@2026` | Suresh Reddy | `/sho-approval-queue` |
-| Legal Officer | `TS-LEG-0024` | `Legal@2026` | Anita Rao | `/legal-dashboard` |
-| Auction Cell | `TS-AUC-0011` | `AUC@2026` | Karthik Naidu | `/auc-dashboard` |
-| Finance Officer | `TS-FIN-0033` | `Fin@2026` | Lakshmi Devi | `/fin-dashboard` |
-| Admin | `TS-ADM-0001` | `Admin@2026` | Srinivas IPS | `/adm-dashboard` |
-| Bidder | `TS-BID-0247` | `Bid@2026` | Mohammed Ismail | `/bid-dashboard` |
-
-> These credentials are defined in `src/api/mockStore.ts` (`USER_PASSWORDS`).  
-> They are mock-only and have no connection to any real authentication system.
+The public citizen portal is at `/`; staff sign in at `/login`.
 
 ---
 

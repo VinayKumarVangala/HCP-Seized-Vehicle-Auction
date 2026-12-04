@@ -5,17 +5,40 @@
 
 import { useState } from "react"
 
-import { useNavigate } from "react-router-dom"
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
 
-import { useAuth } from "../contexts/AuthContext"
+import { LOGIN_NOTICE_KEY, useAuth } from "../contexts/AuthContext"
 
-import { Button } from "../shared/ui"
+import { Button, ChevronLeft } from "../shared/ui"
 
 import { HOME_ROUTES } from "../nav"
 
+import { ApiError } from "../api/service"
+
+import type { LoginRedirectState } from "../routes/AppRoutes"
+
 import { ChevronRight } from "lucide-react"
 
-const LIFECYCLE_STEPS = ["Seizure", "Notices", "Legal", "Auction", "Payment"]
+const LIFECYCLE_STEPS = ["Register", "Notices", "Proclaim", "RTO", "Auction"]
+
+const takeNotice = (): string => {
+  try {
+    const notice = sessionStorage.getItem(LOGIN_NOTICE_KEY) ?? ""
+
+    sessionStorage.removeItem(LOGIN_NOTICE_KEY)
+
+    return notice
+  } catch {
+    return ""
+  }
+}
+
+/** Only same-app paths are followed after login (no open redirects) */
+
+const safeReturnPath = (from: string | undefined): string | null =>
+  from && from.startsWith("/") && !from.startsWith("//") && from !== "/login"
+    ? from
+    : null
 
 export const LoginScreen = () => {
   const [employeeId, setEmployeeId] = useState("")
@@ -26,9 +49,21 @@ export const LoginScreen = () => {
 
   const [loading, setLoading] = useState(false)
 
-  const { login } = useAuth()
+  const [notice] = useState(takeNotice)
+
+  const { login, isAuthenticated, user, loading: authLoading } = useAuth()
 
   const navigate = useNavigate()
+
+  const location = useLocation()
+
+  const returnTo = safeReturnPath(
+    (location.state as LoginRedirectState | null)?.from,
+  )
+
+  if (!authLoading && isAuthenticated && user) {
+    return <Navigate to={returnTo ?? HOME_ROUTES[user.role]} replace />
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,17 +72,22 @@ export const LoginScreen = () => {
 
     if (!employeeId.trim() || !password) {
       setError("Please enter your Employee ID and password.")
+
       return
     }
 
     setLoading(true)
 
     try {
-      const userRole = await login({ employeeId: employeeId.trim(), password })
+      const signedIn = await login({ employeeId: employeeId.trim(), password })
 
-      navigate(HOME_ROUTES[userRole], { replace: true })
-    } catch {
-      setError("Invalid Employee ID or password.")
+      navigate(returnTo ?? HOME_ROUTES[signedIn.role], { replace: true })
+    } catch (err) {
+      setPassword("")
+
+      if (err instanceof ApiError && (err.status === 429 || err.status === 0))
+        setError(err.message)
+      else setError("Invalid Employee ID or password.")
     } finally {
       setLoading(false)
     }
@@ -63,6 +103,7 @@ export const LoginScreen = () => {
           style={{
             backgroundImage:
               "repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 0,transparent 50%)",
+
             backgroundSize: "20px 20px",
           }}
         />
@@ -149,12 +190,29 @@ export const LoginScreen = () => {
         </div>
 
         <div className="w-full max-w-sm">
+          <Link
+            to="/"
+            className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-police-green hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green rounded"
+          >
+            <ChevronLeft size={16} />
+            Back to public portal
+          </Link>
+
           <div className="mb-7">
             <h2 className="text-2xl font-bold text-slate-900">Sign In</h2>
             <p className="text-sm text-slate-500 mt-1">
-              Enter your Employee ID and password to continue.
+              Staff only. Enter your Employee ID and password to continue.
             </p>
           </div>
+
+          {notice && (
+            <div
+              className="mb-5 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm"
+              role="status"
+            >
+              {notice}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -169,7 +227,10 @@ export const LoginScreen = () => {
                 type="text"
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
-                placeholder="e.g. TS-PS-0312"
+                placeholder="e.g. SHO-CHARMINAR"
+                maxLength={64}
+                autoCapitalize="characters"
+                spellCheck={false}
                 autoComplete="username"
                 className="police-input w-full font-mono"
               />
@@ -188,13 +249,17 @@ export const LoginScreen = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
+                maxLength={128}
                 autoComplete="current-password"
                 className="police-input w-full"
               />
             </div>
 
             {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">
+              <div
+                className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm"
+                role="alert"
+              >
                 {error}
               </div>
             )}
@@ -209,8 +274,18 @@ export const LoginScreen = () => {
             </Button>
           </form>
 
-          <p className="text-xs text-slate-400 text-center mt-8">
-            © Telangana Police · SVAMS v2 · Secure Government Portal
+          <p className="text-sm text-slate-500 text-center mt-8">
+            Citizen looking for a vehicle?{" "}
+            <Link
+              to="/vehicles"
+              className="font-medium text-police-green hover:underline"
+            >
+              Visit the public portal
+            </Link>
+          </p>
+          <p className="text-xs text-slate-400 text-center mt-3">
+            © Hyderabad City Police · SVAMS · Authorised use only. Sign-ins are
+            logged.
           </p>
         </div>
       </div>

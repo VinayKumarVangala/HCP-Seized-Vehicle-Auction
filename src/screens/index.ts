@@ -2,7 +2,29 @@
  * SVAMS — Screens Barrel Export
  */
 
+// v3 screens
 export { LoginScreen } from "./LoginScreen"
+export {
+  PublicHome,
+  PublicHowToClaim,
+  PublicVehicles,
+  PublicAuctions,
+  PublicTrack,
+  PublicNotFound,
+} from "./PublicPortal"
+export {
+  SHODashboard,
+  PoliceAdminDashboard,
+  RTODashboard,
+  AuctionInchargeDashboard,
+  AuctionAdminDashboard,
+  SuperAdminDashboard,
+} from "./StaffDashboards"
+export { AccountScreen, ChangePasswordScreen } from "./AccountScreens"
+export { UsersAccess } from "./UsersAccess"
+export { AdminStations, AdminSettings } from "./AdminMasters"
+
+// v2 screens — not routed in v3; reworked or removed by phases v3.3–v3.7
 export { PSDashboard } from "./PSDashboard"
 export { PSVehicleList } from "./PSVehicleList"
 export { PSNewSeizure } from "./PSNewSeizure"
@@ -18,9 +40,7 @@ export { AUCCreateLot } from "./AUCCreateLot"
 export { AUCLiveAuction } from "./AUCLiveAuction"
 export { AUCSaleConfirmation } from "./AUCSaleConfirmation"
 export { FinDashboard } from "./FinDashboard"
-export { AdmDashboard } from "./AdmDashboard"
 export { ADMNoticeRules } from "./ADMNoticeRules"
-export { AdminUsers } from "./AdminUsers"
 export { BIDDashboard } from "./BIDDashboard"
 export { BIDBrowse } from "./BIDBrowse"
 export { BIDLotDetail } from "./BIDLotDetail"

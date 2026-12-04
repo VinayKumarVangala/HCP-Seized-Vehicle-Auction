@@ -1,30 +1,17 @@
 /**
- * SVAMS — Navigation
- * Single source of truth for role menus and home routes (RBAC-002).
- * Menus follow the case workflow, not the alphabet (FRONTEND_DOC §14.4).
- * Detail screens (`:id` routes) are never menu items; they highlight their
- * parent list via `matches`.
+ * SVAMS — Navigation (v3)
+ * Single source of truth for role menus, home routes and role labels.
+ * Each role sees only its own screens (docs/FEATv3.md §5.0, §7.2).
+ * Screens of later phases are added to these menus as they ship.
  */
 
-import { createContext, useContext, useState, useCallback } from "react"
+import { createContext, useCallback, useContext, useState } from "react"
 import type { RoleCode } from "./api/types"
 import {
-  Car,
-  Calendar,
-  FileText,
+  Building2,
   LayoutDashboard,
-  Package,
-  Search,
   Settings,
   Users,
-  Bell,
-  Gavel,
-  CreditCard,
-  AlertCircle,
-  Sliders,
-  Star,
-  Activity,
-  ClipboardIcon as Clipboard,
   type IconComponent,
 } from "./shared/ui"
 
@@ -35,363 +22,80 @@ export interface NavItem {
   icon: IconComponent
   /** Group heading in the sidebar; items without a section render at the top */
   section?: string
-  /** Extra route prefixes that should mark this item active (detail screens) */
-  matches?: string[]
+  /** Only the exact path marks this item active (dashboards) */
+  exact?: boolean
 }
 
-/** Landing route for each role after login, on "/" and on access denied */
+/** Landing route for each role after login, on "Go to dashboard" and on access denied */
 export const HOME_ROUTES: Record<RoleCode, string> = {
-  PS: "/ps-dashboard",
-  SHO: "/sho-approval-queue",
-  Legal: "/legal-dashboard",
-  AuctionCell: "/auc-dashboard",
-  Finance: "/fin-dashboard",
-  Admin: "/adm-dashboard",
-  Bidder: "/bid-dashboard",
-  CommitteeMember: "/dcp-approval-queue",
-  DCP: "/dcp-approval-queue",
-  RTOInspector: "/rto-inspection-register",
+  SuperAdmin: "/admin",
+  SHO: "/sho",
+  PoliceAdmin: "/uv",
+  RTOInspector: "/rto",
+  AuctionIncharge: "/auction/desk",
+  AuctionAdmin: "/auction",
 }
 
-/** Display names for role codes */
+/** Display names (FEATv3 §2.1 — never the bare word "Admin") */
 export const ROLE_LABELS: Record<RoleCode, string> = {
-  PS: "Police Station",
-  SHO: "SHO",
-  Legal: "Legal",
-  AuctionCell: "Auction Cell",
-  Finance: "Finance",
-  Admin: "Admin",
-  Bidder: "Bidder",
-  CommitteeMember: "Committee Member",
-  DCP: "DCP",
+  SuperAdmin: "Super Admin",
+  SHO: "Station House Officer",
+  PoliceAdmin: "Police Admin (UV Cell)",
   RTOInspector: "RTO Inspector",
+  AuctionIncharge: "Auction Incharge",
+  AuctionAdmin: "Auction Admin",
 }
 
-const home = (route: string, matches?: string[]): NavItem => ({
-  label: "Home",
+/** Short labels for badges and tables */
+export const ROLE_SHORT_LABELS: Record<RoleCode, string> = {
+  SuperAdmin: "Super Admin",
+  SHO: "SHO",
+  PoliceAdmin: "Police Admin",
+  RTOInspector: "RTO Inspector",
+  AuctionIncharge: "Auction Incharge",
+  AuctionAdmin: "Auction Admin",
+}
+
+const dashboard = (route: string): NavItem => ({
+  label: "Dashboard",
   route,
   icon: LayoutDashboard,
-  matches,
+  exact: true,
 })
 
-/** Ordered menus per role — order here is the order shown */
 const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
-  PS: [
-    home("ps-dashboard"),
+  SuperAdmin: [
+    dashboard("admin"),
     {
-      label: "Vehicles",
-      route: "ps-vehicle-list",
-      icon: Car,
-      section: "Work",
-      matches: ["ps-vehicle-detail"],
+      label: "Users and Access",
+      route: "admin/users",
+      icon: Users,
+      section: "Administration",
     },
     {
-      label: "New Seizure",
-      route: "ps-new-seizure",
-      icon: FileText,
-      section: "Work",
+      label: "Police Stations",
+      route: "admin/stations",
+      icon: Building2,
+      section: "Masters",
     },
     {
-      label: "Notices",
-      route: "ps-notice-tracking",
-      icon: Calendar,
-      section: "Work",
-    },
-    {
-      label: "Unclaimed Register",
-      route: "ps-unclaimed-register",
-      icon: Star,
-      section: "Work",
-    },
-    {
-      label: "Claim Register",
-      route: "claim-register",
-      icon: Clipboard,
-      section: "Work",
-    },
-    {
-      label: "Activity Log",
-      route: "ps-activity-log",
-      icon: Activity,
-      section: "Work",
-    },
-  ],
-  SHO: [
-    {
-      label: "Approvals",
-      route: "sho-approval-queue",
-      icon: Bell,
-      section: "Work",
-      matches: ["sho-review-vehicle"],
-    },
-    {
-      label: "Unclaimed Register",
-      route: "ps-unclaimed-register",
-      icon: Star,
-      section: "Work",
-    },
-    {
-      label: "Claim Register",
-      route: "claim-register",
-      icon: Clipboard,
-      section: "Work",
-    },
-    {
-      label: "Proclamations",
-      route: "auc-proclamation",
-      icon: Gavel,
-      section: "Work",
-    },
-  ],
-  Legal: [
-    home("legal-dashboard"),
-    {
-      label: "Unclaimed Register",
-      route: "ps-unclaimed-register",
-      icon: Star,
-      section: "Work",
-    },
-    {
-      label: "Claim Register",
-      route: "claim-register",
-      icon: Clipboard,
-      section: "Work",
-    },
-    {
-      label: "Proclamations",
-      route: "auc-proclamation",
-      icon: Gavel,
-      section: "Work",
-    },
-    {
-      label: "Court Stay Register",
-      route: "legal-court-stays",
-      icon: Gavel,
-      section: "Work",
-    },
-  ],
-  AuctionCell: [
-    home("auc-dashboard", ["auc-live-auction", "auc-sale-confirmation"]),
-    {
-      label: "Proclamations",
-      route: "auc-proclamation",
-      icon: Gavel,
-      section: "Work",
-    },
-    {
-      label: "RTO Forwarding",
-      route: "rto-forwarding",
-      icon: Car,
-      section: "Work",
-    },
-    {
-      label: "RTO Inspections",
-      route: "rto-inspection-register",
-      icon: Search,
-      section: "Work",
-    },
-    {
-      label: "Eligible Vehicles",
-      route: "auc-eligible",
-      icon: Car,
-      section: "Work",
-    },
-    {
-      label: "Auction Proposals",
-      route: "auc-proposals",
-      icon: FileText,
-      section: "Work",
-    },
-    {
-      label: "Create Lot",
-      route: "auc-create-lot",
-      icon: Package,
-      section: "Work",
-    },
-    {
-      label: "Payment Defaults",
-      route: "fin-payment-defaults",
-      icon: AlertCircle,
-      section: "Work",
-    },
-  ],
-  Finance: [
-    home("fin-dashboard"),
-    {
-      label: "Sale Register",
-      route: "fin-sale-register",
-      icon: FileText,
-      section: "Work",
-    },
-    {
-      label: "EMD Refunds",
-      route: "fin-emd-refunds",
-      icon: CreditCard,
-      section: "Work",
-    },
-    {
-      label: "Payment Defaults",
-      route: "fin-payment-defaults",
-      icon: AlertCircle,
-      section: "Work",
-    },
-  ],
-  Admin: [
-    home("adm-dashboard"),
-    { label: "Users", route: "adm-users", icon: Users, section: "Settings" },
-    {
-      label: "Notice Rules",
-      route: "adm-notice-rules",
+      label: "Workflow Settings",
+      route: "admin/settings",
       icon: Settings,
       section: "Settings",
     },
-    {
-      label: "Auction Parameters",
-      route: "adm-auction-parameters",
-      icon: Sliders,
-      section: "Settings",
-    },
-    {
-      label: "Auction Proposals",
-      route: "auc-proposals",
-      icon: FileText,
-      section: "Oversight",
-    },
-    {
-      label: "Court Stays",
-      route: "legal-court-stays",
-      icon: Gavel,
-      section: "Oversight",
-    },
-    {
-      label: "EMD Refunds",
-      route: "fin-emd-refunds",
-      icon: CreditCard,
-      section: "Oversight",
-    },
-    {
-      label: "Payment Defaults",
-      route: "fin-payment-defaults",
-      icon: AlertCircle,
-      section: "Oversight",
-    },
-    {
-      label: "Sale Register",
-      route: "fin-sale-register",
-      icon: FileText,
-      section: "Oversight",
-    },
   ],
-  Bidder: [
-    home("bid-dashboard"),
+  SHO: [dashboard("sho")],
+  PoliceAdmin: [dashboard("uv")],
+  RTOInspector: [dashboard("rto")],
+  AuctionIncharge: [dashboard("auction/desk")],
+  AuctionAdmin: [
+    dashboard("auction"),
     {
-      label: "Browse Auctions",
-      route: "bid-browse",
-      icon: Search,
-      section: "Auctions",
-      matches: ["bid-lot-detail", "bid-bidding"],
-    },
-    {
-      label: "My Watchlist",
-      route: "bid-browse",
-      icon: Star,
-      section: "Auctions",
-    },
-  ],
-  CommitteeMember: [
-    {
-      label: "Review Queue",
-      route: "dcp-approval-queue",
-      icon: Clipboard,
-      section: "Work",
-    },
-    {
-      label: "Unclaimed Register",
-      route: "ps-unclaimed-register",
-      icon: Star,
-      section: "Work",
-    },
-    {
-      label: "Proclamations",
-      route: "auc-proclamation",
-      icon: Gavel,
-      section: "Work",
-    },
-    {
-      label: "Claim Register",
-      route: "claim-register",
-      icon: Clipboard,
-      section: "Work",
-    },
-    {
-      label: "Auction Proposals",
-      route: "auc-proposals",
-      icon: FileText,
-      section: "Oversight",
-    },
-  ],
-  DCP: [
-    {
-      label: "Approval Queue",
-      route: "dcp-approval-queue",
-      icon: Clipboard,
-      section: "Work",
-    },
-    {
-      label: "Unclaimed Register",
-      route: "ps-unclaimed-register",
-      icon: Star,
-      section: "Oversight",
-    },
-    {
-      label: "Proclamations",
-      route: "auc-proclamation",
-      icon: Gavel,
-      section: "Oversight",
-    },
-    {
-      label: "Claim Register",
-      route: "claim-register",
-      icon: Clipboard,
-      section: "Oversight",
-    },
-    {
-      label: "Auction Proposals",
-      route: "auc-proposals",
-      icon: FileText,
-      section: "Oversight",
-    },
-    {
-      label: "Court Stays",
-      route: "legal-court-stays",
-      icon: Gavel,
-      section: "Financial",
-    },
-    {
-      label: "EMD Refunds",
-      route: "fin-emd-refunds",
-      icon: CreditCard,
-      section: "Financial",
-    },
-    {
-      label: "Payment Defaults",
-      route: "fin-payment-defaults",
-      icon: AlertCircle,
-      section: "Financial",
-    },
-    {
-      label: "Sale Register",
-      route: "fin-sale-register",
-      icon: FileText,
-      section: "Financial",
-    },
-  ],
-  RTOInspector: [
-    {
-      label: "Inspection Register",
-      route: "rto-inspection-register",
-      icon: Search,
-      section: "Work",
+      label: "Staff Accounts",
+      route: "auction/users",
+      icon: Users,
+      section: "Administration",
     },
   ],
 }
@@ -399,10 +103,11 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 export const getMenuForRole = (role: RoleCode): NavItem[] =>
   ROLE_MENUS[role] ?? []
 
-/** True when `pathname` is this item's route or one of its detail routes */
+/** True when `pathname` is this item's route or a page below it */
 export const isNavItemActive = (item: NavItem, pathname: string): boolean => {
-  const first = pathname.split("/").filter(Boolean)[0] ?? ""
-  return first === item.route || (item.matches ?? []).includes(first)
+  const path = pathname.replace(/^\/+|\/+$/g, "")
+  if (item.exact) return path === item.route
+  return path === item.route || path.startsWith(`${item.route}/`)
 }
 
 /** Group a menu into ordered sections, preserving item order */
@@ -410,7 +115,7 @@ export const groupMenu = (items: NavItem[]): {
   section?: string
   items: NavItem[]
 }[] => {
-  const groups: { section?: string; items: NavItem[] }[] = []
+  const groups: { section?: string, items: NavItem[] }[] = []
   for (const item of items) {
     const last = groups[groups.length - 1]
     if (last && last.section === item.section) last.items.push(item)

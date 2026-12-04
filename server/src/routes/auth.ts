@@ -44,6 +44,7 @@ export async function userProfile(userId: string) {
       stationZoneId: zones.id,
       stationZoneName: zones.name,
       mustChangePassword: users.mustChangePassword,
+      lockedUntil: users.lockedUntil,
       lastLoginAt: users.lastLoginAt,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,

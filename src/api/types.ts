@@ -4,7 +4,28 @@
  * Rule R-002: No `any` type; use these interfaces.
  */
 
-export type RoleCode = "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder" | "CommitteeMember" | "DCP" | "RTOInspector"
+/** v3 staff roles (docs/FEATv3.md §2). Citizens use the public portal without an account. */
+export type RoleCode =
+  | "SuperAdmin"
+  | "SHO"
+  | "PoliceAdmin"
+  | "RTOInspector"
+  | "AuctionIncharge"
+  | "AuctionAdmin"
+
+export const ROLE_CODES: readonly RoleCode[] = [
+  "SuperAdmin",
+  "SHO",
+  "PoliceAdmin",
+  "RTOInspector",
+  "AuctionIncharge",
+  "AuctionAdmin",
+]
+
+/** v2 roles, still used by the mock store and legacy screens until v3.7 */
+export type LegacyRoleCode = "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder" | "CommitteeMember" | "DCP" | "RTOInspector"
+
+export type StationWing = "LawAndOrder" | "Traffic"
 
 export type SourceDepartment = "Traffic" | "LawAndOrder" | "Abandoned"
 
@@ -32,11 +53,35 @@ export interface PoliceStation {
 
 export type UserStatus = "active" | "inactive" | "suspended"
 
+/** Signed-in staff profile as returned by GET /auth/me */
 export interface User {
   id: string
   employeeId: string
   name: string
   role: RoleCode
+  email: string
+  phone: string
+  status: UserStatus
+  policeStationId: string | null
+  policeStationName: string | null
+  stationWing: StationWing | null
+  /** Zone scope for Police Admin / Auction Incharge; empty = city-wide */
+  zoneIds: string[]
+  stationZoneId: string | null
+  stationZoneName: string | null
+  mustChangePassword: boolean
+  lockedUntil: string | null
+  lastLoginAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** v2 user shape used by the mock store */
+export interface LegacyUser {
+  id: string
+  employeeId: string
+  name: string
+  role: LegacyRoleCode
   policeStation?: string
   email: string
   phone: string
@@ -47,9 +92,138 @@ export interface User {
 
 export interface AuthSession {
   token: string
-  csrfToken: string
   user: User
   expiresAt: string
+}
+
+/** Row in the Users and Access register */
+export interface ManagedUser {
+  id: string
+  employeeId: string
+  name: string
+  role: RoleCode
+  email: string
+  phone: string
+  status: UserStatus
+  policeStationId: string | null
+  policeStationName: string | null
+  zoneIds: string[]
+  lockedUntil: string | null
+  lastLoginAt: string | null
+  mustChangePassword: boolean
+  createdAt: string
+}
+
+export interface UserInput {
+  employeeId?: string
+  name?: string
+  role?: RoleCode
+  email?: string
+  phone?: string
+  policeStationId?: string | null
+  zoneIds?: string[]
+  status?: UserStatus
+}
+
+export interface UserFilters {
+  role?: RoleCode
+  status?: UserStatus
+  q?: string
+  page?: number
+  limit?: number
+}
+
+export interface OrgDivision {
+  id: string
+  code: string
+  name: string
+  isActive: boolean
+  stationCounts: { lawAndOrder: number; traffic: number }
+}
+
+export interface OrgZone {
+  id: string
+  code: string
+  name: string
+  isActive: boolean
+  divisions: OrgDivision[]
+}
+
+export interface OrgRange {
+  id: string
+  code: string
+  name: string
+  headedBy: string | null
+  zones: OrgZone[]
+}
+
+/** Police station master row (v3) */
+export interface StationRecord {
+  id: string
+  stationCode: string
+  name: string
+  sourceName: string | null
+  wing: StationWing
+  divisionId: string | null
+  divisionName: string | null
+  zoneId: string | null
+  zoneName: string | null
+  district: string
+  address: string | null
+  phone: string | null
+  isActive: boolean
+  updatedAt: string
+}
+
+export interface StationInput {
+  stationCode?: string
+  name?: string
+  wing?: StationWing
+  divisionId?: string
+  address?: string
+  phone?: string
+  isActive?: boolean
+}
+
+export interface StationFilters {
+  zoneId?: string
+  divisionId?: string
+  wing?: StationWing
+  q?: string
+  includeInactive?: boolean
+}
+
+export interface SystemSetting {
+  key: string
+  value: string
+  description: string | null
+  updatedAt: string
+}
+
+/** Activity log entry (server `activity_logs`, FEATv3 §7.9) */
+export interface ActivityRecord {
+  id: string
+  actorId: string | null
+  actorName: string
+  actorRole: string
+  action: string
+  summary: string
+  entityType: string | null
+  entityId: string | null
+  entityRef: string | null
+  createdAt: string
+}
+
+export interface ActivityFilters {
+  actorId?: string
+  action?: string
+  entityType?: string
+  entityId?: string
+  /** ISO timestamps */
+  from?: string
+  to?: string
+  page?: number
+  limit?: number
 }
 
 export interface LoginCredentials {
@@ -917,7 +1091,7 @@ export interface AuditLog {
   id: string
   userId: string
   userName: string
-  userRole: RoleCode
+  userRole: LegacyRoleCode
   action: string
   entityType: string
   entityId: string
@@ -956,7 +1130,7 @@ export interface DashboardStats {
 
 export interface Notification {
   id: string
-  recipientRole: RoleCode
+  recipientRole: LegacyRoleCode
   recipientId?: string
   type: string
   title: string

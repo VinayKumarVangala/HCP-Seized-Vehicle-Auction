@@ -258,8 +258,8 @@ export const Checkbox = ({
   onChange,
   className,
 }: CheckboxProps) => (
+  // The label sits beside the box, so the Field wrapper gets none
   <Field
-    label={label}
     error={error}
     helper={helper}
     required={required}

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express"
-import { ZodSchema, ZodError } from "zod"
+import { z, ZodSchema, ZodError } from "zod"
 import { AppError } from "../middleware/error.js"
 
 export function validate<T>(schema: ZodSchema<T>, source: "body" | "query" = "body") {
@@ -13,6 +13,15 @@ export function validate<T>(schema: ZodSchema<T>, source: "body" | "query" = "bo
     Object.defineProperty(req, source, { value: result.data, writable: true, configurable: true, enumerable: true })
     next()
   }
+}
+
+const uuid = z.string().uuid()
+
+// Route ids that are not UUIDs can never match a row; answer 404 instead of a DB error
+export function idParam(req: Request, name = "id"): string {
+  const parsed = uuid.safeParse(req.params[name])
+  if (!parsed.success) throw new AppError(404, "NOT_FOUND", "Record not found")
+  return parsed.data
 }
 
 function formatZodError(err: ZodError): Record<string, string[]> {
