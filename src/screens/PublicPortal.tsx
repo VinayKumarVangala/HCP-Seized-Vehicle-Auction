@@ -51,6 +51,7 @@ import {
   Select,
   ShieldCheck,
   Spinner,
+  Stepper,
   Textarea,
 } from "../shared/ui"
 
@@ -66,9 +67,11 @@ import { isTKey, useT, type TKey } from "../components/PublicI18n"
 
 const Section = ({
   children,
+
   className,
 }: {
   children: ReactNode
+
   className?: string
 }) => (
   <section className={`mx-auto max-w-6xl px-4 ${className ?? ""}`}>
@@ -85,6 +88,7 @@ const PageTitle = ({ title, intro }: { title: string, intro?: string }) => (
 
 const messageOf = (
   e: unknown,
+
   fallback = "Something went wrong. Please try again.",
 ) => (e instanceof Error && e.message ? e.message : fallback)
 
@@ -92,6 +96,7 @@ const messageOf = (
 
 const errorsOf = (e: unknown): {
   form: string
+
   fields: Record<string, string>
 } => {
   const fields: Record<string, string> = {}
@@ -138,8 +143,11 @@ function usePublicLoad<T>(load: () => Promise<T>, deps: unknown[]) {
 
   return {
     data,
+
     loading,
+
     error,
+
     reload: useCallback(() => setTick((n) => n + 1), []),
   }
 }
@@ -165,9 +173,11 @@ const Loading = () => {
 
 const LoadError = ({
   error,
+
   onRetry,
 }: {
   error: Error
+
   onRetry: () => void
 }) => {
   const { t } = useT()
@@ -208,11 +218,15 @@ const inr = (v: string | null) =>
 
 const Photo = ({
   id,
+
   alt,
+
   className,
 }: {
   id: string | null
+
   alt: string
+
   className?: string
 }) => {
   const { t } = useT()
@@ -269,11 +283,15 @@ const STEPS: Array<[TKey, TKey]> = [
 
 const SearchBox = ({
   initial = "",
+
   onSearch,
+
   dark,
 }: {
   initial?: string
+
   onSearch: (q: string) => void
+
   dark?: boolean
 }) => {
   const { t } = useT()
@@ -287,8 +305,11 @@ const SearchBox = ({
 
     onSearch(
       query
+
         .trim()
+
         .toUpperCase()
+
         .replace(/[^A-Z0-9]/g, ""),
     )
   }
@@ -330,32 +351,48 @@ export const PublicHome = () => {
 
   const cards: Array<{
     to: string
+
     icon: ReactNode
+
     title: TKey
+
     body: TKey
+
     tone: string
   }> = [
     {
       to: "/vehicles",
+
       icon: <Car size={24} />,
+
       title: "home.find",
+
       body: "home.findBody",
+
       tone: "bg-police-green/10 text-police-green",
     },
 
     {
       to: "/auctions",
+
       icon: <Gavel size={24} />,
+
       title: "home.auctions",
+
       body: "home.auctionsBody",
+
       tone: "bg-police-gold/15 text-police-gold",
     },
 
     {
       to: "/track",
+
       icon: <ClockIcon size={24} />,
+
       title: "home.track",
+
       body: "home.trackBody",
+
       tone: "bg-sky-100 text-sky-700",
     },
   ]
@@ -489,11 +526,15 @@ const VehicleCard = ({ v }: { v: PublicVehicleCard }) => {
 
 const Pager = ({
   page,
+
   totalPages,
+
   onPage,
 }: {
   page: number
+
   totalPages: number
+
   onPage: (p: number) => void
 }) => {
   const { t } = useT()
@@ -603,6 +644,7 @@ export const PublicVehicles = () => {
               value={filters.stationId}
               options={[
                 { value: "", label: t("list.anyStation") },
+
                 ...f.stations.map((s) => ({ value: s.id, label: s.name })),
               ]}
               onChange={(e) => set("stationId", e.target.value)}
@@ -612,8 +654,10 @@ export const PublicVehicles = () => {
               value={filters.type}
               options={[
                 { value: "", label: t("list.anyType") },
+
                 ...f.vehicleTypes.map((v) => ({
                   value: v,
+
                   label: typeLabel(t, v),
                 })),
               ]}
@@ -624,6 +668,7 @@ export const PublicVehicles = () => {
               value={filters.colour}
               options={[
                 { value: "", label: t("list.anyColour") },
+
                 ...f.colours.map((v) => ({ value: v, label: v })),
               ]}
               onChange={(e) => set("colour", e.target.value)}
@@ -633,6 +678,7 @@ export const PublicVehicles = () => {
               value={filters.make}
               options={[
                 { value: "", label: t("list.anyMake") },
+
                 ...f.makes.map((v) => ({ value: v, label: v })),
               ]}
               onChange={(e) => set("make", e.target.value)}
@@ -824,11 +870,15 @@ export const PublicVehicle = () => {
 
   const {
     data: v,
+
     loading,
+
     error,
+
     reload,
   } = usePublicLoad<PublicVehicleDetail>(
     () => publicApi.vehicle(publicRef),
+
     [publicRef],
   )
 
@@ -858,6 +908,7 @@ export const PublicVehicle = () => {
 
     [
       t("field.type"),
+
       typeLabel(t, v.vehicleType) +
         (v.subCategory ? ` (${v.subCategory})` : ""),
     ],
@@ -1213,27 +1264,6 @@ const CodeSent = ({ otp }: { otp: PublicOtp }) => {
   )
 }
 
-const Stepper = ({ steps, current }: { steps: string[], current: number }) => (
-  <ol className="mb-6 flex flex-wrap gap-2 text-sm">
-    {steps.map((s, i) => (
-      <li
-        key={s}
-        aria-current={i === current ? "step" : undefined}
-        className={`flex items-center gap-2 rounded-full px-3 py-1 ${
-          i === current
-            ? "bg-police-green text-white"
-            : i < current
-              ? "bg-police-green/10 text-police-green"
-              : "bg-slate-100 text-police-muted"
-        }`}
-      >
-        <span className="font-semibold">{i + 1}</span>
-        {s}
-      </li>
-    ))}
-  </ol>
-)
-
 /* ------------------------------------------------------------------ */
 
 /* Reclaim request                                                    */
@@ -1242,8 +1272,11 @@ const Stepper = ({ steps, current }: { steps: string[], current: number }) => (
 
 const RELATIONSHIPS: ReclaimRelationship[] = [
   "owner",
+
   "financier",
+
   "legal_heir",
+
   "authorised",
 ]
 
@@ -1280,6 +1313,7 @@ export const PublicReclaim = () => {
 
   const vehicle = usePublicLoad<PublicVehicleDetail>(
     () => publicApi.vehicle(publicRef),
+
     [publicRef],
   )
 
@@ -1301,6 +1335,7 @@ export const PublicReclaim = () => {
 
   const set = <K extends keyof typeof emptyReclaim,>(
     k: K,
+
     v: typeof emptyReclaim[K],
   ) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -1443,8 +1478,11 @@ export const PublicReclaim = () => {
       </Card>
 
       <Stepper
-        steps={[t("reclaim.step1"), t("reclaim.step2"), t("reclaim.step3")]}
-        current={step}
+        className="mb-6"
+        steps={[t("reclaim.step1"), t("reclaim.step2"), t("reclaim.step3")].map(
+          (label, i) => ({ id: String(i), label }),
+        )}
+        activeStep={step}
       />
 
       {!v.requestsOpen && (
@@ -1469,6 +1507,7 @@ export const PublicReclaim = () => {
             <p className="mt-2 text-sm text-police-text">
               {t("reclaim.doneBody", {
                 d: formatDate(result.visitBy),
+
                 days: result.visitDays,
               })}
             </p>
@@ -1516,6 +1555,7 @@ export const PublicReclaim = () => {
                 {[
                   fields.registrationNumber &&
                     `${t("reclaim.registration")}: ${fields.registrationNumber}`,
+
                   fields.chassisLast5 &&
                     `${t("reclaim.chassis5")}: ${fields.chassisLast5}`,
                 ]
@@ -1565,6 +1605,7 @@ export const PublicReclaim = () => {
                 value={form.relationship}
                 options={RELATIONSHIPS.map((r) => ({
                   value: r,
+
                   label: t(`rel.${r}` as TKey),
                 }))}
                 onChange={(e) =>
@@ -1582,6 +1623,7 @@ export const PublicReclaim = () => {
                 onChange={(e) =>
                   set(
                     "mobile",
+
                     e.target.value.replace(/[^0-9+\s-]/g, "").slice(0, 16),
                   )
                 }
@@ -1614,6 +1656,7 @@ export const PublicReclaim = () => {
                   onChange={(e) =>
                     set(
                       "registrationNumber",
+
                       e.target.value.toUpperCase().slice(0, 20),
                     )
                   }
@@ -1628,9 +1671,13 @@ export const PublicReclaim = () => {
                 onChange={(e) =>
                   set(
                     "chassisLast5",
+
                     e.target.value
+
                       .toUpperCase()
+
                       .replace(/[^A-Z0-9]/g, "")
+
                       .slice(0, 5),
                   )
                 }

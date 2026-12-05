@@ -146,7 +146,7 @@ Sizes: `sm`, `md`, `lg`
 
 #### Form Components
 - **Form** — Dynamic form renderer from field config
-- **Stepper** — Multi-step progress indicator (horizontal/vertical)
+- **Stepper** — Multi-step form progress: a horizontal strip of numbered nodes (`steps: {id, label}[]`, `activeStep`, `ariaLabel`); built on `LifecycleStepper`. Used by Register vehicle and the citizen reclaim request.
 - **Modal** — Modal dialog
 - **Drawer** — Side drawer panel
 
@@ -158,7 +158,7 @@ Sizes: `sm`, `md`, `lg`
   - `complete` — marks the last step as done
   - `ariaLabel`
 
-  Layout and accessibility: horizontal from `sm:`, vertical on phones; states are announced to screen readers. First used on the import job page; the Vehicle Detail page uses it from v3.3.
+  Layout and accessibility: always a horizontal strip of nodes (v3.7.1); below `sm:` the labels are hidden and one line under the strip names the current step. States are announced to screen readers. First used on the import job page; the Vehicle Detail page uses it from v3.3.
 
 #### Domain components (v3.2)
 - **ApprovalOrderForm / ApprovalOrderCard / ScannedCopyButton** (`src/components/ApprovalOrder.tsx`) — record, show and edit an offline approval order with a mandatory scanned copy. Reuse them on any decision screen that needs an order, passing `defaults.linkedType` / `linkedId`.

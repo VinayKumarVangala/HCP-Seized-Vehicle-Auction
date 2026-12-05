@@ -271,6 +271,15 @@ Plan changes: `docs/FEATv3.md` Rev 2.7 note.
 
 Verified: web and server `tsc --noEmit`, `npm run build` (web and server), Docker rebuild with migration 0006. API: `smoke37` 68/68 and `scripts/smoke.mjs --workflow` 72/72 on the development stack (certificate by the wrong role / someone else's file refused, valuation of scrap refused, cautions on submit / CP order / close, schedule refused until the valuation report, activity entries). Production overlay on a fresh volume with generated secrets: schema migrated from scratch, database port not published, no demo accounts, Super Admin forced to change the password, backup wrote the dump and the uploads archive, `scripts/smoke.mjs` 19/19. In the UI: Valuations page and dialog as AI-01, event proofs column and bid evaluation, proposal warning, caution dialog and “Continue without them” as AA-01.
 
+### v3.7.1 Progress strips and user manual — 2026-12-05
+- **Changed** `Stepper` (`src/shared/ui/FormComponents.tsx`) is now a compact horizontal strip of numbered nodes, built on `LifecycleStepper`. The Register vehicle page (`/sho/register`) no longer shows the tall vertical step list. The active node showed a fixed "1"; it now shows its own number. The unused `vertical` prop was removed; `ariaLabel` was added.
+- **Changed** `LifecycleStepper` stays horizontal on phones too: labels are hidden below `sm:` and one line under the strip names the current step ("Step 2 of 6 · Vehicle", "Completed", "Stopped at"). Applies to the vehicle page, proclamation batch page and import page.
+- **Changed** the citizen reclaim request (`/reclaim/:ref`) uses the shared `Stepper` instead of its own pill row.
+- **Added** `USERSMANUAL.md`: knowledge-transfer manual for every role (citizen, SHO, Police Admin, Auction Inspector, Auction Incharge, Auction Admin, Super Admin) with every screen, its actions and rules, an end-to-end walkthrough, settings reference, troubleshooting, glossary, training checklists, a permission table and a screen index. 78 screenshots in `docs/manual/images/` (1280 × 860, test data).
+- **Added** `DEMO_DEPLOY.md`: options for hosting a free online demo, checked December 2026. It recommends an Oracle Cloud Always Free VM (or Google Cloud e2-micro) running the existing Docker Compose stack, or Cloudflare Tunnel for one-off demos. It explains why free PaaS tiers (Render, Vercel, Neon/Supabase) do not fit without code changes, lists demo safety rules, and points to government hosting for the real deployment. No code changed.
+
+Verified: `tsc --noEmit` (web and server), `npm run build`; Register vehicle at desktop and phone width, vehicle page lifecycle strip, reclaim request strip (screenshots in the manual).
+
 ---
 
 ## [2.x] — `v2` branch
