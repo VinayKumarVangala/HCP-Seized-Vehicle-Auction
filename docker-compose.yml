@@ -57,6 +57,11 @@ services:
       SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Super Administrator}
       SEED_DEMO: ${SEED_DEMO:-true}
       UPLOAD_DIR: /app/uploads
+      # Citizen portal one-time codes (v3.6). Without a webhook, development shows the code on
+      # screen and production turns online requests off.
+      SMS_WEBHOOK_URL: ${SMS_WEBHOOK_URL:-}
+      SMS_WEBHOOK_TOKEN: ${SMS_WEBHOOK_TOKEN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
     volumes:
       - uploads:/app/uploads
     depends_on:

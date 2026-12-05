@@ -12,6 +12,7 @@ import {
   approvalOrders,
   ownershipClaims,
   policeStations,
+  publicReclaimRequests,
   vehicleCollectionRecords,
   vehicleDocuments,
   vehicles,
@@ -387,6 +388,10 @@ const registerSchema = z.object({
   claimDescription: z.string().trim().min(5).max(2000),
 
   documents: z.array(z.string().uuid()).max(10).default([]),
+
+  // Online reclaim request this claim is registered from (citizen portal)
+
+  publicRequestId: z.string().uuid().optional(),
 })
 
 async function nextClaimNumber(row: CaseRow): Promise<string> {
@@ -565,6 +570,45 @@ router.post(
             })
 
             .returning({ id: ownershipClaims.id })
+
+          if (body.publicRequestId) {
+            const linked = await tx
+
+              .update(publicReclaimRequests)
+
+              .set({
+                status: "claim_registered",
+
+                claimId: c!.id,
+
+                handledByName: user.name,
+
+                handledAt: new Date(),
+
+                updatedAt: new Date(),
+              })
+
+              .where(
+                and(
+                  eq(publicReclaimRequests.id, body.publicRequestId),
+
+                  eq(publicReclaimRequests.caseId, row.c.id),
+
+                  eq(publicReclaimRequests.status, "received"),
+                ),
+              )
+
+              .returning({ id: publicReclaimRequests.id })
+
+            if (!linked.length)
+              throw new AppError(
+                409,
+
+                "CONFLICT",
+
+                "The online request is not open for this vehicle any more. Reload and try again.",
+              )
+          }
 
           if (body.documents.length) {
             await tx.insert(vehicleDocuments).values(

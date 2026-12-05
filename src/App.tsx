@@ -31,6 +31,7 @@ import { SourceFilterProvider } from "./contexts/SourceFilterContext"
 import { AppShell } from "./components/AppShell"
 
 import { PublicLayout } from "./components/PublicLayout"
+import { CitizenRequests } from "./screens/CitizenRequests"
 
 import { NavProvider } from "./nav"
 
@@ -45,6 +46,8 @@ import {
   PublicHome,
   PublicHowToClaim,
   PublicVehicles,
+  PublicVehicle,
+  PublicReclaim,
   PublicAuctions,
   PublicTrack,
   PublicNotFound,
@@ -113,6 +116,10 @@ const PUBLIC_ROUTES: Array<{ path: string, element: ReactNode }> = [
 
   { path: "/vehicles", element: <PublicVehicles /> },
 
+  { path: "/vehicles/:publicRef", element: <PublicVehicle /> },
+
+  { path: "/reclaim/:publicRef", element: <PublicReclaim /> },
+
   { path: "/auctions", element: <PublicAuctions /> },
 
   { path: "/track", element: <PublicTrack /> },
@@ -152,6 +159,14 @@ const STAFF_ROUTES: Array<{
   },
 
   {
+    path: "/admin/citizen-requests",
+
+    element: <CitizenRequests />,
+
+    roles: ["SuperAdmin"],
+  },
+
+  {
     path: "/admin/settings",
 
     element: <AdminSettings />,
@@ -175,9 +190,25 @@ const STAFF_ROUTES: Array<{
 
   { path: "/sho/claims", element: <ClaimsScreen />, roles: ["SHO"] },
 
+  {
+    path: "/sho/citizen-requests",
+
+    element: <CitizenRequests />,
+
+    roles: ["SHO"],
+  },
+
   { path: "/uv/vehicles", element: <VehicleList />, roles: ["PoliceAdmin"] },
 
   { path: "/uv/claims", element: <ClaimsScreen />, roles: ["PoliceAdmin"] },
+
+  {
+    path: "/uv/citizen-requests",
+
+    element: <CitizenRequests />,
+
+    roles: ["PoliceAdmin"],
+  },
 
   { path: "/uv/batches", element: <BatchList />, roles: ["PoliceAdmin"] },
 
@@ -298,6 +329,14 @@ const STAFF_ROUTES: Array<{
   { path: "/auction/vehicles", element: <VehicleList />, roles: AUCTION },
 
   { path: "/auction/claims", element: <ClaimsScreen />, roles: AUCTION },
+
+  {
+    path: "/auction/citizen-requests",
+
+    element: <CitizenRequests />,
+
+    roles: AUCTION,
+  },
 
   { path: "/auction/court-holds", element: <CourtHolds />, roles: AUCTION },
 

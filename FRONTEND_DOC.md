@@ -409,6 +409,21 @@ All in `src/screens/UVCell.tsx`; `BATCH_STATUS` and `BatchStatusBadge` are expor
 
 RTO screens are in `src/screens/AuctionRto.tsx`, the rest in `src/screens/AuctionSales.tsx`. Shared pieces are in `src/components/AuctionStage.tsx`: status maps and `StatusChip`, `useLoad` / `useSave`, `inr`, `AuctionVehicleCell`, `DownloadButton`, `LotResultModal`, `PaymentModal`, `HandoverModal`, `RequestModal`, `DecideRequestModal`, `ScrapDisposalModal` and `AuctionHistoryPanel` (the vehicle page's Auction tab). `FilePicker` takes a `purpose` (`auction_document` for certificates and receipts). `ImportTypeCard` (exported from `Imports.tsx`) takes `prefill` for prefilled templates.
 
+### 8.7d Citizen portal (v3.6)
+
+| Screen | Route | Roles | Description |
+|--------|-------|-------|-------------|
+| PublicHome | `/` | Public | Search, entry cards, claim steps |
+| PublicVehicles | `/vehicles?q=&stationId=&type=&colour=&make=&source=&page=` | Public | Listed vehicles; masked plates; exact registration or chassis last 5 reveals one vehicle |
+| PublicVehicle | `/vehicles/:publicRef` | Public | Photos with identification mark, details, claim deadline or auction lot, station, share (native / WhatsApp / copy) |
+| PublicAuctions | `/auctions` | Public | Scheduled events with a published catalogue and their lots |
+| PublicReclaim | `/reclaim/:publicRef` | Public | Details + CAPTCHA → one-time code → confirmation (request ID, station, visit-by date, documents) |
+| PublicTrack | `/track?request=` | Public | Request ID + mobile + code → timeline |
+| PublicHowToClaim | `/how-to-claim` | Public | Documents (from settings), where to go, safety |
+| CitizenRequests | `/sho/citizen-requests`, `/uv/citizen-requests`, `/auction/citizen-requests`, `/admin/citizen-requests` | SHO, Police Admin, Auction Incharge, Auction Admin, Super Admin | Online reclaim requests: detail, register claim (prefilled), close as invalid |
+
+Portal pages are in `src/screens/PublicPortal.tsx` and call only `publicApi` (`src/api/service.ts`), which never sends the staff token. Text comes from `src/components/PublicI18n.tsx` (`PublicLangProvider`, `useT()`; English and Telugu; add a key to `DICT` with both languages). `PublicLayout` wraps every public route in the provider and holds the language toggle. `CitizenRequests.tsx` also exports `OpenRequestsBanner` (vehicle page). `ClaimRegisterModal` accepts `publicRequestId`, `claimType` and `claimDescription` to register from a request.
+
 ### 8.8 Shared staff tools (v3.2)
 
 | Screen | Route | Roles | Description |

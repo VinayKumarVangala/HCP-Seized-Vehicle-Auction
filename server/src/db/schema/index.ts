@@ -21,3 +21,5 @@ export * from "./documents.js"
 export * from "./audit.js"
 
 export * from "./platform.js"
+
+export * from "./public.js"

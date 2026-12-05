@@ -840,6 +840,18 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 - **Payment rule:** one payment per sold lot, equal to the sale amount, within the event's payment days (shown as overdue, not blocked); handover only after the Auction Admin verifies.
 - **Scope trims (not built in v3.5):** offline card mode for the RTO Inspector, a custody-movement screen and a consolidated certificate PDF from the classification import. Inspections are entered online one by one or by CSV.
 
+**Rev 2.6 note (v3.6 delivery):**
+- **One-time codes** are sent through an SMS webhook (`SMS_WEBHOOK_URL`; the department's gateway or a small adapter). Without one, development shows the code on screen as test mode and production switches online requests off ("visit the police station"). Each code: 10 minutes, 5 checks; 3 codes per mobile per 15 minutes.
+- **CAPTCHA** is self-hosted (a signed arithmetic question, single use) instead of a third-party service, so no citizen data leaves the server.
+- **No citizen uploads** (§6.3 step 4 dropped): documents are seen in original at the station, which the process needs anyway, and the public site stays free of untrusted files.
+- **Photos:** only the front and rear photos are public (chassis and odometer photos would reveal identifiers). The identification mark is drawn over the image in the browser; there is no server-side watermark or plate blurring (no image library in the API). Resolves open question 5 for now.
+- **Reserve price** on the public catalogue follows the Super Admin setting `public_show_reserve` (default no). Resolves open question 4.
+- **Requests only for vehicles the public can see:** a listed vehicle gives a police-stage request; a published catalogue lot gives an auction-stage request. Identity: full registration (when the vehicle has one) and chassis last 5 must match.
+- **Routing:** police stage → the SHO of the station (and the Police Admin of the zone) registers the claim or closes the request; auction stage → the Auction Incharge. The SHO sees the station's auction-stage requests read-only (it verifies re-claims). Registering the claim from the request links them; Track then follows the claim.
+- **Claim-received hold:** an open request keeps the vehicle out of new proposals and event lots. A vehicle already in a scheduled event keeps its lot; registering the re-claim still needs the Auction Admin to withdraw the lot first (v3.5 rule).
+- **Search-to-reveal** accepts the full registration or exactly the last 5 of the chassis; partial registrations are refused so the list cannot be scraped by prefix.
+- **Telugu / English** covers the portal's own text; messages from the server stay English.
+
 **Database note:** v3 replaces the hand-written SQL migrations with Drizzle-generated migrations applied by the API at start-up. Existing v2 development databases must be recreated once (`docker compose down -v`). There is no production data yet, so no data migration is needed.
 
 | Phase | Name | Scope | Exit check |
@@ -860,8 +872,8 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 1. ~~One Police Admin for the city or per zone?~~ **Resolved (D2):** both are supported; `zoneIds` empty = city-wide.
 2. Do **Traffic police stations** register vehicles directly, or do Traffic vehicles go to a Law & Order PS for custody? (This decides whether source is always derived from the station wing.) **Also needed:** the official Traffic PS list (zone and division for each), which the reference page only links to.
 3. Is the notice interval counted from **issue date or service date**? (Case Study §11.C.4; now a Super Admin setting.)
-4. Should the **reserve price** be shown to the public on the auction catalogue?
-5. Which **photos** may be public? Should number plates be visible in the photos, or should we blur them and rely on search-to-reveal?
+4. ~~Should the **reserve price** be shown to the public on the auction catalogue?~~ **Resolved (Rev 2.6):** Super Admin setting `public_show_reserve`, default no.
+5. ~~Which **photos** may be public?~~ **Resolved for now (Rev 2.6):** front and rear only; plates are not blurred. Revisit if the department wants blurring.
 6. Is the auction **only offline** (physical or Transport Department), confirming removal of online bidding (S5)?
 7. Who signs post-proclamation **re-claim** decisions: DCP, Committee or CP? (Assumed DCP, recorded by Auction Admin.)
 8. Does the Transport Department issue **one certificate per vehicle or one consolidated certificate** per inspection batch? (This affects the CSV import columns.)

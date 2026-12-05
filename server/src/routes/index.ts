@@ -28,6 +28,10 @@ import auctionRequestsRouter from "./auction-requests.js"
 
 import scrapDisposalsRouter from "./scrap-disposals.js"
 
+import publicRouter from "./public.js"
+
+import reclaimRequestsRouter from "./reclaim-requests.js"
+
 import activityLogsRouter from "./activity-logs.js"
 
 import importsRouter from "./imports.js"
@@ -59,6 +63,8 @@ router.get("/health", async (_req, res) => {
       })
   }
 })
+
+router.use("/public", publicRouter)
 
 router.use("/auth", authRouter)
 
@@ -99,5 +105,7 @@ router.use("/sale-events", saleEventsRouter)
 router.use("/auction-requests", auctionRequestsRouter)
 
 router.use("/scrap-disposals", scrapDisposalsRouter)
+
+router.use("/reclaim-requests", reclaimRequestsRouter)
 
 export default router

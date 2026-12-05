@@ -8,7 +8,10 @@ import {
   boolean,
   uuid,
   jsonb,
+  pgSequence,
 } from "drizzle-orm/pg-core"
+
+import { sql } from "drizzle-orm"
 
 import { divisions } from "./org.js"
 
@@ -42,13 +45,17 @@ export const sourceDepartmentEnum = pgEnum("vehicle_source", SOURCE_DEPARTMENTS)
 
 export const COLLECTION_NATURES = [
   "Seized",
+
   "Abandoned",
+
   "Deposited",
+
   "Accident",
 ] as const
 
 export const collectionNatureEnum = pgEnum(
   "collection_nature",
+
   COLLECTION_NATURES,
 )
 
@@ -64,6 +71,7 @@ export const departments = pgTable("departments", {
 
 export const stationWingEnum = pgEnum("station_wing", [
   "LawAndOrder",
+
   "Traffic",
 ])
 
@@ -91,11 +99,15 @@ export const policeStations = pgTable("police_stations", {
   isActive: boolean("is_active").notNull().default(true),
 
   createdAt: timestamp("created_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 
   updatedAt: timestamp("updated_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })
 
@@ -155,11 +167,15 @@ export const vehicles = pgTable("vehicles", {
   vahanData: jsonb("vahan_data"),
 
   createdAt: timestamp("created_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 
   updatedAt: timestamp("updated_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })
 
@@ -245,7 +261,9 @@ export const vehicleCollectionRecords = pgTable("vehicle_collection_records", {
   sourceDepartment: sourceDepartmentEnum("source_department").notNull(),
 
   collectionNature: collectionNatureEnum("collection_nature")
+
     .notNull()
+
     .default("Seized"),
 
   collectedBy: uuid("collected_by").notNull(),
@@ -272,19 +290,40 @@ export const vehicleCollectionRecords = pgTable("vehicle_collection_records", {
 
   eligibleForAuction: boolean("eligible_for_auction").notNull().default(false),
 
-  createdAt: timestamp("created_at", { withTimezone: true })
+  // v3.6: reference shown on the public portal instead of the internal id (HCP-UV-2026-001234)
+
+  publicRef: text("public_ref")
+
     .notNull()
+
+    .unique()
+
+    .default(
+      sql`'HCP-UV-' || to_char(now() at time zone 'Asia/Kolkata', 'YYYY') || '-' || lpad(nextval('public_ref_seq')::text, 6, '0')`,
+    ),
+
+  createdAt: timestamp("created_at", { withTimezone: true })
+
+    .notNull()
+
     .defaultNow(),
 
   updatedAt: timestamp("updated_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })
 
+export const publicRefSeq = pgSequence("public_ref_seq", { startWith: 1 })
+
 export const overallConditionEnum = pgEnum("overall_condition", [
   "good",
+
   "fair",
+
   "poor",
+
   "scrap",
 ])
 
@@ -300,15 +339,21 @@ export const vehicleConditionRecords = pgTable("vehicle_condition_records", {
   overallCondition: overallConditionEnum("overall_condition").notNull(),
 
   removablePartsPresent: jsonb("removable_parts_present")
+
     .$type<string[]>()
+
     .notNull()
+
     .default([]),
 
   damageNotes: text("damage_notes").notNull().default(""),
 
   conditionPhotoUrls: jsonb("condition_photo_urls")
+
     .$type<string[]>()
+
     .notNull()
+
     .default([]),
 
   recordedBy: uuid("recorded_by").notNull(),
@@ -344,6 +389,8 @@ export const custodyTransfers = pgTable("custody_transfers", {
   notes: text("notes"),
 
   createdAt: timestamp("created_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })

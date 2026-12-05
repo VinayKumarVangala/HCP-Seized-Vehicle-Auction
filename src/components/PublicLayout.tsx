@@ -5,23 +5,50 @@
  */
 
 import { Link, NavLink, Outlet } from "react-router-dom"
-import { useAuth } from "../contexts/AuthContext"
-import { HOME_ROUTES } from "../nav"
-import { LayoutDashboard, LockIcon } from "../shared/ui"
 
-const PUBLIC_LINKS = [
-  { to: "/", label: "Home", end: true },
-  { to: "/vehicles", label: "Unclaimed vehicles", end: false },
-  { to: "/auctions", label: "Auctions", end: false },
-  { to: "/track", label: "Track request", end: false },
-  { to: "/how-to-claim", label: "How to claim", end: false },
+import { useAuth } from "../contexts/AuthContext"
+
+import { HOME_ROUTES } from "../nav"
+
+import {
+  Button,
+  Globe,
+  LayoutDashboard,
+  LockIcon,
+  PhoneIcon,
+} from "../shared/ui"
+
+import { PublicLangProvider, useT, type TKey } from "./PublicI18n"
+
+import { usePublicMeta } from "../screens/PublicPortal"
+
+const PUBLIC_LINKS: Array<{ to: string, label: TKey, end: boolean }> = [
+  { to: "/", label: "nav.home", end: true },
+
+  { to: "/vehicles", label: "nav.vehicles", end: false },
+
+  { to: "/auctions", label: "nav.auctions", end: false },
+
+  { to: "/track", label: "nav.track", end: false },
+
+  { to: "/how-to-claim", label: "nav.how", end: false },
 ]
 
 const linkClass =
   "police-btn px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-police-green focus-visible:ring-offset-2"
 
-export const PublicLayout = () => {
+export const PublicLayout = () => (
+  <PublicLangProvider>
+    <PublicFrame />
+  </PublicLangProvider>
+)
+
+const PublicFrame = () => {
   const { isAuthenticated, user } = useAuth()
+
+  const { lang, setLang, t } = useT()
+
+  const meta = usePublicMeta()
 
   return (
     <div className="flex min-h-screen flex-col bg-police-light">
@@ -29,7 +56,7 @@ export const PublicLayout = () => {
         href="#public-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:shadow-md"
       >
-        Skip to content
+        {t("layout.skip")}
       </a>
 
       <header className="border-b border-police-border bg-white">
@@ -50,23 +77,34 @@ export const PublicLayout = () => {
             />
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-sm font-bold text-police-green sm:text-base">
-                Hyderabad City Police
+                {t("layout.org")}
               </span>
               <span className="truncate text-[11px] text-police-muted sm:text-xs">
-                Seized &amp; unclaimed vehicles
+                {t("layout.tagline")}
               </span>
             </span>
           </Link>
 
-          <div className="ml-auto shrink-0">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1"
+              onClick={() => setLang(lang === "en" ? "te" : "en")}
+              aria-label={lang === "en" ? "తెలుగులో చూడండి" : "View in English"}
+            >
+              <Globe size={16} />
+              {t("layout.language")}
+            </Button>
             {isAuthenticated && user ? (
               <Link
                 to={HOME_ROUTES[user.role]}
                 className={`${linkClass} bg-police-green text-white hover:bg-police-green-hover`}
               >
                 <LayoutDashboard size={16} />
-                <span className="hidden sm:inline">Go to dashboard</span>
-                <span className="sm:hidden">Dashboard</span>
+                <span className="hidden sm:inline">
+                  {t("layout.dashboard")}
+                </span>
               </Link>
             ) : (
               <Link
@@ -74,7 +112,7 @@ export const PublicLayout = () => {
                 className={`${linkClass} bg-police-green text-white hover:bg-police-green-hover`}
               >
                 <LockIcon size={16} />
-                Login
+                {t("layout.login")}
               </Link>
             )}
           </div>
@@ -98,7 +136,7 @@ export const PublicLayout = () => {
                     }`
                   }
                 >
-                  {l.label}
+                  {t(l.label)}
                 </NavLink>
               </li>
             ))}
@@ -116,10 +154,17 @@ export const PublicLayout = () => {
 
       <footer className="border-t border-police-border bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-police-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            © Hyderabad City Police Commissionerate · Government of Telangana
-          </span>
-          <span>This portal never asks for payment to return a vehicle.</span>
+          <span>{t("layout.footer")}</span>
+          {meta.data?.helpline && (
+            <a
+              href={`tel:${meta.data.helpline.replace(/[^0-9+]/g, "")}`}
+              className="flex items-center gap-1 font-medium text-police-green hover:underline"
+            >
+              <PhoneIcon size={12} />
+              {t("layout.helpline", { n: meta.data.helpline })}
+            </a>
+          )}
+          <span>{t("layout.noPayment")}</span>
         </div>
       </footer>
     </div>

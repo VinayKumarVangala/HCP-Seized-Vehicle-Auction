@@ -685,6 +685,24 @@ const SETTING_META: Record<string, {
 
     unit: "days",
   },
+
+  claim_documents: {
+    label: "Documents a claimant brings (public portal; separate with ;)",
+  },
+
+  public_helpline: {
+    label: "Helpline number on the public portal (empty hides it)",
+  },
+
+  public_show_reserve: {
+    label: "Show reserve prices in the public auction catalogue",
+
+    options: [
+      { value: "no", label: "No" },
+
+      { value: "yes", label: "Yes" },
+    ],
+  },
 }
 
 const SettingRow = ({

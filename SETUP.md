@@ -189,6 +189,21 @@ Demo accounts (dev only, `SEED_DEMO=true`), password `Demo@2026svams`:
 
 Upgrading from a v2 database: the v3 schema is a new baseline, so recreate the volume with `docker compose down -v`.
 
+### Citizen portal: one-time codes (v3.6)
+
+Reclaim requests and Track on the public portal send a 6-digit code by SMS.
+
+| Variable | Purpose |
+|---|---|
+| `SMS_WEBHOOK_URL` | The API POSTs `{"to":"+91XXXXXXXXXX","message":"..."}` here (the department's SMS gateway, or a small adapter in front of it). A 2xx answer means sent. |
+| `SMS_WEBHOOK_TOKEN` | Optional; sent as `Authorization: Bearer <token>`. |
+| `PUBLIC_BASE_URL` | Optional public address (e.g. `https://svams.example.gov.in`) used for the Track link in SMS. |
+
+- **Development, no webhook:** the code is written to the API log (`[sms:dev]`) and shown on the page as "Test mode". Any 10-digit mobile starting 6–9 works.
+- **Production, no webhook:** online requests are switched off; the portal tells citizens to visit the police station. Listing, search and auctions still work.
+- Limits: 6 code requests per address per 10 minutes, 3 per mobile per 15 minutes. On a dev box, `docker compose restart api` clears the in-memory limits.
+- Portal settings (Super Admin → Workflow Settings): documents to bring, helpline number, whether reserve prices are public, days to visit the station.
+
 ### Production
 
 ```bash

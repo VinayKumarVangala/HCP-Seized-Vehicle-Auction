@@ -2879,6 +2879,10 @@ export interface ClaimInput {
   claimDescription: string
 
   documents: string[]
+
+  /** Online reclaim request the claim is registered from */
+
+  publicRequestId?: string
 }
 
 export type MaskedClaim = ClaimRecord & { claimantIdMasked: string }
@@ -3462,9 +3466,13 @@ export interface RtoBatchDetail {
 
   summary: {
     vehicles: number
+
     classified: number
+
     roadworthy: number
+
     scrap: number
+
     certificateMissing: number
   }
 
@@ -3610,17 +3618,25 @@ export interface ProposalDetail {
 
   summary: {
     vehicles: number
+
     roadworthy: number
+
     scrap: number
+
     reserveTotal: number
+
     certificateMissing: number
   }
 
   actions: {
     edit: boolean
+
     submit: boolean
+
     reopen: boolean
+
     recordOrder: boolean
+
     delete: boolean
   }
 }
@@ -3928,8 +3944,11 @@ export interface AuctionInbox {
 
   proposals: {
     id: string
+
     proposalNumber: string
+
     submittedAt: string
+
     vehicles: number
   }[]
 
@@ -3953,8 +3972,11 @@ export interface AuctionInbox {
 export interface AuctionDashboardData {
   byStatus: {
     status: CaseStatus
+
     category: Classification | null
+
     source: CaseSource
+
     n: number
   }[]
 
@@ -3986,11 +4008,17 @@ export interface AuctionDashboardData {
 
   events: {
     id: string
+
     eventNumber: string
+
     title: string
+
     venue: string
+
     eventDate: string
+
     status: SaleEventStatus
+
     lots: number
   }[]
 
@@ -4166,5 +4194,296 @@ export interface CaseAuctionHistory {
     decidedByName: string | null
 
     decisionNote: string | null
+  }[]
+}
+
+/* ── v3.6 citizen portal ─────────────────────────────────────────────────── */
+
+export type ReclaimRelationship = "owner" | "financier" | "legal_heir" | "authorised"
+
+export type ReclaimStatus = "received" | "claim_registered" | "invalid"
+
+/** Staff view of an online reclaim request */
+
+export interface ReclaimRequestRow {
+  id: string
+
+  requestNumber: string
+
+  caseId: string
+
+  stage: "police" | "auction"
+
+  claimantName: string
+
+  mobileLast4: string
+
+  relationship: ReclaimRelationship
+
+  message: string | null
+
+  status: ReclaimStatus
+
+  claimId: string | null
+
+  claimNumber: string | null
+
+  claimStatus: ClaimState | null
+
+  closedReason: string | null
+
+  handledByName: string | null
+
+  handledAt: string | null
+
+  createdAt: string
+
+  collectionNumber: string
+
+  publicRef: string
+
+  vehicleStatus: CaseStatus
+
+  registrationNumber: string | null
+
+  chassisNumber: string
+
+  make: string
+
+  model: string | null
+
+  stationId: string
+
+  stationName: string
+
+  canHandle: boolean
+}
+
+export interface ReclaimRequestDetail extends ReclaimRequestRow {
+  mobile: string | null
+
+  email: string | null
+}
+
+export interface PublicStation {
+  name: string
+
+  address: string | null
+
+  phone: string | null
+}
+
+export interface PublicMeta {
+  helpline: string
+
+  visitDays: number
+
+  documents: string[]
+
+  requestsOpen: boolean
+
+  filters: {
+    stations: { id: string, name: string }[]
+
+    vehicleTypes: string[]
+
+    colours: string[]
+
+    makes: string[]
+  }
+}
+
+export interface PublicVehicleCard {
+  publicRef: string
+
+  source: string
+
+  vehicleType: string
+
+  subCategory: string | null
+
+  make: string
+
+  model: string | null
+
+  color: string
+
+  year: number | null
+
+  plate: string | null
+
+  chassisLast5: string | null
+
+  revealed: boolean
+
+  stationName: string
+
+  claimDeadline: string | null
+
+  photoId: string | null
+}
+
+export interface PublicVehicleList {
+  data: PublicVehicleCard[]
+
+  total: number
+
+  page: number
+
+  totalPages: number
+
+  searched: boolean
+}
+
+export interface PublicVehicleDetail extends PublicVehicleCard {
+  photoIds: string[]
+
+  station: PublicStation | null
+
+  proclamation: {
+    orderNumber: string | null
+
+    publicationDate: string | null
+
+    claimDeadline: string | null
+  } | null
+
+  auction: {
+    eventNumber: string
+
+    title: string
+
+    venue: string
+
+    eventDate: string
+
+    lotNo: number
+
+    reservePrice: string | null
+  } | null
+
+  requestsOpen: boolean
+}
+
+export interface PublicAuctionLot {
+  lotNo: number
+
+  reservePrice: string | null
+
+  publicRef: string
+
+  source: string
+
+  vehicleType: string
+
+  make: string
+
+  model: string | null
+
+  color: string
+
+  year: number | null
+
+  inspectionDate: string | null
+
+  photoId: string | null
+}
+
+export interface PublicAuction {
+  eventNumber: string
+
+  title: string
+
+  venue: string
+
+  eventDate: string
+
+  lots: PublicAuctionLot[]
+}
+
+export interface PublicCaptcha {
+  token: string
+
+  question: string
+}
+
+export interface PublicOtp {
+  otpId: string
+
+  expiresInSeconds: number
+
+  sentTo: string
+
+  devCode?: string
+}
+
+export interface PublicReclaimInput {
+  publicRef: string
+
+  claimantName: string
+
+  mobile: string
+
+  email: string
+
+  relationship: ReclaimRelationship
+
+  registrationNumber: string
+
+  chassisLast5: string
+
+  message: string
+
+  declaration: boolean
+
+  otpId: string
+
+  otpCode: string
+}
+
+export interface PublicReclaimResult {
+  requestNumber: string
+
+  publicRef: string
+
+  station: PublicStation | null
+
+  visitDays: number
+
+  visitBy: string
+
+  documents: string[]
+}
+
+export type TrackStepKey = "received" | "verified" | "review" | "decision"
+
+export interface PublicTrackResult {
+  requestNumber: string
+
+  createdAt: string
+
+  vehicle: {
+    publicRef: string
+
+    make: string
+
+    model: string | null
+
+    color: string
+
+    plate: string | null
+  }
+
+  station: PublicStation
+
+  outcome: "approved" | "rejected" | "handed_over" | "withdrawn" | "invalid" | null
+
+  closedReason: string | null
+
+  steps: {
+    key: TrackStepKey
+    done: boolean
+    current?: boolean
+    date: string | null
   }[]
 }

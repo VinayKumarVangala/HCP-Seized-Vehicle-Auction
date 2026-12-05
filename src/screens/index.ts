@@ -10,6 +10,8 @@ export {
   PublicHome,
   PublicHowToClaim,
   PublicVehicles,
+  PublicVehicle,
+  PublicReclaim,
   PublicAuctions,
   PublicTrack,
   PublicNotFound,

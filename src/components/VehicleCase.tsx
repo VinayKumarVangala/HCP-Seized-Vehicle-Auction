@@ -1376,6 +1376,8 @@ export const ClaimRegisterModal = ({
   onClose,
 
   onDone,
+
+  /** Registering from an online reclaim request (citizen portal) */
 }: {
   target: CaseRef & {
     ownerName?: string | null
@@ -1383,6 +1385,12 @@ export const ClaimRegisterModal = ({
     ownerAddress?: string | null
 
     ownerPhone?: string | null
+
+    publicRequestId?: string
+
+    claimType?: ClaimType
+
+    claimDescription?: string
   } | null
 
   onClose: () => void
@@ -1404,10 +1412,28 @@ export const ClaimRegisterModal = ({
       claimantAddress: target?.ownerAddress ?? "",
 
       claimantPhone: target?.ownerPhone ?? "",
+
+      ...(target?.claimType && { claimType: target.claimType }),
+
+      ...(target?.claimDescription && {
+        claimDescription: target.claimDescription,
+      }),
     })
 
     setDocs([])
-  }, [target?.id, target?.ownerName, target?.ownerAddress, target?.ownerPhone])
+  }, [
+    target?.id,
+
+    target?.ownerName,
+
+    target?.ownerAddress,
+
+    target?.ownerPhone,
+
+    target?.claimType,
+
+    target?.claimDescription,
+  ])
 
   const submit = () =>
     a.run(async () => {
@@ -1420,6 +1446,10 @@ export const ClaimRegisterModal = ({
           collectionRecordId: target.id,
 
           documents: docs.map((d) => d.id),
+
+          ...(target.publicRequestId && {
+            publicRequestId: target.publicRequestId,
+          }),
         }),
       )
     })

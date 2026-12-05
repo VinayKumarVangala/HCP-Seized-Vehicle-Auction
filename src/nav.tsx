@@ -18,6 +18,7 @@ import {
   PlusCircle,
   ShieldCheck,
   ArchiveIcon,
+  Globe,
   ClockIcon,
   Gavel,
   Download,
@@ -150,6 +151,18 @@ const orders: NavItem = {
   section: "Records",
 }
 
+/** Online reclaim requests from the citizen portal (FEATv3 §6.3) */
+
+const citizenRequests = (base: string, section: string): NavItem => ({
+  label: "Citizen Requests",
+
+  route: `${base}/citizen-requests`,
+
+  icon: Globe,
+
+  section,
+})
+
 const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
   SuperAdmin: [
     dashboard("admin"),
@@ -175,6 +188,8 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 
       section: "Records",
     },
+
+    citizenRequests("admin", "Records"),
 
     {
       label: "Police Stations",
@@ -266,6 +281,8 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
 
+    citizenRequests("sho", "Work"),
+
     {
       label: "Court Holds",
 
@@ -326,6 +343,8 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Proclamation",
     },
 
+    citizenRequests("uv", "Proclamation"),
+
     {
       label: "Court Holds",
 
@@ -348,15 +367,21 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 
     {
       label: "RTO Batches",
+
       route: "rto/batches",
+
       icon: TruckIcon,
+
       section: "Inspection",
     },
 
     {
       label: "My Inspections",
+
       route: "rto/inspections",
+
       icon: ClipboardIcon,
+
       section: "Inspection",
     },
 
@@ -372,50 +397,73 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 
     {
       label: "Auction Register",
+
       route: "auction/vehicles",
+
       icon: Car,
+
       section: "Vehicles",
     },
 
     {
       label: "Auction Events",
+
       route: "auction/events",
+
       icon: CalendarIcon,
+
       section: "Auction",
     },
 
     {
       label: "Lots & Payments",
+
       route: "auction/lots",
+
       icon: ReceiptIcon,
+
       section: "Auction",
     },
 
     {
       label: "Scrap Disposal",
+
       route: "auction/scrap",
+
       icon: Package,
+
       section: "Auction",
     },
 
     {
       label: "My Requests",
+
       route: "auction/requests",
+
       icon: ClockIcon,
+
       section: "Auction",
     },
 
+    citizenRequests("auction", "Auction"),
+
     {
       label: "Re-claims",
+
       route: "auction/claims",
+
       icon: CheckCircle,
+
       section: "Holds",
     },
 
     {
       label: "Court Holds",
+
       route: "auction/court-holds",
+
       icon: Gavel,
+
       section: "Holds",
     },
 
@@ -431,71 +479,103 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 
     {
       label: "Approvals Inbox",
+
       route: "auction/inbox",
+
       icon: CheckCircle,
+
       section: "Work",
     },
 
     {
       label: "Auction Register",
+
       route: "auction/vehicles",
+
       icon: Car,
+
       section: "Vehicles",
     },
 
     {
       label: "RTO Batches",
+
       route: "auction/rto-batches",
+
       icon: TruckIcon,
+
       section: "Disposal",
     },
 
     {
       label: "Disposal Proposals",
+
       route: "auction/proposals",
+
       icon: FileText,
+
       section: "Disposal",
     },
 
     {
       label: "Auction Events",
+
       route: "auction/events",
+
       icon: CalendarIcon,
+
       section: "Auction",
     },
 
     {
       label: "Lots & Payments",
+
       route: "auction/lots",
+
       icon: ReceiptIcon,
+
       section: "Auction",
     },
 
     {
       label: "Scrap Disposal",
+
       route: "auction/scrap",
+
       icon: Package,
+
       section: "Auction",
     },
 
     {
       label: "Incharge Requests",
+
       route: "auction/requests",
+
       icon: ClockIcon,
+
       section: "Auction",
     },
 
+    citizenRequests("auction", "Auction"),
+
     {
       label: "Re-claims",
+
       route: "auction/claims",
+
       icon: ShieldCheck,
+
       section: "Holds",
     },
 
     {
       label: "Court Holds",
+
       route: "auction/court-holds",
+
       icon: Gavel,
+
       section: "Holds",
     },
 
@@ -592,6 +672,7 @@ export const NavProvider = ({ children }: { children: React.ReactNode }) => {
         // storage unavailable (private mode) — preference is session-only
       }
     },
+
     [],
   )
 

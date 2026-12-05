@@ -4,6 +4,8 @@
 
 // closed (every lot sold / unsold / withdrawn). Sold → payment → verified → handover.
 
+import { noOpenRequest } from "../lib/public-portal.js"
+
 import { Router } from "express"
 
 import type { Request, RequestHandler } from "express"
@@ -74,7 +76,9 @@ router.use(requireAuth, ((req, _res, next) => {
 
   throw new AppError(
     403,
+
     "FORBIDDEN",
+
     "You do not have permission for this action",
   )
 }) as RequestHandler)
@@ -84,7 +88,9 @@ const canManage: RequestHandler = (req, _res, next) => {
 
   throw new AppError(
     403,
+
     "FORBIDDEN",
+
     "You do not have permission for this action",
   )
 }
@@ -98,9 +104,13 @@ const money = z.coerce.number().min(0).max(100_000_000)
 
 async function loadEvent(id: string): Promise<SaleEvent> {
   const [row] = await db
+
     .select()
+
     .from(saleEvents)
+
     .where(eq(saleEvents.id, id))
+
     .limit(1)
 
   if (!row) throw new AppError(404, "NOT_FOUND", "Record not found")
@@ -110,20 +120,26 @@ async function loadEvent(id: string): Promise<SaleEvent> {
 
 function assertStatus(
   e: SaleEvent,
+
   allowed: SaleEvent["status"][],
+
   what: string,
 ) {
   if (!allowed.includes(e.status))
     throw new AppError(
       409,
+
       "WRONG_STAGE",
+
       `${what} is not possible at this stage of the event`,
     )
 }
 
 const addDays = (iso: string, days: number) =>
   new Date(new Date(`${iso}T00:00:00Z`).getTime() + days * 86_400_000)
+
     .toISOString()
+
     .slice(0, 10)
 
 /* ── List ────────────────────────────────────────────────────────────────── */
@@ -165,7 +181,9 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
     c.push(
       or(
         ilike(saleEvents.eventNumber, term),
+
         ilike(saleEvents.title, term),
+
         ilike(saleEvents.venue, term),
       )!,
     )
@@ -215,9 +233,13 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
   res.json({
     data: rows,
+
     total,
+
     page: q.page,
+
     limit: q.limit,
+
     totalPages: Math.ceil(total / q.limit),
   })
 })
@@ -226,7 +248,9 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
 const inOpenLot = () =>
   db.select({ id: saleLots.caseId })
+
     .from(saleLots)
+
     .where(eq(saleLots.status, "open"))
 
 /** The lot this vehicle was last carried forward from (unsold, approved), if any */
@@ -249,8 +273,11 @@ const eligibleSchema = z.object({
 
 router.get(
   "/eligible",
+
   canManage,
+
   validate(eligibleSchema, "query"),
+
   async (req, res) => {
     const q = req.query as unknown as z.infer<typeof eligibleSchema>
 
@@ -260,6 +287,8 @@ router.get(
       sql`${approvedCategory} = 'roadworthy'`,
 
       notInArray(vehicleCollectionRecords.id, inOpenLot()),
+
+      noOpenRequest,
     ]
 
     const scope = vehicleScope(req.user!)
@@ -287,8 +316,11 @@ router.get(
 
         .select({
           ...caseColumns,
+
           reservePrice: lastReserve,
+
           carriedFromLotId: carriedFrom,
+
           previousLots: previousEvents,
         })
 
@@ -296,11 +328,13 @@ router.get(
 
         .innerJoin(
           vehicles,
+
           eq(vehicleCollectionRecords.vehicleId, vehicles.id),
         )
 
         .innerJoin(
           policeStations,
+
           eq(vehicleCollectionRecords.policeStationId, policeStations.id),
         )
 
@@ -320,6 +354,7 @@ router.get(
 
         .innerJoin(
           vehicles,
+
           eq(vehicleCollectionRecords.vehicleId, vehicles.id),
         )
 
@@ -330,9 +365,13 @@ router.get(
 
     res.json({
       data: rows,
+
       total,
+
       page: q.page,
+
       limit: q.limit,
+
       totalPages: Math.ceil(total / q.limit),
     })
   },
@@ -409,6 +448,7 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
 
     .innerJoin(
       vehicleCollectionRecords,
+
       eq(saleLots.caseId, vehicleCollectionRecords.id),
     )
 
@@ -416,6 +456,7 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
 
     .innerJoin(
       policeStations,
+
       eq(vehicleCollectionRecords.policeStationId, policeStations.id),
     )
 
@@ -505,6 +546,7 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
 
       soldTotal: rows.reduce(
         (s, r) => s + (r.lotStatus === "sold" ? Number(r.amount) : 0),
+
         0,
       ),
 
@@ -569,7 +611,9 @@ router.post("/", canManage, validate(eventSchema), async (req, res) => {
   for (let attempt = 0; attempt < 5 && !e; attempt++) {
     const eventNumber = await nextNumber(
       "AE",
+
       saleEvents,
+
       saleEvents.eventNumber,
     )
 
@@ -580,9 +624,13 @@ router.post("/", canManage, validate(eventSchema), async (req, res) => {
 
         .values({
           eventNumber,
+
           ...body,
+
           notes: body.notes || null,
+
           createdBy: user.sub,
+
           createdByName: user.name,
         })
 
@@ -618,8 +666,11 @@ router.post("/", canManage, validate(eventSchema), async (req, res) => {
 
 router.patch(
   "/:id",
+
   canManage,
+
   validate(eventSchema.partial()),
+
   async (req, res) => {
     const e = await loadEvent(idParam(req))
 
@@ -648,6 +699,7 @@ router.patch(
       .where(
         and(
           eq(saleEvents.id, e.id),
+
           inArray(saleEvents.status, ["draft", "scheduled"]),
         ),
       )
@@ -669,15 +721,21 @@ router.patch(
 
       before: {
         title: e.title,
+
         venue: e.venue,
+
         eventDate: e.eventDate,
+
         paymentDays: e.paymentDays,
       },
 
       after: {
         title: after.title,
+
         venue: after.venue,
+
         eventDate: after.eventDate,
+
         paymentDays: after.paymentDays,
       },
     })
@@ -720,17 +778,23 @@ router.delete("/:id", canManage, async (req, res) => {
 
 const lotsSchema = z.object({
   items: z
+
     .array(
       z.object({ caseId: z.string().uuid(), reservePrice: money.optional() }),
     )
+
     .min(1)
+
     .max(500),
 })
 
 router.post(
   "/:id/lots",
+
   canManage,
+
   validate(lotsSchema),
+
   async (req: Request, res) => {
     const e = await loadEvent(idParam(req))
 
@@ -769,6 +833,8 @@ router.post(
 
             notInArray(vehicleCollectionRecords.id, inOpenLot()),
 
+            noOpenRequest,
+
             scope,
           ),
         )
@@ -776,7 +842,8 @@ router.post(
       if (rows.length !== ids.length)
         throw invalid(
           "items",
-          "Some vehicles are not approved for auction or are already lots of an event",
+
+          "Some vehicles are not approved for auction, are already lots of an event or have an open online reclaim request",
         )
 
       const [max] = await tx
@@ -815,8 +882,11 @@ router.post(
       await tx.insert(saleLots).values(values)
 
       await tx
+
         .update(saleEvents)
+
         .set({ updatedAt: new Date() })
+
         .where(eq(saleEvents.id, e.id))
 
       return rows.map((r, i) => ({ ...r, lotNo: values[i]!.lotNo }))
@@ -900,7 +970,9 @@ router.post("/:id/schedule", canManage, async (req, res) => {
   if (!lots.length)
     throw new AppError(
       409,
+
       "EMPTY_EVENT",
+
       "Add at least one lot before scheduling",
     )
 
@@ -929,6 +1001,7 @@ router.post("/:id/schedule", canManage, async (req, res) => {
         and(
           inArray(
             vehicleCollectionRecords.id,
+
             lots.map((l) => l.caseId),
           ),
 
@@ -938,13 +1011,16 @@ router.post("/:id/schedule", canManage, async (req, res) => {
 
       .returning({
         id: vehicleCollectionRecords.id,
+
         ref: vehicleCollectionRecords.collectionNumber,
       })
 
     if (done.length !== lots.length)
       throw new AppError(
         409,
+
         "WRONG_STAGE",
+
         "Some lots are no longer approved for auction (re-claim or court hold). Remove them first.",
       )
 
@@ -965,9 +1041,12 @@ router.post("/:id/schedule", canManage, async (req, res) => {
 
   await logMany(
     req,
+
     vehicleEntries(
       moved,
+
       "vehicle.in-auction",
+
       `In auction event ${e.eventNumber} on ${e.eventDate}`,
     ),
   )
@@ -990,8 +1069,11 @@ router.post(
     const { published } = req.body as { published: boolean }
 
     await db
+
       .update(saleEvents)
+
       .set({ catalogPublished: published, updatedAt: new Date() })
+
       .where(eq(saleEvents.id, e.id))
 
     await logActivity(req, {
@@ -1030,7 +1112,9 @@ router.post("/:id/close", canManage, async (req, res) => {
   if ((open?.n ?? 0) > 0)
     throw new AppError(
       409,
+
       "LOTS_OPEN",
+
       `Enter the result of every lot first (${open!.n} open)`,
     )
 
@@ -1040,8 +1124,11 @@ router.post("/:id/close", canManage, async (req, res) => {
 
     .set({
       status: "closed",
+
       closedAt: new Date(),
+
       catalogPublished: false,
+
       updatedAt: new Date(),
     })
 
@@ -1096,7 +1183,9 @@ const resultSchema = z.object({
 
 router.put(
   "/:id/lots/:lotId/result",
+
   validate(resultSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1159,7 +1248,9 @@ const paymentSchema = z.object({
 
 router.put(
   "/:id/lots/:lotId/payment",
+
   validate(paymentSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1172,7 +1263,9 @@ router.put(
     if (row.lot.status !== "sold")
       throw new AppError(
         409,
+
         "WRONG_STAGE",
+
         "Payments are recorded for sold lots",
       )
 
@@ -1182,12 +1275,14 @@ router.put(
     if (Number(row.lot.amount) !== body.amount)
       throw invalid(
         "amount",
+
         `The payment must equal the sale amount ₹${Number(row.lot.amount).toLocaleString("en-IN")}`,
       )
 
     if (body.paidOn > istToday() || body.paidOn < row.event.eventDate)
       throw invalid(
         "paidOn",
+
         "The payment date must be on or after the event and not in the future",
       )
 
@@ -1224,8 +1319,11 @@ router.put(
 
     if (row.payment)
       await db
+
         .update(salePayments)
+
         .set(values)
+
         .where(eq(salePayments.id, row.payment.id))
     else await db.insert(salePayments).values({ lotId: row.lot.id, ...values })
 
@@ -1243,14 +1341,18 @@ router.put(
       before: row.payment
         ? {
             receiptNumber: row.payment.receiptNumber,
+
             paidOn: row.payment.paidOn,
           }
         : undefined,
 
       after: {
         receiptNumber: body.receiptNumber,
+
         amount: body.amount,
+
         paidOn: body.paidOn,
+
         mode: body.mode,
       },
     })
@@ -1269,7 +1371,9 @@ router.post("/:id/lots/:lotId/payment/verify", async (req, res) => {
   if (!row.payment || row.payment.verifiedAt)
     throw new AppError(
       409,
+
       "WRONG_STAGE",
+
       "There is no unverified payment for this lot",
     )
 
@@ -1282,6 +1386,7 @@ router.post("/:id/lots/:lotId/payment/verify", async (req, res) => {
     .where(
       and(
         eq(salePayments.id, row.payment.id),
+
         sql`${salePayments.verifiedAt} is null`,
       ),
     )
@@ -1315,7 +1420,9 @@ const handoverSchema = z.object({
 
 router.post(
   "/:id/lots/:lotId/handover",
+
   validate(handoverSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1328,14 +1435,18 @@ router.post(
     if (!row.payment?.verifiedAt)
       throw new AppError(
         409,
+
         "WRONG_STAGE",
+
         "The payment must be verified before the handover",
       )
 
     if (row.payment.handoverDate)
       throw new AppError(
         409,
+
         "WRONG_STAGE",
+
         "The vehicle is already handed over",
       )
 
@@ -1345,6 +1456,7 @@ router.post(
     )
       throw invalid(
         "handoverDate",
+
         "The handover must be on or after the payment and not in the future",
       )
 
@@ -1360,6 +1472,7 @@ router.post(
         .where(
           and(
             eq(vehicleCollectionRecords.id, row.lot.caseId),
+
             eq(vehicleCollectionRecords.status, "sold"),
           ),
         )
@@ -1402,7 +1515,9 @@ router.post(
 
       after: {
         status: "handed_over",
+
         handoverDate: body.handoverDate,
+
         handoverRef: body.handoverRef,
       },
     })
@@ -1416,9 +1531,13 @@ router.post(
 const lotsListSchema = z.object({
   view: z.enum([
     "awaiting_results",
+
     "payments_pending",
+
     "to_verify",
+
     "handover_pending",
+
     "unsold",
   ]),
 
@@ -1429,7 +1548,9 @@ const lotsListSchema = z.object({
 
 router.get(
   "/lots/queue",
+
   validate(lotsListSchema, "query"),
+
   async (req, res) => {
     const q = req.query as unknown as z.infer<typeof lotsListSchema>
 
@@ -1438,27 +1559,33 @@ router.get(
     const views: Record<typeof q.view, SQL> = {
       awaiting_results: and(
         eq(saleEvents.status, "scheduled"),
+
         sql`${saleEvents.eventDate} <= ${today}`,
+
         eq(saleLots.status, "open"),
       )!,
 
       payments_pending: and(
         eq(saleLots.status, "sold"),
+
         sql`${salePayments.id} is null`,
       )!,
 
       to_verify: and(
         sql`${salePayments.id} is not null`,
+
         sql`${salePayments.verifiedAt} is null`,
       )!,
 
       handover_pending: and(
         sql`${salePayments.verifiedAt} is not null`,
+
         sql`${salePayments.handoverDate} is null`,
       )!,
 
       unsold: and(
         eq(saleLots.status, "unsold"),
+
         eq(saleLots.carriedForward, false),
       )!,
     }
@@ -1502,16 +1629,19 @@ router.get(
 
         .innerJoin(
           vehicleCollectionRecords,
+
           eq(saleLots.caseId, vehicleCollectionRecords.id),
         )
 
         .innerJoin(
           vehicles,
+
           eq(vehicleCollectionRecords.vehicleId, vehicles.id),
         )
 
         .innerJoin(
           policeStations,
+
           eq(vehicleCollectionRecords.policeStationId, policeStations.id),
         )
 
@@ -1519,9 +1649,13 @@ router.get(
 
     const [rows, [count]] = await Promise.all([
       base()
+
         .where(where)
+
         .orderBy(asc(saleEvents.eventDate), asc(saleLots.lotNo))
+
         .limit(q.limit)
+
         .offset((q.page - 1) * q.limit),
 
       db
@@ -1542,6 +1676,7 @@ router.get(
     res.json({
       data: rows.map((r) => ({
         ...r,
+
         paymentDueBy: addDays(r.eventDate, r.paymentDays),
       })),
 

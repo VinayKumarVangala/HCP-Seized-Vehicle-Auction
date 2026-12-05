@@ -4,6 +4,8 @@
 
 // cp_rejected (vehicles back to their classification)
 
+import { noOpenRequest } from "../lib/public-portal.js"
+
 import { Router } from "express"
 
 import type { Request, RequestHandler } from "express"
@@ -71,7 +73,9 @@ router.use(requireAuth, ((req, _res, next) => {
 
   throw new AppError(
     403,
+
     "FORBIDDEN",
+
     "You do not have permission for this action",
   )
 }) as RequestHandler)
@@ -81,16 +85,22 @@ const canManage: RequestHandler = (req, _res, next) => {
 
   throw new AppError(
     403,
+
     "FORBIDDEN",
+
     "You do not have permission for this action",
   )
 }
 
 async function loadProposal(id: string): Promise<Proposal> {
   const [row] = await db
+
     .select()
+
     .from(disposalProposals)
+
     .where(eq(disposalProposals.id, id))
+
     .limit(1)
 
   if (!row) throw new AppError(404, "NOT_FOUND", "Record not found")
@@ -100,13 +110,17 @@ async function loadProposal(id: string): Promise<Proposal> {
 
 function assertStatus(
   p: Proposal,
+
   allowed: Proposal["status"][],
+
   what: string,
 ) {
   if (!allowed.includes(p.status))
     throw new AppError(
       409,
+
       "WRONG_STAGE",
+
       `${what} is not possible at this stage of the proposal`,
     )
 }
@@ -133,7 +147,9 @@ const listSchema = z.object({
   q: z.string().trim().max(64).optional(),
 
   status: z
+
     .enum(["draft", "submitted", "cp_approved", "cp_rejected"])
+
     .optional(),
 
   page: z.coerce.number().int().min(1).default(1),
@@ -154,6 +170,7 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
     c.push(
       or(
         ilike(disposalProposals.proposalNumber, term),
+
         ilike(disposalProposals.orderNumber, term),
       )!,
     )
@@ -197,8 +214,11 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
       .offset((q.page - 1) * q.limit),
 
     db
+
       .select({ n: sql<number>`count(*)::int` })
+
       .from(disposalProposals)
+
       .where(where),
   ])
 
@@ -206,9 +226,13 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
   res.json({
     data: rows,
+
     total,
+
     page: q.page,
+
     limit: q.limit,
+
     totalPages: Math.ceil(total / q.limit),
   })
 })
@@ -227,8 +251,11 @@ const eligibleSchema = z.object({
 
 router.get(
   "/eligible",
+
   canManage,
+
   validate(eligibleSchema, "query"),
+
   async (req, res) => {
     const q = req.query as unknown as z.infer<typeof eligibleSchema>
 
@@ -236,6 +263,8 @@ router.get(
       q.category
         ? eq(vehicleCollectionRecords.status, q.category)
         : inArray(vehicleCollectionRecords.status, ["scrap", "roadworthy"]),
+
+      noOpenRequest,
     ]
 
     const scope = vehicleScope(req.user!)
@@ -273,11 +302,13 @@ router.get(
 
         .innerJoin(
           vehicles,
+
           eq(vehicleCollectionRecords.vehicleId, vehicles.id),
         )
 
         .innerJoin(
           policeStations,
+
           eq(vehicleCollectionRecords.policeStationId, policeStations.id),
         )
 
@@ -285,6 +316,7 @@ router.get(
 
         .orderBy(
           asc(vehicleCollectionRecords.status),
+
           asc(vehicleCollectionRecords.collectionNumber),
         )
 
@@ -300,6 +332,7 @@ router.get(
 
         .innerJoin(
           vehicles,
+
           eq(vehicleCollectionRecords.vehicleId, vehicles.id),
         )
 
@@ -310,9 +343,13 @@ router.get(
 
     res.json({
       data: rows,
+
       total,
+
       page: q.page,
+
       limit: q.limit,
+
       totalPages: Math.ceil(total / q.limit),
     })
   },
@@ -337,6 +374,7 @@ async function proposalDetail(user: AuthUser, p: Proposal) {
 
     .innerJoin(
       vehicleCollectionRecords,
+
       eq(disposalProposalVehicles.caseId, vehicleCollectionRecords.id),
     )
 
@@ -344,6 +382,7 @@ async function proposalDetail(user: AuthUser, p: Proposal) {
 
     .innerJoin(
       policeStations,
+
       eq(vehicleCollectionRecords.policeStationId, policeStations.id),
     )
 
@@ -351,6 +390,7 @@ async function proposalDetail(user: AuthUser, p: Proposal) {
 
     .orderBy(
       asc(disposalProposalVehicles.category),
+
       asc(vehicleCollectionRecords.collectionNumber),
     )
 
@@ -395,7 +435,9 @@ router.get("/:id", async (req, res) => {
 
 async function addVehicles(
   req: Request,
+
   p: Proposal,
+
   items: z.infer<typeof itemSchema>[],
 ) {
   const byCase = new Map(items.map((i) => [i.caseId, i.reservePrice]))
@@ -411,7 +453,9 @@ async function addVehicles(
 
       .select({
         id: vehicleCollectionRecords.id,
+
         status: vehicleCollectionRecords.status,
+
         ref: vehicleCollectionRecords.collectionNumber,
       })
 
@@ -420,7 +464,11 @@ async function addVehicles(
       .where(
         and(
           inArray(vehicleCollectionRecords.id, ids),
+
           inArray(vehicleCollectionRecords.status, ["scrap", "roadworthy"]),
+
+          noOpenRequest,
+
           scope,
         ),
       )
@@ -428,13 +476,15 @@ async function addVehicles(
     if (rows.length !== ids.length)
       throw invalid(
         "items",
-        "Some vehicles are not classified or are already in a proposal",
+
+        "Some vehicles are not classified, are already in a proposal or have an open online reclaim request",
       )
 
     for (const r of rows)
       if (r.status === "roadworthy" && !(byCase.get(r.id)! > 0))
         throw invalid(
           "items",
+
           `Enter a reserve price above zero for roadworthy vehicle ${r.ref}`,
         )
 
@@ -447,12 +497,14 @@ async function addVehicles(
       .where(
         and(
           inArray(vehicleCollectionRecords.id, ids),
+
           inArray(vehicleCollectionRecords.status, ["scrap", "roadworthy"]),
         ),
       )
 
       .returning({
         id: vehicleCollectionRecords.id,
+
         ref: vehicleCollectionRecords.collectionNumber,
       })
 
@@ -471,8 +523,11 @@ async function addVehicles(
     )
 
     await tx
+
       .update(disposalProposals)
+
       .set({ updatedAt: now })
+
       .where(eq(disposalProposals.id, p.id))
 
     return done
@@ -494,9 +549,12 @@ async function addVehicles(
 
   await logMany(
     req,
+
     vehicleEntries(
       moved,
+
       "vehicle.proposed",
+
       `Added to disposal proposal ${p.proposalNumber}`,
     ),
   )
@@ -522,6 +580,7 @@ async function releaseVehicles(proposalId: string, caseIds: string[] | null) {
 
       .returning({
         caseId: disposalProposalVehicles.caseId,
+
         category: disposalProposalVehicles.category,
       })
 
@@ -542,12 +601,14 @@ async function releaseVehicles(proposalId: string, caseIds: string[] | null) {
           .where(
             and(
               inArray(vehicleCollectionRecords.id, ids),
+
               eq(vehicleCollectionRecords.status, "proposal_pending"),
             ),
           )
 
           .returning({
             id: vehicleCollectionRecords.id,
+
             ref: vehicleCollectionRecords.collectionNumber,
           })),
       )
@@ -573,7 +634,9 @@ router.post("/", canManage, validate(createSchema), async (req, res) => {
   for (let attempt = 0; attempt < 5 && !p; attempt++) {
     const proposalNumber = await nextNumber(
       "DP",
+
       disposalProposals,
+
       disposalProposals.proposalNumber,
     )
 
@@ -584,8 +647,11 @@ router.post("/", canManage, validate(createSchema), async (req, res) => {
 
         .values({
           proposalNumber,
+
           notes: body.notes || null,
+
           createdBy: user.sub,
+
           createdByName: user.name,
         })
 
@@ -643,6 +709,7 @@ router.patch(
       .where(
         and(
           eq(disposalProposals.id, p.id),
+
           eq(disposalProposals.status, "draft"),
         ),
       )
@@ -685,7 +752,9 @@ router.post(
 
     await addVehicles(
       req,
+
       p,
+
       (req.body as { items: z.infer<typeof itemSchema>[] }).items,
     )
 
@@ -713,6 +782,7 @@ router.patch(
 
       .select({
         v: disposalProposalVehicles,
+
         ref: vehicleCollectionRecords.collectionNumber,
       })
 
@@ -720,12 +790,14 @@ router.patch(
 
       .innerJoin(
         vehicleCollectionRecords,
+
         eq(disposalProposalVehicles.caseId, vehicleCollectionRecords.id),
       )
 
       .where(
         and(
           eq(disposalProposalVehicles.proposalId, p.id),
+
           eq(disposalProposalVehicles.caseId, caseId),
         ),
       )
@@ -738,8 +810,11 @@ router.patch(
       throw invalid("reservePrice", "Enter a reserve price above zero")
 
     await db
+
       .update(disposalProposalVehicles)
+
       .set({ reservePrice: String(reservePrice) })
+
       .where(eq(disposalProposalVehicles.id, row.v.id))
 
     await logActivity(req, {
@@ -776,6 +851,7 @@ router.post(
 
     const moved = await releaseVehicles(
       p.id,
+
       (req.body as { caseIds: string[] }).caseIds,
     )
 
@@ -793,9 +869,12 @@ router.post(
 
     await logMany(
       req,
+
       vehicleEntries(
         moved,
+
         "vehicle.unproposed",
+
         `Removed from disposal proposal ${p.proposalNumber}`,
       ),
     )
@@ -812,10 +891,13 @@ router.delete("/:id", canManage, async (req, res) => {
   const moved = await releaseVehicles(p.id, null)
 
   await db
+
     .delete(disposalProposals)
+
     .where(
       and(
         eq(disposalProposals.id, p.id),
+
         eq(disposalProposals.status, "draft"),
       ),
     )
@@ -848,6 +930,7 @@ router.get(
 
   validate(
     z.object({ format: z.enum(["pdf", "xlsx"]).default("pdf") }),
+
     "query",
   ),
 
@@ -866,9 +949,13 @@ router.get(
 
     if (stored) {
       const [file] = await db
+
         .select()
+
         .from(storedFiles)
+
         .where(eq(storedFiles.id, stored))
+
         .limit(1)
 
       if (!file) throw new AppError(404, "NOT_FOUND", "Record not found")
@@ -879,9 +966,13 @@ router.get(
     } else {
       data = await writeProposalReport(
         p,
+
         await proposalReportRows(p.id),
+
         format,
+
         user.name,
+
         true,
       )
 
@@ -912,7 +1003,9 @@ router.post("/:id/submit", canManage, async (req, res) => {
   if (!rows.length)
     throw new AppError(
       409,
+
       "EMPTY_PROPOSAL",
+
       "Add at least one vehicle before submitting",
     )
 
@@ -956,6 +1049,7 @@ router.post("/:id/submit", canManage, async (req, res) => {
     .where(
       and(
         eq(disposalProposals.id, p.id),
+
         eq(disposalProposals.status, "draft"),
       ),
     )
@@ -977,7 +1071,9 @@ router.post("/:id/submit", canManage, async (req, res) => {
 
     after: {
       vehicles: rows.length,
+
       reportPdfFileId: ids.pdf,
+
       reportXlsxFileId: ids.xlsx,
     },
   })
@@ -1011,6 +1107,7 @@ router.post("/:id/reopen", canManage, async (req, res) => {
     .where(
       and(
         eq(disposalProposals.id, p.id),
+
         eq(disposalProposals.status, "submitted"),
       ),
     )
@@ -1049,7 +1146,9 @@ router.post(
     if (user.role !== "AuctionAdmin")
       throw new AppError(
         403,
+
         "FORBIDDEN",
+
         "Only the Auction Admin can record the CP order",
       )
 
@@ -1068,6 +1167,7 @@ router.post(
       .where(
         and(
           eq(approvalOrders.id, approvalOrderId),
+
           eq(approvalOrders.side, "auction"),
         ),
       )
@@ -1077,12 +1177,14 @@ router.post(
     if (!order)
       throw invalid(
         "approvalOrderId",
+
         "Choose an order from the auction register",
       )
 
     if (order.outcome !== "approved" && order.outcome !== "rejected")
       throw invalid(
         "approvalOrderId",
+
         "The order must approve or reject the proposal",
       )
 
@@ -1102,6 +1204,7 @@ router.post(
     if (used)
       throw invalid(
         "approvalOrderId",
+
         "This order already decided another proposal",
       )
 
@@ -1110,6 +1213,7 @@ router.post(
     if (submitted && order.orderDate < submitted)
       throw invalid(
         "approvalOrderId",
+
         "The order is dated before the proposal was submitted",
       )
 
@@ -1137,6 +1241,7 @@ router.post(
         .where(
           and(
             eq(disposalProposals.id, p.id),
+
             eq(disposalProposals.status, "submitted"),
           ),
         )
@@ -1149,6 +1254,7 @@ router.post(
 
         .select({
           caseId: disposalProposalVehicles.caseId,
+
           category: disposalProposalVehicles.category,
         })
 
@@ -1160,7 +1266,9 @@ router.post(
 
       for (const cat of ["scrap", "roadworthy"] as const) {
         const ids = members
+
           .filter((m) => m.category === cat)
+
           .map((m) => m.caseId)
 
         if (!ids.length) continue
@@ -1172,18 +1280,21 @@ router.post(
 
             .set({
               status: approved ? "auction_approved" : cat,
+
               updatedAt: now,
             })
 
             .where(
               and(
                 inArray(vehicleCollectionRecords.id, ids),
+
                 eq(vehicleCollectionRecords.status, "proposal_pending"),
               ),
             )
 
             .returning({
               id: vehicleCollectionRecords.id,
+
               ref: vehicleCollectionRecords.collectionNumber,
             })),
         )
@@ -1199,7 +1310,9 @@ router.post(
 
         .set({
           linkedType: "disposal_proposal",
+
           linkedId: p.id,
+
           updatedAt: now,
         })
 

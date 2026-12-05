@@ -7,6 +7,8 @@
  * corrections need a reason).
  */
 
+import { OpenRequestsBanner } from "./CitizenRequests"
+
 import { useCallback, useEffect, useState } from "react"
 
 import { Link, useParams, useSearchParams } from "react-router-dom"
@@ -690,6 +692,7 @@ export const VehicleDetail = () => {
           </div>
         }
       />
+      <OpenRequestsBanner caseId={c.id} />
       {message && (
         <Alert type="success" className="mb-4">
           {message}

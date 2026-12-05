@@ -128,6 +128,17 @@ import type {
   TGPAUVerificationResult,
   TGPAUClearanceStatus,
   NoticeSchedule,
+  PublicAuction,
+  PublicCaptcha,
+  PublicMeta,
+  PublicOtp,
+  PublicReclaimInput,
+  PublicReclaimResult,
+  PublicTrackResult,
+  PublicVehicleDetail,
+  PublicVehicleList,
+  ReclaimRequestDetail,
+  ReclaimRequestRow,
 } from "./types"
 
 import { mockStore } from "./mockStore"
@@ -2996,8 +3007,11 @@ export const staffApi = {
   rtoBatches: (
     filters: {
       q?: string
+
       status?: RtoBatchStatus
+
       page?: number
+
       limit?: number
     } = {},
   ) => request<Paginated<RtoBatchRow>>(`/rto-batches${toQuery(filters)}`),
@@ -3005,8 +3019,11 @@ export const staffApi = {
   rtoEligible: (
     filters: {
       q?: string
+
       source?: CaseSource
+
       page?: number
+
       limit?: number
     } = {},
   ) =>
@@ -3021,7 +3038,9 @@ export const staffApi = {
 
   createRtoBatch: (input: {
     rtoOffice: string
+
     notes?: string
+
     caseIds: string[]
   }) =>
     request<RtoBatchDetail>("/rto-batches", { method: "POST", json: input }),
@@ -3043,8 +3062,11 @@ export const staffApi = {
 
       throw new ApiError(
         res.status,
+
         body.code ?? "HTTP_ERROR",
+
         body.message ?? `Request failed (${res.status})`,
+
         body.details,
       )
     }
@@ -3060,6 +3082,7 @@ export const staffApi = {
   removeFromRtoBatch: (id: string, caseIds: string[]) =>
     request<RtoBatchDetail>(
       `/rto-batches/${encodeURIComponent(id)}/vehicles/remove`,
+
       {
         method: "POST",
 
@@ -3070,6 +3093,7 @@ export const staffApi = {
   rtoLetter: (id: string) =>
     requestFile(
       `/rto-batches/${encodeURIComponent(id)}/letter`,
+
       "rto-letter.pdf",
     ),
 
@@ -3097,8 +3121,11 @@ export const staffApi = {
   proposals: (
     filters: {
       q?: string
+
       status?: ProposalStatus
+
       page?: number
+
       limit?: number
     } = {},
   ) =>
@@ -3107,8 +3134,11 @@ export const staffApi = {
   proposalEligible: (
     filters: {
       q?: string
+
       category?: "scrap" | "roadworthy"
+
       page?: number
+
       limit?: number
     } = {},
   ) =>
@@ -3121,10 +3151,12 @@ export const staffApi = {
 
   createProposal: (input: {
     notes?: string
+
     items: { caseId: string, reservePrice: number }[]
   }) =>
     request<ProposalDetail>("/disposal-proposals", {
       method: "POST",
+
       json: input,
     }),
 
@@ -3137,10 +3169,12 @@ export const staffApi = {
 
   addToProposal: (
     id: string,
+
     items: { caseId: string, reservePrice: number }[],
   ) =>
     request<ProposalDetail>(
       `/disposal-proposals/${encodeURIComponent(id)}/vehicles`,
+
       {
         method: "POST",
 
@@ -3158,6 +3192,7 @@ export const staffApi = {
   removeFromProposal: (id: string, caseIds: string[]) =>
     request<ProposalDetail>(
       `/disposal-proposals/${encodeURIComponent(id)}/vehicles/remove`,
+
       {
         method: "POST",
 
@@ -3168,6 +3203,7 @@ export const staffApi = {
   deleteProposal: async (id: string) => {
     const res = await authFetch(
       `${V1}/disposal-proposals/${encodeURIComponent(id)}`,
+
       {
         method: "DELETE",
       },
@@ -3178,8 +3214,11 @@ export const staffApi = {
 
       throw new ApiError(
         res.status,
+
         body.code ?? "HTTP_ERROR",
+
         body.message ?? `Request failed (${res.status})`,
+
         body.details,
       )
     }
@@ -3195,6 +3234,7 @@ export const staffApi = {
   submitProposal: (id: string) =>
     request<ProposalDetail>(
       `/disposal-proposals/${encodeURIComponent(id)}/submit`,
+
       {
         method: "POST",
       },
@@ -3203,6 +3243,7 @@ export const staffApi = {
   reopenProposal: (id: string) =>
     request<ProposalDetail>(
       `/disposal-proposals/${encodeURIComponent(id)}/reopen`,
+
       {
         method: "POST",
       },
@@ -3211,6 +3252,7 @@ export const staffApi = {
   recordProposalOrder: (id: string, approvalOrderId: string) =>
     request<ProposalDetail>(
       `/disposal-proposals/${encodeURIComponent(id)}/cp-order`,
+
       {
         method: "POST",
 
@@ -3221,8 +3263,11 @@ export const staffApi = {
   saleEvents: (
     filters: {
       q?: string
+
       status?: SaleEventStatus
+
       page?: number
+
       limit?: number
     } = {},
   ) => request<Paginated<SaleEventRow>>(`/sale-events${toQuery(filters)}`),
@@ -3255,8 +3300,11 @@ export const staffApi = {
 
       throw new ApiError(
         res.status,
+
         body.code ?? "HTTP_ERROR",
+
         body.message ?? `Request failed (${res.status})`,
+
         body.details,
       )
     }
@@ -3279,6 +3327,7 @@ export const staffApi = {
   scheduleEvent: (id: string) =>
     request<SaleEventDetail>(
       `/sale-events/${encodeURIComponent(id)}/schedule`,
+
       {
         method: "POST",
       },
@@ -3287,6 +3336,7 @@ export const staffApi = {
   setCatalogue: (id: string, published: boolean) =>
     request<SaleEventDetail>(
       `/sale-events/${encodeURIComponent(id)}/catalogue`,
+
       {
         method: "POST",
 
@@ -3341,8 +3391,11 @@ export const staffApi = {
   auctionRequests: (
     filters: {
       status?: string
+
       type?: AuctionRequestType
+
       page?: number
+
       limit?: number
     } = {},
   ) =>
@@ -3363,16 +3416,20 @@ export const staffApi = {
   }) =>
     request<AuctionRequestRow>("/auction-requests", {
       method: "POST",
+
       json: input,
     }),
 
   decideAuctionRequest: (
     id: string,
+
     decision: "approve" | "reject",
+
     note: string,
   ) =>
     request<AuctionRequestRow>(
       `/auction-requests/${encodeURIComponent(id)}/decide`,
+
       {
         method: "POST",
 
@@ -3383,6 +3440,7 @@ export const staffApi = {
   cancelAuctionRequest: (id: string) =>
     request<AuctionRequestRow>(
       `/auction-requests/${encodeURIComponent(id)}/cancel`,
+
       {
         method: "POST",
       },
@@ -3404,6 +3462,7 @@ export const staffApi = {
   recordScrapDisposal: (input: ScrapDisposalInput & { caseId: string }) =>
     request<ScrapDisposalRow>("/scrap-disposals", {
       method: "POST",
+
       json: input,
     }),
 
@@ -3413,6 +3472,37 @@ export const staffApi = {
 
       json: input,
     }),
+
+  // Online reclaim requests from the citizen portal (FEATv3 §6.3)
+
+  reclaimRequests: (
+    filters: {
+      status?: string
+
+      caseId?: string
+
+      q?: string
+
+      page?: number
+
+      limit?: number
+    } = {},
+  ) =>
+    request<Paginated<ReclaimRequestRow> & { open: number }>(
+      `/reclaim-requests${toQuery(filters)}`,
+    ),
+
+  reclaimRequest: (id: string) =>
+    request<ReclaimRequestDetail>(
+      `/reclaim-requests/${encodeURIComponent(id)}`,
+    ),
+
+  closeReclaimRequest: (id: string, reason: string) =>
+    request<ReclaimRequestRow>(
+      `/reclaim-requests/${encodeURIComponent(id)}/close`,
+
+      { method: "POST", json: { reason } },
+    ),
 
   // Export builder (FEATv3 §7.8)
 
@@ -3427,6 +3517,111 @@ export const staffApi = {
 
       json: { ...req, format },
     }),
+}
+
+/* ── Citizen portal (no session; never sends the staff token) ────────────── */
+
+async function publicRequest<T>(
+  path: string,
+
+  init?: { method?: string, json?: unknown },
+): Promise<T> {
+  let res: Response
+
+  try {
+    res = await fetch(`${V1}/public${path}`, {
+      method: init?.method ?? "GET",
+
+      headers: { "Content-Type": "application/json" },
+
+      credentials: "omit",
+
+      ...(init?.json !== undefined && { body: JSON.stringify(init.json) }),
+    })
+  } catch {
+    throw new ApiError(
+      0,
+
+      "NETWORK_ERROR",
+
+      "Cannot reach the server. Check your connection and try again.",
+    )
+  }
+
+  if (res.ok) return (await res.json()) as T
+
+  const body = (await res.json().catch(() => ({}))) as ErrorBody
+
+  throw new ApiError(
+    res.status,
+
+    body.code ?? "HTTP_ERROR",
+
+    body.message ?? `Request failed (${res.status})`,
+
+    body.details,
+  )
+}
+
+export const publicApi = {
+  meta: () => publicRequest<PublicMeta>("/meta"),
+
+  vehicles: (
+    filters: {
+      q?: string
+
+      type?: string
+
+      source?: string
+
+      stationId?: string
+
+      colour?: string
+
+      make?: string
+
+      page?: number
+    } = {},
+  ) => publicRequest<PublicVehicleList>(`/vehicles${toQuery(filters)}`),
+
+  vehicle: (publicRef: string) =>
+    publicRequest<PublicVehicleDetail>(
+      `/vehicles/${encodeURIComponent(publicRef)}`,
+    ),
+
+  photoUrl: (id: string) => `${V1}/public/photos/${encodeURIComponent(id)}`,
+
+  auctions: () => publicRequest<{ data: PublicAuction[] }>("/auctions"),
+
+  captcha: () => publicRequest<PublicCaptcha>("/captcha"),
+
+  requestOtp: (input: {
+    mobile: string
+
+    purpose: "reclaim" | "track"
+
+    captchaToken: string
+
+    captchaAnswer: string
+  }) => publicRequest<PublicOtp>("/otp", { method: "POST", json: input }),
+
+  reclaim: (input: PublicReclaimInput) =>
+    publicRequest<PublicReclaimResult>("/reclaim", {
+      method: "POST",
+
+      json: input,
+    }),
+
+  track: (input: {
+    requestNumber: string
+
+    mobile: string
+
+    otpId: string
+
+    otpCode: string
+  }) =>
+    publicRequest<PublicTrackResult>("/track", { method: "POST", json: input }),
 }
 
 /** Plain-language message for any thrown value */
