@@ -9,7 +9,7 @@ import type { SVGProps } from "react"
 export type IconProps = SVGProps<SVGSVGElement> & { size?: number | string }
 
 const Icon = (path: string, displayName: string) => {
-  const Comp = ({ size = 20, className, ...props }: IconProps) => (
+  const Comp = ({ size = 20, className, children: _children, ...props }: IconProps) => (
     <svg
       width={size}
       height={size}
@@ -20,10 +20,11 @@ const Icon = (path: string, displayName: string) => {
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
+      aria-hidden={props["aria-label"] ? undefined : true}
       {...props}
-    >
-      {path}
-    </svg>
+      // `path` is a static SVG fragment defined in this file, never user input
+      dangerouslySetInnerHTML={{ __html: path }}
+    />
   )
   Comp.displayName = displayName
   return Comp
@@ -348,3 +349,39 @@ export const DollarSignIconAlias = DollarSignIcon
 export const ReceiptIconAlias = ReceiptIcon
 export const ClipboardIconAlias = ClipboardIcon
 export const PrinterIconAlias = PrinterIcon
+
+// New icons — Part H
+export const StarIcon = Icon(
+  '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  "StarIcon",
+)
+export const StarFilledIcon = Icon(
+  '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>',
+  "StarFilledIcon",
+)
+export const SlidersIcon = Icon(
+  '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  "SlidersIcon",
+)
+export const RefreshCcwIcon = Icon(
+  '<polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>',
+  "RefreshCcwIcon",
+)
+export const AlertTriangleIcon = Icon(
+  '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  "AlertTriangleIcon",
+)
+export const CameraIcon = Icon(
+  '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  "CameraIcon",
+)
+export const GavelNewIcon = Icon(
+  '<path d="M14 6l-1-2H5v17h2v-7h5l1 2h7V6h-6z"/>',
+  "GavelNewIcon",
+)
+
+export const Star = StarIcon
+export const StarFilled = StarFilledIcon
+export const Sliders = SlidersIcon
+export const AlertTriangle = AlertTriangleIcon
+export const Camera = CameraIcon

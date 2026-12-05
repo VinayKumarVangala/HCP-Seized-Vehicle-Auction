@@ -4,100 +4,88 @@
  */
 
 import type { ChangeEvent, ReactNode } from "react"
+
 import { Button } from "./Button"
 
+import { LifecycleStepper } from "./LifecycleStepper"
+
 /* ------------------------------------------------------------------ */
+
 /* Stepper                                                            */
+
 /* ------------------------------------------------------------------ */
 
 export interface StepperStep {
   id: string
+
   label: string
 }
 
 export interface StepperProps {
   steps: StepperStep[]
+
   activeStep: number
+
   className?: string
-  vertical?: boolean
+
+  ariaLabel?: string
 }
+
+/** Horizontal strip of numbered nodes for a multi-step form. */
 
 export const Stepper = ({
   steps,
+
   activeStep,
+
   className,
-  vertical = false,
-}: StepperProps) => (
-  <div className={`relative ${vertical ? "pl-8" : ""} ${className ?? ""}`}>
-    {steps.map((step, i) => {
-      const isActive = i === activeStep
-      const isCompleted = i < activeStep
-      return (
-        <div
-          key={step.id}
-          className="flex items-center gap-3 mb-6 last:mb-0 relative"
-        >
-          <div className="flex items-center justify-center w-6 h-6 rounded-full border text-xs font-bold transition-all">
-            {isCompleted ? (
-              <svg
-                className="text-police-green"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            ) : isActive ? (
-              <span className="bg-police-green text-white">1</span>
-            ) : (
-              <span className="text-police-muted border-police-border">
-                {i + 1}
-              </span>
-            )}
-          </div>
-          <span
-            className={`text-sm font-medium ${
-              isActive ? "text-police-green" : "text-police-muted"
-            }`}
-          >
-            {step.label}
-          </span>
-          {i < steps.length - 1 && (
-            <div
-              className={`flex-1 h-0.5 ${
-                isCompleted ? "bg-police-green" : "bg-police-border"
-              }`}
-            />
-          )}
-        </div>
-      )
-    })}
-  </div>
-)
+
+  ariaLabel,
+}: StepperProps) => {
+  const last = Math.max(0, steps.length - 1)
+
+  return (
+    <LifecycleStepper
+      steps={steps.map((s) => ({ key: s.id, label: s.label }))}
+      current={steps[Math.min(activeStep, last)]?.id ?? ""}
+      complete={activeStep > last}
+      className={className}
+      ariaLabel={ariaLabel}
+    />
+  )
+}
 
 /* ------------------------------------------------------------------ */
+
 /* Modal                                                              */
+
 /* ------------------------------------------------------------------ */
 
 export interface ModalProps {
   open: boolean
+
   onClose: () => void
+
   title?: string
+
   children: ReactNode
+
   className?: string
 }
 
 export const Modal = ({
   open,
+
   onClose,
+
   title,
+
   children,
+
   className,
 }: ModalProps) => {
   if (!open) return null
+
   return (
     <>
       <div
@@ -127,27 +115,40 @@ export const Modal = ({
 }
 
 /* ------------------------------------------------------------------ */
+
 /* Drawer                                                             */
+
 /* ------------------------------------------------------------------ */
 
 export interface DrawerProps {
   open: boolean
+
   onClose: () => void
+
   title?: string
+
   children: ReactNode
+
   placement?: "left" | "right"
+
   className?: string
 }
 
 export const Drawer = ({
   open,
+
   onClose,
+
   title,
+
   children,
+
   placement = "right",
+
   className,
 }: DrawerProps) => {
   if (!open) return null
+
   return (
     <>
       <div
@@ -185,33 +186,50 @@ export const Drawer = ({
 }
 
 /* ------------------------------------------------------------------ */
+
 /* Form (dynamic renderer)                                            */
+
 /* ------------------------------------------------------------------ */
 
 export interface FormFieldConfig {
   name: string
+
   type: "input" | "select" | "textarea" | "checkbox" | "radio"
+
   label: string
+
   placeholder?: string
-  options?: { value: string; label: string }[]
+
+  options?: { value: string, label: string }[]
+
   required?: boolean
 }
 
 export interface FormProps {
   fields: FormFieldConfig[]
+
   values: Record<string, string | boolean>
+
   onChange: (values: Record<string, string | boolean>) => void
+
   onSubmit: (values: Record<string, string | boolean>) => void
+
   errors?: Record<string, string>
+
   className?: string
 }
 
 export const Form = ({
   fields,
+
   values,
+
   onChange,
+
   onSubmit,
+
   errors,
+
   className,
 }: FormProps) => {
   const handleChange = (name: string, value: string | boolean) => {
@@ -220,6 +238,7 @@ export const Form = ({
 
   const handleSubmit = (e: ChangeEvent<HTMLFormElement>) => {
     e.preventDefault()
+
     onSubmit(values)
   }
 
@@ -227,7 +246,9 @@ export const Form = ({
     <form onSubmit={handleSubmit} className={`space-y-4 ${className ?? ""}`}>
       {fields.map((field) => {
         const value = values[field.name] ?? ""
+
         const error = errors?.[field.name]
+
         switch (field.type) {
           case "input":
             return (
@@ -252,6 +273,7 @@ export const Form = ({
                 )}
               </div>
             )
+
           case "textarea":
             return (
               <div key={field.name}>
@@ -275,6 +297,7 @@ export const Form = ({
                 )}
               </div>
             )
+
           case "select":
             return (
               <div key={field.name}>
@@ -303,6 +326,7 @@ export const Form = ({
                 )}
               </div>
             )
+
           case "checkbox":
             return (
               <div key={field.name} className="flex items-start gap-2">
@@ -324,6 +348,7 @@ export const Form = ({
                 )}
               </div>
             )
+
           default:
             return null
         }

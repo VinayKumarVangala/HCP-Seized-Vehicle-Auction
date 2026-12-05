@@ -1,0 +1,94 @@
+# SVAMS — development / LAN stack (db + api + web).
+#
+#   cp .env.docker .env        # then edit values
+#   docker compose up -d --build
+#   open http://<this-machine-ip>:8080
+#
+# Production: layer docker-compose.prod.yml on top (see SETUP.md):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# The schema is created by the API at startup (server/migrations, Drizzle
+# migrator under an advisory lock) — Postgres init scripts are not used.
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: svams-db
+    environment:
+      POSTGRES_DB: svams
+      POSTGRES_USER: svams_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-svams_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U svams_user -d svams"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    # Published on the host for psql access during development only.
+    # Bound to 127.0.0.1 so other machines on the LAN cannot reach the database.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+
+  # ── Express API ─────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: svams-api
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3001
+      DATABASE_URL: postgresql://svams_user:${POSTGRES_PASSWORD:-svams_dev_password}@db:5432/svams
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-not-for-production-use}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      # Browsers reach the API through nginx on the same origin, so no CORS origins are needed
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # One proxy hop (nginx) in front of the API
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      SUPERADMIN_EMPLOYEE_ID: ${SUPERADMIN_EMPLOYEE_ID:-SUPERADMIN}
+      # Used only when no Super Admin exists yet; the account must change it at first login
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-Demo@2026svams}
+      SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Super Administrator}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      UPLOAD_DIR: /app/uploads
+      # Citizen portal one-time codes (v3.6). Without a webhook, development shows the code on
+      # screen and production turns online requests off.
+      SMS_WEBHOOK_URL: ${SMS_WEBHOOK_URL:-}
+      SMS_WEBHOOK_TOKEN: ${SMS_WEBHOOK_TOKEN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    # Not published to the host: nginx in the web container proxies /api/* here.
+
+  # ── React frontend (nginx) ───────────────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Relative URL: the browser calls the same host:port that served the page
+        # and nginx proxies to the api container, so any LAN IP works.
+        VITE_API_URL: /api
+    container_name: svams-web
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  uploads:
+    driver: local

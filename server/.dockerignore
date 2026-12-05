@@ -1,0 +1,12 @@
+node_modules
+dist
+uploads
+.env
+.env.*
+*.local
+.git
+.DS_Store
+Thumbs.db
+Dockerfile
+*.md
+drizzle.config.ts

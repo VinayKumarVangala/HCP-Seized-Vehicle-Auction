@@ -1,0 +1,75 @@
+# SVAMS — production overlay. Use together with docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Every secret below is mandatory (compose refuses to start without it) and the
+# API itself re-validates them (server/src/config.ts). Put TLS in front of the
+# web container (load balancer or an outer reverse proxy) — see SETUP.md.
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    # Never publish the database in production
+    ports: !reset []
+
+  api:
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://svams_user:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/svams
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (32+ random characters)}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?DATA_ENCRYPTION_KEY is required (32 random bytes, base64)}
+      SUPERADMIN_EMPLOYEE_ID: ${SUPERADMIN_EMPLOYEE_ID:?SUPERADMIN_EMPLOYEE_ID is required}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD is required for the first start}
+      SEED_DEMO: "false"
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  web:
+    ports: !override
+      - "${WEB_PORT:-80}:80"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  # Nightly backup of the database (pg_dump) and the uploaded files (photos, orders, proofs),
+  # 14 days retained, written to the ./backups folder on the host. Copy it off the host too.
+  backup:
+    image: postgres:16-alpine
+    container_name: svams-backup
+    environment:
+      PGHOST: db
+      PGUSER: svams_user
+      PGDATABASE: svams
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - uploads:/uploads:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          ts=$$(date +%Y%m%d-%H%M%S)
+          if pg_dump -Fc -f /backups/svams-$$ts.dump; then
+            echo "[backup] wrote svams-$$ts.dump"
+          else
+            echo "[backup] pg_dump failed" >&2
+          fi
+          if tar -czf /backups/svams-uploads-$$ts.tar.gz -C /uploads .; then
+            echo "[backup] wrote svams-uploads-$$ts.tar.gz"
+          else
+            echo "[backup] uploads archive failed" >&2
+          fi
+          find /backups -name 'svams-*' -mtime +$$BACKUP_KEEP_DAYS -delete
+          sleep 86400
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
