@@ -25,15 +25,20 @@ import { db } from "../db/index.js"
 
 import {
   activityLogs,
+  courtStays,
+  divisions,
   notices,
   ownershipClaims,
   policeStations,
+  proclamationBatches,
+  proclamationBatchVehicles,
   storedFiles,
   tgpauVerifications,
   unclaimedClassifications,
   vehicleCollectionRecords,
   vehicleDocuments,
   vehicles,
+  zones,
   COLLECTION_NATURES,
   SOURCE_DEPARTMENTS,
   VEHICLE_DOCUMENT_CATEGORIES,
@@ -51,6 +56,10 @@ import { AppError } from "../middleware/error.js"
 import { can, requirePermission } from "../lib/permissions.js"
 
 import { logActivity } from "../lib/activity.js"
+
+import { stationScope } from "../lib/scope.js"
+
+import { OPEN_BATCH } from "../lib/proclamations.js"
 
 import {
   CLAIMABLE,
@@ -102,31 +111,45 @@ const todayIst = () =>
 
 const STATION_HOLDS: readonly VehicleStatus[] = [
   ...POLICE_EDITABLE,
+
   "unclaimed",
+
   "proclamation_pending",
+
   "proclaimed",
+
   "claim_period_active",
 ]
 
 const NOTICE_STAGE: VehicleStatus[] = [
   "tgpau_cleared",
+
   "notice_1",
+
   "notice_2",
+
   "notice_3",
+
   "notices_complete",
 ]
 
 const TGPAU_RECORDABLE: VehicleStatus[] = [
   "registered",
+
   "tgpau_pending",
+
   "tgpau_blocked",
 ]
 
 const OPEN_CLAIM = [
   "registered",
+
   "documents_pending",
+
   "verified",
+
   "discrepancy",
+
   "approved",
 ] as const
 
@@ -153,7 +176,9 @@ const listSchema = z.object({
   status: z.enum(VEHICLE_STATUSES).optional(),
 
   group: z
+
     .enum(Object.keys(STATUS_GROUPS) as [StatusGroup, ...StatusGroup[]])
+
     .optional(),
 
   source: z.enum(SOURCE_DEPARTMENTS).optional(),
@@ -197,6 +222,7 @@ function listConditions(q: ListQuery): SQL[] {
     c.push(
       lte(
         vehicleCollectionRecords.collectionDate,
+
         new Date(istDay(q.to).getTime() + DAY - 1),
       ),
     )
@@ -282,6 +308,7 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
       .innerJoin(
         policeStations,
+
         eq(vehicleCollectionRecords.policeStationId, policeStations.id),
       )
 
@@ -292,6 +319,7 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
       .orderBy(
         desc(vehicleCollectionRecords.collectionDate),
+
         desc(vehicleCollectionRecords.createdAt),
       )
 
@@ -314,9 +342,13 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
   res.json({
     data: rows,
+
     total,
+
     page: q.page,
+
     limit: q.limit,
+
     totalPages: Math.ceil(total / q.limit),
   })
 })
@@ -334,6 +366,7 @@ async function noticeBoard(user: AuthUser) {
 
     .innerJoin(
       policeStations,
+
       eq(vehicleCollectionRecords.policeStationId, policeStations.id),
     )
 
@@ -350,9 +383,13 @@ async function noticeBoard(user: AuthUser) {
   const [list, settings] = await Promise.all([
     ids.length
       ? db
+
           .select()
+
           .from(notices)
+
           .where(inArray(notices.collectionRecordId, ids))
+
           .orderBy(notices.noticeSequence)
       : Promise.resolve([]),
 
@@ -364,6 +401,7 @@ async function noticeBoard(user: AuthUser) {
   for (const n of list)
     byCase.set(n.collectionRecordId, [
       ...(byCase.get(n.collectionRecordId) ?? []),
+
       n,
     ])
 
@@ -375,7 +413,9 @@ async function noticeBoard(user: AuthUser) {
 
       return {
         ...r,
+
         notices: ns,
+
         schedule: noticeSchedule(r.status, ns, settings),
       }
     }),
@@ -410,6 +450,7 @@ router.get("/summary", async (req, res) => {
 
       .groupBy(
         vehicleCollectionRecords.status,
+
         vehicleCollectionRecords.sourceDepartment,
       ),
 
@@ -423,6 +464,7 @@ router.get("/summary", async (req, res) => {
 
       .innerJoin(
         vehicleCollectionRecords,
+
         eq(ownershipClaims.collectionRecordId, vehicleCollectionRecords.id),
       )
 
@@ -438,6 +480,7 @@ router.get("/summary", async (req, res) => {
   const groups = Object.fromEntries(
     Object.keys(STATUS_GROUPS).map((g) => [
       g,
+
       { all: 0, Traffic: 0, LawAndOrder: 0 },
     ]),
   ) as Record<StatusGroup, { all: number, Traffic: number, LawAndOrder: number }>
@@ -479,6 +522,7 @@ router.get("/summary", async (req, res) => {
 
       serviceNotConfirmed: board.data.reduce(
         (s, b) => s + b.schedule.pendingService.length,
+
         0,
       ),
 
@@ -487,7 +531,9 @@ router.get("/summary", async (req, res) => {
 
       claimsToVerify: claimCount([
         "registered",
+
         "documents_pending",
+
         "discrepancy",
       ]),
 
@@ -495,6 +541,302 @@ router.get("/summary", async (req, res) => {
 
       handoverPending: claimCount(["approved"]),
     },
+  })
+})
+
+/* ── UV Cell: station heatmap and Police Admin tiles (FEATv3 §5.2) ─────── */
+
+const TGPAU_OVERDUE_DAYS = 15
+
+router.get("/heatmap", async (req, res) => {
+  const user = req.user!
+
+  const scope = vehicleScope(user)
+
+  const stationWhere = stationScope(user, policeStations.id)
+
+  const overdueBefore = new Date(Date.now() - TGPAU_OVERDUE_DAYS * DAY)
+
+  const [stations, counts, board] = await Promise.all([
+    db
+
+      .select({
+        id: policeStations.id,
+
+        name: policeStations.name,
+
+        code: policeStations.stationCode,
+
+        divisionName: divisions.name,
+
+        zoneId: zones.id,
+
+        zoneName: zones.name,
+      })
+
+      .from(policeStations)
+
+      .leftJoin(divisions, eq(policeStations.divisionId, divisions.id))
+
+      .leftJoin(zones, eq(divisions.zoneId, zones.id))
+
+      .where(stationWhere)
+
+      .orderBy(asc(zones.name), asc(policeStations.name)),
+
+    db
+
+      .select({
+        stationId: vehicleCollectionRecords.policeStationId,
+
+        status: vehicleCollectionRecords.status,
+
+        n: sql<number>`count(*)::int`,
+
+        tgpauOverdue: sql<number>`count(*) filter (where ${vehicleCollectionRecords.status} in ('registered','tgpau_pending') and ${vehicleCollectionRecords.collectionDate} < ${overdueBefore})::int`,
+      })
+
+      .from(vehicleCollectionRecords)
+
+      .where(scope)
+
+      .groupBy(
+        vehicleCollectionRecords.policeStationId,
+        vehicleCollectionRecords.status,
+      ),
+
+    noticeBoard(user),
+  ])
+
+  const groupOf = new Map<VehicleStatus, StatusGroup>()
+
+  for (const [g, list] of Object.entries(
+    STATUS_GROUPS,
+  ) as [StatusGroup, readonly VehicleStatus[]][])
+    for (const st of list) groupOf.set(st, g)
+
+  const empty = () =>
+    Object.fromEntries(
+      Object.keys(STATUS_GROUPS).map((g) => [g, 0]),
+    ) as Record<StatusGroup, number>
+
+  const rows = new Map(
+    stations.map((st) => [
+      st.id,
+
+      {
+        ...st,
+        groups: empty(),
+        total: 0,
+        tgpauOverdue: 0,
+        noticeActions: 0,
+        lag: 0,
+      },
+    ]),
+  )
+
+  for (const r of counts) {
+    const row = rows.get(r.stationId)
+
+    if (!row) continue
+
+    const g = groupOf.get(r.status)
+
+    if (g) row.groups[g] += r.n
+
+    row.total += r.n
+
+    row.tgpauOverdue += r.tgpauOverdue
+  }
+
+  for (const b of board.data) {
+    const row = rows.get(b.stationId)
+
+    if (
+      row &&
+      (b.schedule.canIssue ||
+        b.schedule.readyToClassify ||
+        b.schedule.pendingService.length)
+    )
+      row.noticeActions += 1
+  }
+
+  for (const row of rows.values())
+    row.lag = row.tgpauOverdue + row.noticeActions
+
+  res.json({
+    tgpauOverdueDays: TGPAU_OVERDUE_DAYS,
+
+    groups: Object.keys(STATUS_GROUPS),
+
+    data: [...rows.values()],
+  })
+})
+
+router.get("/uv-summary", async (req, res) => {
+  const user = req.user!
+
+  if (!can(user.role, "proclamation:manage") && user.role !== "SuperAdmin")
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "You do not have permission for this action",
+    )
+
+  const scope = vehicleScope(user)
+
+  const in30 = new Date(Date.now() + 30 * DAY)
+
+  const inOpenBatch = db
+
+    .select({ id: proclamationBatchVehicles.collectionRecordId })
+
+    .from(proclamationBatchVehicles)
+
+    .innerJoin(
+      proclamationBatches,
+      eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
+    )
+
+    .where(inArray(proclamationBatches.status, [...OPEN_BATCH]))
+
+  const batchHasScopedVehicle = (status: SQL) =>
+    db.select({
+      n: sql<number>`count(distinct ${proclamationBatches.id})::int`,
+    })
+
+      .from(proclamationBatches)
+
+      .innerJoin(
+        proclamationBatchVehicles,
+        eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
+      )
+
+      .innerJoin(
+        vehicleCollectionRecords,
+
+        eq(
+          proclamationBatchVehicles.collectionRecordId,
+          vehicleCollectionRecords.id,
+        ),
+      )
+
+      .where(and(status, scope))
+
+  const [
+    [unbatched],
+    [draft],
+    [awaitingOrder],
+    [toPublish],
+    [ending],
+    [expiredDue],
+    [held],
+    [claimsPending],
+  ] = await Promise.all([
+    db
+
+      .select({ n: sql<number>`count(*)::int` })
+
+      .from(vehicleCollectionRecords)
+
+      .where(
+        and(
+          eq(vehicleCollectionRecords.status, "unclaimed"),
+
+          notInArray(vehicleCollectionRecords.id, inOpenBatch),
+
+          scope,
+        ),
+      ),
+
+    batchHasScopedVehicle(eq(proclamationBatches.status, "draft")),
+
+    batchHasScopedVehicle(eq(proclamationBatches.status, "submitted_to_cp")),
+
+    batchHasScopedVehicle(eq(proclamationBatches.status, "cp_approved")),
+
+    db
+
+      .select({ n: sql<number>`count(*)::int` })
+
+      .from(vehicleCollectionRecords)
+
+      .innerJoin(
+        proclamationBatchVehicles,
+
+        eq(
+          proclamationBatchVehicles.collectionRecordId,
+          vehicleCollectionRecords.id,
+        ),
+      )
+
+      .innerJoin(
+        proclamationBatches,
+        eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
+      )
+
+      .where(
+        and(
+          eq(proclamationBatches.status, "claim_period_active"),
+
+          lte(proclamationBatches.claimPeriodEndDate, in30),
+
+          inArray(vehicleCollectionRecords.status, [
+            "claim_period_active",
+            "claim_under_review",
+          ]),
+
+          scope,
+        ),
+      ),
+
+    batchHasScopedVehicle(
+      and(
+        eq(proclamationBatches.status, "claim_period_active"),
+
+        lte(proclamationBatches.claimPeriodEndDate, new Date()),
+      )!,
+    ),
+
+    db
+
+      .select({ n: sql<number>`count(*)::int` })
+
+      .from(vehicleCollectionRecords)
+
+      .where(and(eq(vehicleCollectionRecords.status, "court_hold"), scope)),
+
+    db
+
+      .select({ n: sql<number>`count(*)::int` })
+
+      .from(ownershipClaims)
+
+      .innerJoin(
+        vehicleCollectionRecords,
+
+        eq(ownershipClaims.collectionRecordId, vehicleCollectionRecords.id),
+      )
+
+      .where(and(eq(ownershipClaims.status, "verified"), scope)),
+  ])
+
+  res.json({
+    unclaimedNotInBatch: unbatched?.n ?? 0,
+
+    draftBatches: draft?.n ?? 0,
+
+    batchesAwaitingOrder: awaitingOrder?.n ?? 0,
+
+    batchesToPublish: toPublish?.n ?? 0,
+
+    claimPeriodEnding30: ending?.n ?? 0,
+
+    batchesDueForHandOff: expiredDue?.n ?? 0,
+
+    courtHolds: held?.n ?? 0,
+
+    claimDecisionsPending: claimsPending?.n ?? 0,
   })
 })
 
@@ -512,8 +854,11 @@ const dupSchema = z.object({
 
 router.get(
   "/duplicates",
+
   requirePermission("vehicle:create", "vehicle:edit"),
+
   validate(dupSchema, "query"),
+
   async (req, res) => {
     const q = req.query as unknown as z.infer<typeof dupSchema>
 
@@ -551,6 +896,7 @@ router.get(
                 caseScope(req.user!, [
                   inArray(
                     vehicleCollectionRecords.id,
+
                     hits.map((h) => h.caseId),
                   ),
                 ]),
@@ -564,6 +910,7 @@ router.get(
     res.json({
       data: hits.map((h) => ({
         ...h,
+
         caseId: visible.has(h.caseId) ? h.caseId : null,
       })),
     })
@@ -574,8 +921,11 @@ router.get(
 
 router.post(
   "/",
+
   requirePermission("vehicle:create"),
+
   validate(registerSchema),
+
   async (req, res) => {
     const input = req.body as RegisterInput
 
@@ -598,10 +948,14 @@ router.post(
     })
 
     res
+
       .status(201)
+
       .json({
         id: row.c.id,
+
         collectionNumber: row.c.collectionNumber,
+
         status: row.c.status,
       })
   },
@@ -631,8 +985,11 @@ async function caseDocuments(caseId: string) {
 
       file: {
         id: storedFiles.id,
+
         fileName: storedFiles.fileName,
+
         mimeType: storedFiles.mimeType,
+
         size: storedFiles.size,
       },
     })
@@ -648,8 +1005,11 @@ async function caseDocuments(caseId: string) {
 
 function allowedActions(
   user: AuthUser,
+
   row: CaseRow,
+
   schedule: ReturnType<typeof noticeSchedule>,
+
   openClaim: boolean,
 ) {
   const status = row.c.status
@@ -686,6 +1046,13 @@ function allowedActions(
       can(user.role, "claim:register") &&
       CLAIMABLE.includes(status) &&
       !openClaim,
+
+    placeCourtHold:
+      (isSho || user.role === "PoliceAdmin") &&
+      can(user.role, "court-hold:place") &&
+      CLAIMABLE.includes(status),
+
+    liftCourtHold: status === "court_hold" && can(user.role, "court-hold:lift"),
   }
 }
 
@@ -699,29 +1066,83 @@ router.get("/:id", async (req, res) => {
       caseDocuments(row.c.id),
 
       db
+
         .select()
+
         .from(tgpauVerifications)
+
         .where(eq(tgpauVerifications.collectionRecordId, row.c.id))
+
         .orderBy(
           desc(tgpauVerifications.verificationDate),
+
           desc(tgpauVerifications.createdAt),
         ),
 
       caseNotices(row.c.id, row.c.status),
 
       db
+
         .select()
+
         .from(ownershipClaims)
+
         .where(eq(ownershipClaims.collectionRecordId, row.c.id))
+
         .orderBy(desc(ownershipClaims.filedAt)),
 
       db
+
         .select()
+
         .from(unclaimedClassifications)
+
         .where(eq(unclaimedClassifications.collectionRecordId, row.c.id))
+
         .limit(1),
     ],
   )
+
+  const [holds, batches] = await Promise.all([
+    db
+
+      .select()
+
+      .from(courtStays)
+
+      .where(eq(courtStays.collectionRecordId, row.c.id))
+
+      .orderBy(desc(courtStays.recordedAt)),
+
+    db
+
+      .select({
+        id: proclamationBatches.id,
+
+        batchNumber: proclamationBatches.batchNumber,
+
+        status: proclamationBatches.status,
+
+        proclamationOrderNumber: proclamationBatches.proclamationOrderNumber,
+
+        claimPeriodStartDate: proclamationBatches.claimPeriodStartDate,
+
+        claimPeriodEndDate: proclamationBatches.claimPeriodEndDate,
+
+        addedAt: proclamationBatchVehicles.addedAt,
+      })
+
+      .from(proclamationBatchVehicles)
+
+      .innerJoin(
+        proclamationBatches,
+        eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
+      )
+
+      .where(eq(proclamationBatchVehicles.collectionRecordId, row.c.id))
+
+      .orderBy(desc(proclamationBatchVehicles.addedAt)),
+  ])
 
   const openClaim = claims.some((c) =>
     (OPEN_CLAIM as readonly string[]).includes(c.status),
@@ -738,10 +1159,15 @@ router.get("/:id", async (req, res) => {
 
     station: {
       id: s.id,
+
       name: s.name,
+
       stationCode: s.stationCode,
+
       wing: s.wing,
+
       address: s.address,
+
       phone: s.phone,
     },
 
@@ -758,6 +1184,36 @@ router.get("/:id", async (req, res) => {
     claims: claims.map(maskClaim),
 
     unclaimed: unclaimed ?? null,
+
+    courtHolds: holds.map((h) => ({
+      id: h.id,
+
+      statusBefore: h.statusBefore,
+
+      courtName: h.courtName,
+
+      caseNumber: h.caseNumber,
+
+      stayOrderDate: h.stayOrderDate,
+
+      nextHearingDate: h.nextHearingDate,
+
+      stayReason: h.stayReason,
+
+      status: h.status,
+
+      recordedAt: h.recordedAt,
+
+      recordedByName: h.recordedByName,
+
+      vacatedAt: h.vacatedAt,
+
+      vacatedByName: h.vacatedByName,
+
+      vacateReason: h.vacateReason,
+    })),
+
+    batches,
 
     actions: allowedActions(user, row, noticeInfo.schedule, openClaim),
   })
@@ -791,6 +1247,7 @@ router.get("/:id/history", async (req, res) => {
     .where(
       and(
         eq(activityLogs.entityType, "vehicle"),
+
         eq(activityLogs.entityId, row.c.id),
       ),
     )
@@ -826,8 +1283,11 @@ const CASE_FIELDS = Object.keys(
 
 router.patch(
   "/:id",
+
   requirePermission("vehicle:edit"),
+
   validate(editSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -842,7 +1302,9 @@ router.patch(
       if (user.role !== "PoliceAdmin" && user.role !== "SuperAdmin") {
         throw new AppError(
           403,
+
           "FORBIDDEN",
+
           "You do not have permission for this action",
         )
       }
@@ -850,15 +1312,20 @@ router.patch(
       if (CLOSED.includes(row.c.status))
         throw new AppError(
           409,
+
           "WRONG_STAGE",
+
           "Closed records cannot be changed",
         )
 
       if (!body.reason || body.reason.length < 10) {
         throw new AppError(
           400,
+
           "VALIDATION_ERROR",
+
           "Request validation failed",
+
           {
             reason: [
               "Give a reason of at least 10 characters for the correction",
@@ -886,8 +1353,11 @@ router.patch(
         if (d.getTime() > Date.now() || d.getFullYear() < 1990) {
           throw new AppError(
             400,
+
             "VALIDATION_ERROR",
+
             "Request validation failed",
+
             { collectionDate: ["Enter a real date that is not in the future"] },
           )
         }
@@ -925,14 +1395,20 @@ router.patch(
     await db.transaction(async (tx) => {
       if (Object.keys(vPatch).length)
         await tx
+
           .update(vehicles)
+
           .set({ ...vPatch, updatedAt: new Date() })
+
           .where(eq(vehicles.id, row.v.id))
 
       if (Object.keys(cPatch).length) {
         await tx
+
           .update(vehicleCollectionRecords)
+
           .set({ ...cPatch, updatedAt: new Date() })
+
           .where(eq(vehicleCollectionRecords.id, row.c.id))
       }
     })
@@ -979,6 +1455,7 @@ const docsSchema = z.object({
     .array(
       z.object({
         fileId: z.string().uuid(),
+
         category: z.enum(VEHICLE_DOCUMENT_CATEGORIES),
       }),
     )
@@ -990,8 +1467,11 @@ const docsSchema = z.object({
 
 router.post(
   "/:id/documents",
+
   requirePermission("vehicle:edit"),
+
   validate(docsSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1003,6 +1483,7 @@ router.post(
 
     await assertFilesUsable(
       user,
+
       body.documents.map((d) => d.fileId),
     )
 
@@ -1030,7 +1511,9 @@ router.post(
 
 router.delete(
   "/:id/documents/:docId",
+
   requirePermission("vehicle:edit"),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1049,6 +1532,7 @@ router.delete(
       .where(
         and(
           eq(vehicleDocuments.id, docId),
+
           eq(vehicleDocuments.collectionRecordId, row.c.id),
         ),
       )
@@ -1085,8 +1569,11 @@ router.delete(
 const tgpauSchema = z.object({
   verificationResult: z.enum([
     "clear",
+
     "record_found",
+
     "inconclusive",
+
     "further_required",
   ]),
 
@@ -1111,8 +1598,11 @@ const TGPAU_OUTCOME = {
 
 router.post(
   "/:id/tgpau",
+
   requirePermission("tgpau:record"),
+
   validate(tgpauSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1156,6 +1646,7 @@ router.post(
         .where(
           and(
             eq(vehicleCollectionRecords.id, row.c.id),
+
             eq(vehicleCollectionRecords.status, row.c.status),
           ),
         )
@@ -1165,7 +1656,9 @@ router.post(
       if (!moved.length)
         throw new AppError(
           409,
+
           "CONFLICT",
+
           "The vehicle changed meanwhile. Reload and try again.",
         )
 
@@ -1203,7 +1696,9 @@ router.post(
           ...(outcome.clearance === "cleared"
             ? {
                 clearanceApprovedBy: user.sub,
+
                 clearanceApprovedByName: user.name,
+
                 clearanceDate: date,
               }
             : {}),
@@ -1255,8 +1750,11 @@ router.post(
 const noticeSchema = z.object({
   deliveryMethod: z.enum([
     "registered_post",
+
     "speed_post",
+
     "newspaper",
+
     "hand_delivery",
   ]),
 
@@ -1269,8 +1767,11 @@ const noticeSchema = z.object({
 
 router.post(
   "/:id/notices",
+
   requirePermission("notice:issue"),
+
   validate(noticeSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1285,7 +1786,9 @@ router.post(
     if (!schedule.canIssue || !schedule.nextSequence) {
       throw new AppError(
         409,
+
         "NOT_DUE",
+
         schedule.waitingFor[0] ?? "The next notice is not due yet",
       )
     }
@@ -1350,6 +1853,7 @@ router.post(
         .where(
           and(
             eq(vehicleCollectionRecords.id, row.c.id),
+
             eq(vehicleCollectionRecords.status, row.c.status),
           ),
         )
@@ -1359,7 +1863,9 @@ router.post(
       if (!moved.length)
         throw new AppError(
           409,
+
           "CONFLICT",
+
           "The vehicle changed meanwhile. Reload and try again.",
         )
 
@@ -1429,8 +1935,11 @@ const seqParam = (req: Request): number => {
 
 router.post(
   "/:id/notices/:seq/service",
+
   requirePermission("notice:record-service"),
+
   validate(serviceSchema),
+
   async (req, res) => {
     const row = await loadCase(req.user!, idParam(req))
 
@@ -1438,8 +1947,11 @@ router.post(
 
     const { before, after } = await recordNoticeService(
       req.user!,
+
       row,
+
       seq,
+
       req.body as ServiceInput,
     )
 
@@ -1473,8 +1985,11 @@ const responseSchema = z.object({
 
 router.post(
   "/:id/notices/:seq/response",
+
   requirePermission("notice:record-service"),
+
   validate(responseSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1486,8 +2001,11 @@ router.post(
 
     assertStationOfficer(user, row, [
       "notice_1",
+
       "notice_2",
+
       "notice_3",
+
       "notices_complete",
     ])
 
@@ -1500,6 +2018,7 @@ router.post(
       .where(
         and(
           eq(notices.collectionRecordId, row.c.id),
+
           eq(notices.noticeSequence, seq),
         ),
       )
@@ -1512,7 +2031,9 @@ router.post(
     if (notice.ownerResponseStatus !== "no_response")
       throw new AppError(
         409,
+
         "ALREADY_RECORDED",
+
         "A response is already recorded for this notice",
       )
 
@@ -1530,8 +2051,11 @@ router.post(
 
       .set({
         ownerResponseStatus: body.ownerResponseStatus,
+
         ownerResponseDate: date,
+
         ownerResponseNotes: body.notes,
+
         updatedAt: new Date(),
       })
 
@@ -1573,6 +2097,7 @@ router.get("/:id/notices/:seq/pdf", async (req, res) => {
     .where(
       and(
         eq(notices.collectionRecordId, row.c.id),
+
         eq(notices.noticeSequence, seq),
       ),
     )
@@ -1601,7 +2126,9 @@ router.get("/:id/notices/:seq/pdf", async (req, res) => {
 
     station: {
       name: row.station.name,
+
       address: row.station.address,
+
       phone: row.station.phone,
     },
 
@@ -1622,6 +2149,7 @@ router.get("/:id/notices/:seq/pdf", async (req, res) => {
 
   res.setHeader(
     "Content-Disposition",
+
     `attachment; filename="notice-${notice.noticeNumber.replace(/[^A-Za-z0-9-]+/g, "-")}.pdf"`,
   )
 
@@ -1638,8 +2166,11 @@ const unclaimedSchema = z.object({
 
 router.post(
   "/:id/unclaimed",
+
   requirePermission("unclaimed:recommend"),
+
   validate(unclaimedSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -1654,7 +2185,9 @@ router.post(
     if (!schedule.readyToClassify)
       throw new AppError(
         409,
+
         "NOT_DUE",
+
         schedule.waitingFor[0] ?? "The vehicle cannot be recommended yet",
       )
 
@@ -1667,6 +2200,7 @@ router.post(
       .where(
         and(
           eq(ownershipClaims.collectionRecordId, row.c.id),
+
           notInArray(ownershipClaims.status, ["rejected", "withdrawn"]),
         ),
       )
@@ -1676,7 +2210,9 @@ router.post(
     if (open)
       throw new AppError(
         409,
+
         "CLAIM_OPEN",
+
         "A claim has been registered for this vehicle",
       )
 
@@ -1690,6 +2226,7 @@ router.post(
         .where(
           and(
             eq(vehicleCollectionRecords.id, row.c.id),
+
             eq(vehicleCollectionRecords.status, row.c.status),
           ),
         )
@@ -1699,7 +2236,9 @@ router.post(
       if (!moved.length)
         throw new AppError(
           409,
+
           "CONFLICT",
+
           "The vehicle changed meanwhile. Reload and try again.",
         )
 

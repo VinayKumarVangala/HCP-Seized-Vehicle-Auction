@@ -18,6 +18,8 @@ import {
   PlusCircle,
   ShieldCheck,
   ArchiveIcon,
+  ClockIcon,
+  Gavel,
   Download,
   FileCheckIcon,
   LayoutDashboard,
@@ -241,6 +243,13 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Work",
     },
 
+    {
+      label: "Court Holds",
+      route: "sho/court-holds",
+      icon: Gavel,
+      section: "Work",
+    },
+
     { ...imports, label: "Station Imports", section: "Records" },
 
     activity,
@@ -251,13 +260,39 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
   PoliceAdmin: [
     dashboard("uv"),
 
-    { label: "Vehicles", route: "uv/vehicles", icon: Car, section: "Vehicles" },
+    {
+      label: "City Register",
+      route: "uv/vehicles",
+      icon: Car,
+      section: "Vehicles",
+    },
 
     {
-      label: "Claims",
+      label: "Proclamation Batches",
+      route: "uv/batches",
+      icon: FileText,
+      section: "Proclamation",
+    },
+
+    {
+      label: "Claim Period & Portal",
+      route: "uv/claim-period",
+      icon: ClockIcon,
+      section: "Proclamation",
+    },
+
+    {
+      label: "Claims & Decisions",
       route: "uv/claims",
       icon: CheckCircle,
-      section: "Vehicles",
+      section: "Proclamation",
+    },
+
+    {
+      label: "Court Holds",
+      route: "uv/court-holds",
+      icon: Gavel,
+      section: "Proclamation",
     },
 
     orders,
@@ -357,19 +392,15 @@ const readCollapsed = (): boolean => {
 export const NavProvider = ({ children }: { children: React.ReactNode }) => {
   const [sidebarCollapsed, setCollapsedState] = useState(readCollapsed)
 
-  const setSidebarCollapsed = useCallback(
-    (collapsed: boolean) => {
-      setCollapsedState(collapsed)
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setCollapsedState(collapsed)
 
-      try {
-        localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
-      } catch {
-        // storage unavailable (private mode) — preference is session-only
-      }
-    },
-
-    [],
-  )
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
+    } catch {
+      // storage unavailable (private mode) — preference is session-only
+    }
+  }, [])
 
   const getMenu = useCallback((role: RoleCode) => getMenuForRole(role), [])
 

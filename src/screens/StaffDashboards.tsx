@@ -257,20 +257,6 @@ const RoleDashboard = ({
 
 /* ------------------------------------------------------------------ */
 
-export const PoliceAdminDashboard = () => (
-  <RoleDashboard
-    queues={[
-      { label: "Station heatmap and city register", phase: "UV Cell" },
-
-      { label: "Proclamation batches and CP orders", phase: "UV Cell" },
-
-      { label: "Claim period monitor and decisions", phase: "UV Cell" },
-
-      { label: "Court holds", phase: "UV Cell" },
-    ]}
-  />
-)
-
 export const RTODashboard = () => (
   <RoleDashboard
     queues={[

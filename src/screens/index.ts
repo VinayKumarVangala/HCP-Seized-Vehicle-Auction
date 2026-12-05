@@ -30,6 +30,14 @@ export { VehicleDetail } from "./VehicleDetail"
 
 export {
   PoliceAdminDashboard,
+  BatchList,
+  BatchNew,
+  BatchDetail,
+  ClaimPeriodMonitor,
+  CourtHolds,
+} from "./UVCell"
+
+export {
   RTODashboard,
   AuctionInchargeDashboard,
   AuctionAdminDashboard,

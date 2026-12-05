@@ -2463,7 +2463,7 @@ export type CaseSource = "Traffic" | "LawAndOrder"
 
 export type CollectionNature = "Seized" | "Abandoned" | "Deposited" | "Accident"
 
-export type CaseStatusGroup = "tgpau" | "notices" | "unclaimed" | "proclaimed" | "claims" | "auction" | "returned"
+export type CaseStatusGroup = "tgpau" | "notices" | "unclaimed" | "proclaimed" | "claims" | "auction" | "returned" | "held"
 
 export type VehicleTypeCode = "2W" | "3W" | "LMV" | "LGV" | "MMV" | "HMV" | "Farm" | "Construction" | "Special"
 
@@ -2897,6 +2897,10 @@ export interface CaseActions {
   recommendUnclaimed: boolean
 
   registerClaim: boolean
+
+  placeCourtHold: boolean
+
+  liftCourtHold: boolean
 }
 
 export interface VehicleCaseDetail {
@@ -2908,10 +2912,15 @@ export interface VehicleCaseDetail {
 
   station: {
     id: string
+
     name: string
+
     stationCode: string
+
     wing: CaseSource
+
     address: string | null
+
     phone: string | null
   }
 
@@ -2929,10 +2938,17 @@ export interface VehicleCaseDetail {
 
   unclaimed: {
     classificationDate: string
+
     recommendedByName: string
+
     eligibilityCheckNotes: string | null
+
     status: string
   } | null
+
+  courtHolds: CaseCourtHold[]
+
+  batches: CaseBatchLink[]
 
   actions: CaseActions
 }
@@ -2993,4 +3009,314 @@ export interface VehicleSummary {
 
     handoverPending: number
   }
+}
+
+/* ── v3.4 UV Cell: proclamation batches, claim period, court holds ──────── */
+
+export type BatchStatus = "draft" | "submitted_to_cp" | "cp_approved" | "cp_rejected" | "published" | "claim_period_active" | "claim_period_expired"
+
+export interface UvBatch {
+  id: string
+
+  batchNumber: string
+
+  status: BatchStatus
+
+  notes: string | null
+
+  submittedToCpAt: string | null
+
+  exportedByName: string | null
+
+  cpOrderId: string | null
+
+  cpApprovedBy: string | null
+
+  proclamationOrderNumber: string | null
+
+  orderDate: string | null
+
+  pressNoteReference: string | null
+
+  publicationDate: string | null
+
+  claimPeriodStartDate: string | null
+
+  claimPeriodEndDate: string | null
+
+  claimPeriodDays: number
+
+  portalPublished: boolean
+
+  portalPublishedAt: string | null
+
+  expiredAt: string | null
+
+  createdBy: string
+
+  createdByName: string | null
+
+  createdAt: string
+
+  updatedAt: string
+}
+
+export interface UvBatchRow extends UvBatch {
+  vehicleCount: number
+
+  stationCount: number
+
+  openClaims: number
+}
+
+export interface BatchVehicle {
+  id: string
+
+  collectionNumber: string
+
+  status: CaseStatus
+
+  stationId: string
+
+  stationName: string
+
+  inScope: boolean
+
+  openClaim: { claimId: string, claimNumber: string, status: string } | null
+
+  collectionDate?: string
+
+  sourceDepartment?: CaseSource
+
+  registrationNumber?: string | null
+
+  chassisNumber?: string
+
+  vehicleType?: string
+
+  make?: string
+
+  model?: string | null
+}
+
+export interface StoredExport {
+  id: string
+
+  fileName: string
+
+  size: number
+
+  sha256: string
+
+  uploadedAt: string
+}
+
+export interface UvBatchDetail extends UvBatch {
+  vehicles: BatchVehicle[]
+
+  order: {
+    id: string
+
+    referenceNo: string
+
+    orderDate: string
+
+    authority: string
+
+    outcome: string
+
+    fileId: string
+  } | null
+
+  exportPdf: StoredExport | null
+
+  exportXlsx: StoredExport | null
+
+  actions: {
+    edit: boolean
+
+    submit: boolean
+
+    reopen: boolean
+
+    recordOrder: boolean
+
+    publish: boolean
+
+    portal: boolean
+
+    handOff: boolean
+
+    remove: boolean
+  }
+}
+
+export interface EligibleVehicle {
+  id: string
+
+  collectionNumber: string
+
+  collectionDate: string
+
+  sourceDepartment: CaseSource
+
+  registrationNumber: string | null
+
+  chassisNumber: string
+
+  vehicleType: string
+
+  make: string
+
+  model: string | null
+
+  stationId: string
+
+  stationName: string
+
+  unclaimedSince: string | null
+
+  tgpauClear: boolean
+
+  noticesIssued: number
+
+  noticesServed: number
+}
+
+export interface PublishBatchInput {
+  publicationDate: string
+
+  pressNoteReference: string
+
+  claimPeriodDays?: number
+}
+
+export interface HeatmapRow {
+  id: string
+
+  name: string
+
+  code: string
+
+  divisionName: string | null
+
+  zoneId: string | null
+
+  zoneName: string | null
+
+  groups: Record<CaseStatusGroup, number>
+
+  total: number
+
+  tgpauOverdue: number
+
+  noticeActions: number
+
+  lag: number
+}
+
+export interface StationHeatmap {
+  tgpauOverdueDays: number
+
+  groups: CaseStatusGroup[]
+
+  data: HeatmapRow[]
+}
+
+export interface UvSummary {
+  unclaimedNotInBatch: number
+
+  draftBatches: number
+
+  batchesAwaitingOrder: number
+
+  batchesToPublish: number
+
+  claimPeriodEnding30: number
+
+  batchesDueForHandOff: number
+
+  courtHolds: number
+
+  claimDecisionsPending: number
+}
+
+export interface CaseCourtHold {
+  id: string
+
+  statusBefore: CaseStatus | null
+
+  courtName: string
+
+  caseNumber: string
+
+  stayOrderDate: string
+
+  nextHearingDate: string | null
+
+  stayReason: string
+
+  status: "active" | "vacated" | "expired"
+
+  recordedAt: string
+
+  recordedByName: string | null
+
+  vacatedAt: string | null
+
+  vacatedByName: string | null
+
+  vacateReason: string | null
+}
+
+export interface CourtHoldRow extends CaseCourtHold {
+  caseId: string
+
+  collectionNumber: string
+
+  vehicleStatus: CaseStatus
+
+  registrationNumber: string | null
+
+  chassisNumber: string
+
+  make: string
+
+  model: string | null
+
+  stationId: string
+
+  stationName: string
+
+  actions?: { lift: boolean, edit: boolean }
+}
+
+export interface CourtHoldInput {
+  caseId: string
+
+  courtName: string
+
+  caseNumber: string
+
+  stayOrderDate: string
+
+  nextHearingDate?: string
+
+  stayReason: string
+}
+
+export interface CaseBatchLink {
+  id: string
+
+  batchNumber: string
+
+  status: BatchStatus
+
+  proclamationOrderNumber: string | null
+
+  claimPeriodStartDate: string | null
+
+  claimPeriodEndDate: string | null
+
+  addedAt: string
 }

@@ -4,6 +4,7 @@
  */
 
 import type { ChangeEvent, FocusEvent, ReactNode } from "react"
+import { useId } from "react"
 
 export interface FieldProps {
   label?: string
@@ -257,35 +258,40 @@ export const Checkbox = ({
   disabled,
   onChange,
   className,
-}: CheckboxProps) => (
-  // The label sits beside the box, so the Field wrapper gets none
-  <Field
-    error={error}
-    helper={helper}
-    required={required}
-    className={className}
-  >
-    <div className="flex items-start gap-2">
-      <input
-        id={id}
-        name={name}
-        type="checkbox"
-        checked={checked}
-        defaultChecked={defaultChecked}
-        disabled={disabled}
-        onChange={onChange}
-        className={`mt-0.5 rounded border-police-border text-police-green focus:ring-police-green ${
-          error ? "border-police-danger" : ""
-        }`}
-      />
-      {label && (
-        <label className="text-sm text-police-text" htmlFor={id}>
-          {label}
-        </label>
-      )}
-    </div>
-  </Field>
-)
+}: CheckboxProps) => {
+  // Without an explicit id the label is still tied to its box, so clicking the text toggles it
+  const autoId = useId()
+  const boxId = id ?? autoId
+  return (
+    // The label sits beside the box, so the Field wrapper gets none
+    <Field
+      error={error}
+      helper={helper}
+      required={required}
+      className={className}
+    >
+      <div className="flex items-start gap-2">
+        <input
+          id={boxId}
+          name={name}
+          type="checkbox"
+          checked={checked}
+          defaultChecked={defaultChecked}
+          disabled={disabled}
+          onChange={onChange}
+          className={`mt-0.5 rounded border-police-border text-police-green focus:ring-police-green ${
+            error ? "border-police-danger" : ""
+          }`}
+        />
+        {label && (
+          <label className="text-sm text-police-text" htmlFor={boxId}>
+            {label}
+          </label>
+        )}
+      </div>
+    </Field>
+  )
+}
 
 export interface RadioOption {
   value: string

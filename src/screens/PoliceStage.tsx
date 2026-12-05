@@ -85,63 +85,90 @@ const VehicleCell = ({ row }: { row: VehicleCaseRow }) => (
 
 const TASKS: {
   key: keyof VehicleSummary["tasks"]
+
   label: string
+
   to: string
+
   variant: "primary" | "warning" | "danger" | "info" | "success"
 }[] = [
   {
     key: "tgpauPending",
+
     label: "TGPAU checks to record",
+
     to: "/sho/tgpau",
+
     variant: "warning",
   },
 
   {
     key: "tgpauBlocked",
+
     label: "TGPAU matches to resolve",
+
     to: "/sho/tgpau",
+
     variant: "danger",
   },
 
   {
     key: "noticeDue",
+
     label: "Notices due to issue",
+
     to: "/sho/notices",
+
     variant: "warning",
   },
 
   {
     key: "serviceNotConfirmed",
+
     label: "Notice service to record",
+
     to: "/sho/notices",
+
     variant: "info",
   },
 
   {
     key: "readyToClassify",
+
     label: "Ready to recommend unclaimed",
+
     to: "/sho/unclaimed",
+
     variant: "primary",
   },
 
   {
     key: "claimsToVerify",
+
     label: "Claims to verify",
+
     to: "/sho/claims",
+
     variant: "warning",
   },
 
   {
     key: "claimsAwaitingDecision",
+
     label: "Claims awaiting Police Admin",
+
     to: "/sho/claims",
+
     variant: "info",
   },
 
   {
     key: "handoverPending",
+
     label: "Approved claims to hand over",
+
     to: "/sho/claims",
+
     variant: "success",
   },
 ]
@@ -185,10 +212,15 @@ export const SHODashboard = () => {
 
   const groups: CaseStatusGroup[] = [
     "tgpau",
+
     "notices",
+
     "unclaimed",
+
     "claims",
+
     "auction",
+
     "returned",
   ]
 
@@ -295,25 +327,33 @@ export const SHODashboard = () => {
           columns={[
             {
               key: "vehicle",
+
               label: "Vehicle",
+
               render: (r) => <VehicleCell row={r} />,
             },
 
             {
               key: "nature",
+
               label: "Nature",
+
               render: (r) => r.collectionNature,
             },
 
             {
               key: "date",
+
               label: "Collected",
+
               render: (r) => formatDate(r.collectionDate),
             },
 
             {
               key: "status",
+
               label: "Stage",
+
               render: (r) => <CaseStatusBadge status={r.status} />,
             },
           ]}
@@ -327,8 +367,10 @@ export const SHODashboard = () => {
 
 const GROUP_OPTIONS = [
   { value: "", label: "All stages" },
+
   ...(Object.keys(GROUP_LABELS) as CaseStatusGroup[]).map((g) => ({
     value: g,
+
     label: GROUP_LABELS[g],
   })),
 ]
@@ -345,6 +387,10 @@ export const VehicleList = () => {
   const group = (params.get("group") ?? "") as CaseStatusGroup | ""
 
   const nature = (params.get("nature") ?? "") as CollectionNature | ""
+
+  // Set by the UV Cell station heatmap
+
+  const stationId = params.get("stationId") ?? ""
 
   const page = Number(params.get("page") ?? "1") || 1
 
@@ -383,6 +429,8 @@ export const VehicleList = () => {
 
         source: source || undefined,
 
+        stationId: stationId || undefined,
+
         page,
 
         limit: 25,
@@ -397,14 +445,16 @@ export const VehicleList = () => {
     return () => {
       cancelled = true
     }
-  }, [params, group, nature, source, page])
+  }, [params, group, nature, source, stationId, page])
 
   const isSho = user?.role === "SHO"
 
   const columns: TableColumn<VehicleCaseRow>[] = [
     {
       key: "vehicle",
+
       label: "Vehicle",
+
       render: (r) => <VehicleCell row={r} />,
     },
 
@@ -412,7 +462,9 @@ export const VehicleList = () => {
       ? [
           {
             key: "station",
+
             label: "Police station",
+
             render: (r: VehicleCaseRow) => r.stationName,
           },
         ]
@@ -420,7 +472,9 @@ export const VehicleList = () => {
 
     {
       key: "source",
+
       label: "Source",
+
       render: (r) => SOURCE_LABELS[r.sourceDepartment],
     },
 
@@ -428,20 +482,26 @@ export const VehicleList = () => {
 
     {
       key: "owner",
+
       label: "Owner",
+
       render: (r) =>
         r.ownerName ?? <span className="text-police-muted">Unknown</span>,
     },
 
     {
       key: "date",
+
       label: "Collected",
+
       render: (r) => formatDate(r.collectionDate),
     },
 
     {
       key: "status",
+
       label: "Stage",
+
       render: (r) => <CaseStatusBadge status={r.status} />,
     },
   ]
@@ -501,11 +561,40 @@ export const VehicleList = () => {
             value={nature}
             options={[
               { value: "", label: "All" },
+
               ...NATURES.map((n) => ({ value: n, label: n })),
             ]}
             onChange={(e) => setParam("nature", e.target.value)}
           />
         </form>
+        {stationId && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <Badge variant="info">
+              Police station:{" "}
+              {params.get("stationName") ??
+                result?.data[0]?.stationName ??
+                "selected"}
+            </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const next = new URLSearchParams(params)
+
+                next.delete("stationId")
+
+                next.delete("stationName")
+
+                next.delete("page")
+
+                setParams(next, { replace: true })
+              }}
+            >
+              Show all stations
+            </Button>
+          </div>
+        )}
       </Card>
       {error && (
         <Alert type="danger" className="mb-4">
@@ -605,13 +694,17 @@ export const TgpauQueue = () => {
           columns={[
             {
               key: "vehicle",
+
               label: "Vehicle",
+
               render: (r) => <VehicleCell row={r} />,
             },
 
             {
               key: "chassis",
+
               label: "Chassis no.",
+
               render: (r) => (
                 <span className="font-mono text-xs">{r.chassisNumber}</span>
               ),
@@ -619,13 +712,17 @@ export const TgpauQueue = () => {
 
             {
               key: "date",
+
               label: "Collected",
+
               render: (r) => formatDate(r.collectionDate),
             },
 
             {
               key: "status",
+
               label: "Stage",
+
               render: (r) => <CaseStatusBadge status={r.status} />,
             },
 
@@ -664,9 +761,11 @@ export const TgpauQueue = () => {
 
 const NoticeChips = ({
   row,
+
   onService,
 }: {
   row: NoticeBoardRow
+
   onService: (n: NoticeRecord) => void
 }) => (
   <div className="flex flex-wrap gap-2">
@@ -677,6 +776,7 @@ const NoticeChips = ({
 
       const s = SERVICE_LABELS[n.serviceStatus] ?? {
         label: n.serviceStatus,
+
         variant: "default" as const,
       }
 
@@ -704,6 +804,7 @@ export const NoticeBoard = () => {
 
   const [noticeRule, setNoticeRule] = useState<{
     intervalDays: number
+
     basis: string
   } | null>(null)
 
@@ -721,6 +822,7 @@ export const NoticeBoard = () => {
 
   const [service, setService] = useState<{
     row: NoticeBoardRow
+
     notice: NoticeRecord
   } | null>(null)
 
@@ -766,11 +868,13 @@ export const NoticeBoard = () => {
 
     {
       key: "due" as const,
+
       label: `Notice due (${rows.filter((r) => r.schedule.canIssue).length})`,
     },
 
     {
       key: "service" as const,
+
       label: `Service to record (${rows.filter((r) => r.schedule.pendingService.length).length})`,
     },
 
@@ -824,13 +928,17 @@ export const NoticeBoard = () => {
           columns={[
             {
               key: "vehicle",
+
               label: "Vehicle",
+
               render: (r) => <VehicleCell row={r} />,
             },
 
             {
               key: "owner",
+
               label: "Owner",
+
               render: (r) =>
                 r.ownerName ?? (
                   <span className="text-police-muted">Unknown</span>
@@ -839,7 +947,9 @@ export const NoticeBoard = () => {
 
             {
               key: "notices",
+
               label: "Notices",
+
               render: (r) => (
                 <NoticeChips
                   row={r}
@@ -908,7 +1018,9 @@ export const NoticeBoard = () => {
           service
             ? {
                 id: service.row.id,
+
                 collectionNumber: service.row.collectionNumber,
+
                 notice: service.notice,
               }
             : null
@@ -951,6 +1063,7 @@ export const UnclaimedQueue = () => {
     try {
       const [board, list] = await Promise.all([
         staffApi.noticeBoard(),
+
         staffApi.vehicles({ group: "unclaimed", limit: 100 }),
       ])
 
@@ -995,13 +1108,17 @@ export const UnclaimedQueue = () => {
           columns={[
             {
               key: "vehicle",
+
               label: "Vehicle",
+
               render: (r) => <VehicleCell row={r} />,
             },
 
             {
               key: "n3",
+
               label: "Last notice",
+
               render: (r) =>
                 formatDate(r.notices[r.notices.length - 1]?.issueDate),
             },
@@ -1040,19 +1157,25 @@ export const UnclaimedQueue = () => {
           columns={[
             {
               key: "vehicle",
+
               label: "Vehicle",
+
               render: (r) => <VehicleCell row={r} />,
             },
 
             {
               key: "date",
+
               label: "Collected",
+
               render: (r) => formatDate(r.collectionDate),
             },
 
             {
               key: "status",
+
               label: "Stage",
+
               render: (r) => <CaseStatusBadge status={r.status} />,
             },
           ]}
@@ -1110,6 +1233,7 @@ export const ClaimsScreen = () => {
         (
           await staffApi.claims({
             ...(open && { open: "true" as const }),
+
             limit: 100,
           })
         ).data,
@@ -1245,6 +1369,7 @@ export const ClaimsScreen = () => {
               render: (r) => {
                 const s = CLAIM_STATE_LABELS[r.status] ?? {
                   label: r.status,
+
                   variant: "default" as const,
                 }
 
@@ -1283,8 +1408,11 @@ export const ClaimsScreen = () => {
                   {isPa &&
                     [
                       "verified",
+
                       "discrepancy",
+
                       "documents_pending",
+
                       "registered",
                     ].includes(r.status) && (
                       <Button size="sm" onClick={() => setDecide(r)}>
@@ -1294,8 +1422,11 @@ export const ClaimsScreen = () => {
                   {(isSho || isPa) &&
                     [
                       "registered",
+
                       "documents_pending",
+
                       "verified",
+
                       "discrepancy",
                     ].includes(r.status) && (
                       <Button

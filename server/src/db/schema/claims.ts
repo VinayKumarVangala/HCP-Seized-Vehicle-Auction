@@ -106,17 +106,23 @@ export const ownershipClaims = pgTable("ownership_claims", {
   handedOverByName: text("handed_over_by_name"),
 
   createdAt: timestamp("created_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 
   updatedAt: timestamp("updated_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })
 
 export const courtStayStatusEnum = pgEnum("court_stay_status", [
   "active",
+
   "vacated",
+
   "expired",
 ])
 
@@ -150,4 +156,12 @@ export const courtStays = pgTable("court_stays", {
   vacatedBy: uuid("vacated_by"),
 
   vacateReason: text("vacate_reason"),
+
+  // v3.4: vehicle status when the hold was placed; restored when it is lifted
+
+  statusBefore: text("status_before"),
+
+  recordedByName: text("recorded_by_name"),
+
+  vacatedByName: text("vacated_by_name"),
 })

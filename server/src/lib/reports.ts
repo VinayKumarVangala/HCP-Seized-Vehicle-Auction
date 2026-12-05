@@ -38,6 +38,8 @@ import { activityScope } from "../routes/activity-logs.js"
 
 import { noticesReport, vehiclesReport } from "./vehicle-reports.js"
 
+import { batchesReport, courtHoldsReport } from "./uv-reports.js"
+
 export const MAX_EXPORT_ROWS = 10_000
 
 export interface ReportColumn {
@@ -673,5 +675,9 @@ export const REPORTS: Record<string, Report> = Object.fromEntries(
     vehiclesReport,
 
     noticesReport,
+
+    batchesReport,
+
+    courtHoldsReport,
   ].map((r) => [r.key, r]),
 )

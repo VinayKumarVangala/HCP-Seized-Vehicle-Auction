@@ -34,6 +34,8 @@ import { encryptField, last4 } from "../lib/crypto.js"
 
 import { CLAIMABLE } from "../lib/vehicle-stage.js"
 
+import { statusToRestore } from "../lib/proclamations.js"
+
 import {
   assertFilesUsable,
   loadCase,
@@ -47,22 +49,31 @@ router.use(requireAuth, requirePermission("vehicle:view"))
 
 const OPEN: ClaimState[] = [
   "registered",
+
   "documents_pending",
+
   "verified",
+
   "discrepancy",
+
   "approved",
 ]
 
 const VERIFIABLE: ClaimState[] = [
   "registered",
+
   "documents_pending",
+
   "discrepancy",
 ]
 
 const WITHDRAWABLE: ClaimState[] = [
   "registered",
+
   "documents_pending",
+
   "verified",
+
   "discrepancy",
 ]
 
@@ -143,6 +154,7 @@ const claimQuery = () =>
 
     .innerJoin(
       vehicleCollectionRecords,
+
       eq(ownershipClaims.collectionRecordId, vehicleCollectionRecords.id),
     )
 
@@ -150,6 +162,7 @@ const claimQuery = () =>
 
     .innerJoin(
       policeStations,
+
       eq(vehicleCollectionRecords.policeStationId, policeStations.id),
     )
 
@@ -204,9 +217,13 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
   const [rows, [count]] = await Promise.all([
     claimQuery()
+
       .where(where)
+
       .orderBy(desc(ownershipClaims.filedAt))
+
       .limit(q.limit)
+
       .offset((q.page - 1) * q.limit),
 
     db
@@ -217,6 +234,7 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
       .innerJoin(
         vehicleCollectionRecords,
+
         eq(ownershipClaims.collectionRecordId, vehicleCollectionRecords.id),
       )
 
@@ -229,9 +247,13 @@ router.get("/", validate(listSchema, "query"), async (req, res) => {
 
   res.json({
     data: rows,
+
     total,
+
     page: q.page,
+
     limit: q.limit,
+
     totalPages: Math.ceil(total / q.limit),
   })
 })
@@ -264,7 +286,9 @@ function assertSho(user: AuthUser, claim: Claim) {
   if (user.role !== "SHO" || user.policeStationId !== claim.stationId) {
     throw new AppError(
       403,
+
       "FORBIDDEN",
+
       "Only the SHO of this vehicle's police station can do this",
     )
   }
@@ -274,17 +298,24 @@ function assertState(claim: Claim, allowed: ClaimState[]) {
   if (!allowed.includes(claim.status))
     throw new AppError(
       409,
+
       "WRONG_STAGE",
+
       "This action is not possible at the claim's current stage",
     )
 }
 
 const log = (
   claim: Claim,
+
   action: string,
+
   summary: string,
+
   before: unknown,
+
   after: unknown,
+
   approvalOrderId?: string,
 ) => ({
   action,
@@ -316,16 +347,24 @@ const registerSchema = z.object({
   claimantAddress: z.string().trim().min(5).max(300),
 
   claimantPhone: z
+
     .string()
+
     .trim()
+
     .regex(/^[0-9+\- ]{6,20}$/, "Enter a valid phone number"),
 
   claimantIdType: z.enum([
     "aadhaar",
+
     "pan",
+
     "driving_licence",
+
     "voter_id",
+
     "passport",
+
     "other",
   ]),
 
@@ -372,8 +411,11 @@ const isUniqueViolation = (e: unknown) =>
 
 router.post(
   "/",
+
   requirePermission("claim:register"),
+
   validate(registerSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -384,7 +426,9 @@ router.post(
     if (user.role === "SHO" && user.policeStationId !== row.c.policeStationId) {
       throw new AppError(
         403,
+
         "FORBIDDEN",
+
         "Only the SHO of this vehicle's police station can do this",
       )
     }
@@ -392,7 +436,9 @@ router.post(
     if (!CLAIMABLE.includes(row.c.status))
       throw new AppError(
         409,
+
         "WRONG_STAGE",
+
         "A claim cannot be registered at the vehicle's current stage",
       )
 
@@ -405,6 +451,7 @@ router.post(
       .where(
         and(
           eq(ownershipClaims.collectionRecordId, row.c.id),
+
           inArray(ownershipClaims.status, OPEN),
         ),
       )
@@ -414,7 +461,9 @@ router.post(
     if (open)
       throw new AppError(
         409,
+
         "CLAIM_OPEN",
+
         `Claim ${open.claimNumber} is already open for this vehicle`,
       )
 
@@ -436,6 +485,7 @@ router.post(
             .where(
               and(
                 eq(vehicleCollectionRecords.id, row.c.id),
+
                 eq(vehicleCollectionRecords.status, row.c.status),
               ),
             )
@@ -445,7 +495,9 @@ router.post(
           if (!moved.length)
             throw new AppError(
               409,
+
               "CONFLICT",
+
               "The vehicle changed meanwhile. Reload and try again.",
             )
 
@@ -518,9 +570,13 @@ router.post(
 
           log(
             claim,
+
             "claim.register",
+
             `Registered claim ${claimNumber} by ${body.claimantName} (${body.claimType.replace("_", " ")}) for ${row.c.collectionNumber}`,
+
             { status: row.c.status },
+
             claim,
           ),
         )
@@ -537,7 +593,9 @@ router.post(
 
     throw new AppError(
       503,
+
       "BUSY",
+
       "Could not allocate a claim number. Try again.",
     )
   },
@@ -555,8 +613,11 @@ const verifySchema = z.object({
 
 router.post(
   "/:id/verify",
+
   requirePermission("claim:verify-documents"),
+
   validate(verifySchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -577,10 +638,15 @@ router.post(
 
         .set({
           status: body.outcome,
+
           verificationNotes: body.notes,
+
           verifiedBy: user.sub,
+
           verifiedByName: user.name,
+
           verifiedAt: new Date(),
+
           updatedAt: new Date(),
         })
 
@@ -590,9 +656,13 @@ router.post(
         await tx.insert(vehicleDocuments).values(
           body.documents.map((fileId) => ({
             collectionRecordId: claim.collectionRecordId,
+
             fileId,
+
             category: "claim_document",
+
             addedBy: user.sub,
+
             addedByName: user.name,
           })),
         )
@@ -603,11 +673,16 @@ router.post(
 
     await logActivity(
       req,
+
       log(
         claim,
+
         "claim.verify",
+
         `Verified documents of claim ${claim.claimNumber}: ${body.outcome.replace("_", " ")}`,
+
         claim,
+
         after,
       ),
     )
@@ -620,19 +695,29 @@ router.post(
 
 const decisionSchema = z.object({ approvalOrderId: z.string().uuid() })
 
+// The vehicle's batch may have moved on while the claim was open (CP order, publication, expiry)
+
 async function restoreVehicle(claim: Claim) {
+  const status = await statusToRestore(
+    claim.collectionRecordId,
+
+    claim.vehicleStatusBefore as VehicleStatus,
+  )
+
   await db
 
     .update(vehicleCollectionRecords)
 
     .set({
-      status: claim.vehicleStatusBefore as VehicleStatus,
+      status,
+
       updatedAt: new Date(),
     })
 
     .where(
       and(
         eq(vehicleCollectionRecords.id, claim.collectionRecordId),
+
         eq(vehicleCollectionRecords.status, "claim_under_review"),
       ),
     )
@@ -640,15 +725,20 @@ async function restoreVehicle(claim: Claim) {
 
 router.post(
   "/:id/decision",
+
   requirePermission("approval-order:record"),
+
   validate(decisionSchema),
+
   async (req, res) => {
     const user = req.user!
 
     if (user.role !== "PoliceAdmin")
       throw new AppError(
         403,
+
         "FORBIDDEN",
+
         "Only a Police Admin can record the decision on a claim",
       )
 
@@ -658,20 +748,28 @@ router.post(
 
     assertState(claim, [
       "verified",
+
       "discrepancy",
+
       "documents_pending",
+
       "registered",
     ])
 
     const [order] = await db
+
       .select()
+
       .from(approvalOrders)
+
       .where(
         and(
           eq(approvalOrders.id, body.approvalOrderId),
+
           eq(approvalOrders.side, "police"),
         ),
       )
+
       .limit(1)
 
     if (!order)
@@ -688,15 +786,21 @@ router.post(
     if (order.outcome === "approved" && claim.status !== "verified") {
       throw new AppError(
         409,
+
         "WRONG_STAGE",
+
         "The station must verify the claimant's documents before the claim can be approved",
       )
     }
 
     const [used] = await db
+
       .select({ id: ownershipClaims.id })
+
       .from(ownershipClaims)
+
       .where(eq(ownershipClaims.decisionOrderId, order.id))
+
       .limit(1)
 
     if (used)
@@ -713,14 +817,18 @@ router.post(
 
       .set({
         status: outcome,
+
         decisionOrderId: order.id,
+
         decidedAt: new Date(),
+
         updatedAt: new Date(),
       })
 
       .where(
         and(
           eq(ownershipClaims.id, claim.id),
+
           eq(ownershipClaims.status, claim.status),
         ),
       )
@@ -729,12 +837,17 @@ router.post(
 
     if (!order.linkedId) {
       await db
+
         .update(approvalOrders)
+
         .set({
           linkedType: "ownership_claim",
+
           linkedId: claim.id,
+
           updatedAt: new Date(),
         })
+
         .where(eq(approvalOrders.id, order.id))
     }
 
@@ -745,10 +858,15 @@ router.post(
 
       log(
         claim,
+
         "claim.decide",
+
         `Claim ${claim.claimNumber} ${outcome} under order ${order.referenceNo}`,
+
         claim,
+
         after,
+
         order.id,
       ),
     )
@@ -771,8 +889,11 @@ const handoverSchema = z.object({
 
 router.post(
   "/:id/handover",
+
   requirePermission("claim:handover"),
+
   validate(handoverSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -810,6 +931,7 @@ router.post(
         .where(
           and(
             eq(vehicleCollectionRecords.id, claim.collectionRecordId),
+
             eq(vehicleCollectionRecords.status, "claim_under_review"),
           ),
         )
@@ -819,7 +941,9 @@ router.post(
       if (!moved.length)
         throw new AppError(
           409,
+
           "CONFLICT",
+
           "The vehicle changed meanwhile. Reload and try again.",
         )
 
@@ -864,11 +988,16 @@ router.post(
 
     await logActivity(
       req,
+
       log(
         claim,
+
         "claim.handover",
+
         `Returned ${claim.collectionNumber} to ${claim.claimantName} (claim ${claim.claimNumber})`,
+
         claim,
+
         after,
       ),
     )
@@ -883,8 +1012,11 @@ const withdrawSchema = z.object({ reason: z.string().trim().min(5).max(500) })
 
 router.post(
   "/:id/withdraw",
+
   requirePermission("claim:register"),
+
   validate(withdrawSchema),
+
   async (req, res) => {
     const user = req.user!
 
@@ -902,15 +1034,18 @@ router.post(
 
       .set({
         status: "withdrawn",
+
         verificationNotes: `${
           claim.verificationNotes ? `${claim.verificationNotes}\n` : ""
         }Withdrawn: ${body.reason}`,
+
         updatedAt: new Date(),
       })
 
       .where(
         and(
           eq(ownershipClaims.id, claim.id),
+
           eq(ownershipClaims.status, claim.status),
         ),
       )
@@ -921,11 +1056,16 @@ router.post(
 
     await logActivity(
       req,
+
       log(
         claim,
+
         "claim.withdraw",
+
         `Claim ${claim.claimNumber} withdrawn: ${body.reason}`,
+
         claim,
+
         after,
       ),
     )

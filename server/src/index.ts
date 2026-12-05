@@ -16,6 +16,8 @@ import { bootstrap } from "./db/bootstrap.js"
 
 import { pool } from "./db/index.js"
 
+import { startClaimPeriodSweep } from "./lib/proclamations.js"
+
 const app = express()
 
 app.disable("x-powered-by")
@@ -35,6 +37,7 @@ const allowedOrigins = config.CORS_ORIGINS.split(",")
 app.use(
   cors({
     origin: allowedOrigins.includes("*") ? true : allowedOrigins,
+
     credentials: false,
   }),
 )
@@ -54,7 +57,9 @@ app.use(
     handler: () => {
       throw new AppError(
         429,
+
         "RATE_LIMITED",
+
         "Too many requests. Please slow down.",
       )
     },
@@ -82,6 +87,10 @@ async function start() {
     )
   })
 
+  // Claim periods that ended hand their vehicles off to the auction side (hourly)
+
+  startClaimPeriodSweep()
+
   const shutdown = (signal: string) => {
     console.log(`[svams-server] ${signal} received, shutting down`)
 
@@ -100,6 +109,7 @@ async function start() {
 start().catch((err) => {
   console.error(
     "[svams-server] failed to start:",
+
     isProduction ? (err as Error).message : err,
   )
 

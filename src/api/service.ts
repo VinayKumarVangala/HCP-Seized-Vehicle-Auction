@@ -41,6 +41,16 @@ import type {
   VehicleEditInput,
   VehicleRegisterInput,
   VehicleSummary,
+  BatchStatus,
+  CaseSource,
+  CourtHoldInput,
+  CourtHoldRow,
+  EligibleVehicle,
+  UvBatchDetail,
+  UvBatchRow,
+  PublishBatchInput,
+  StationHeatmap,
+  UvSummary,
   ApprovalOrder,
   ApprovalOrderInput,
   ApprovalOrderFilters,
@@ -2577,6 +2587,7 @@ export const staffApi = {
   noticeBoard: () =>
     request<{
       data: NoticeBoardRow[]
+
       settings: { intervalDays: number, basis: "issue" | "service" }
     }>(
       "/vehicles/board",
@@ -2584,8 +2595,11 @@ export const staffApi = {
 
   vehicleDuplicates: (ids: {
     registrationNumber?: string
+
     chassisNumber?: string
+
     engineNumber?: string
+
     excludeId?: string
   }) =>
     request<{ data: DuplicateHit[] }>(`/vehicles/duplicates${toQuery(ids)}`),
@@ -2593,6 +2607,7 @@ export const staffApi = {
   registerVehicle: (input: VehicleRegisterInput) =>
     request<{ id: string, collectionNumber: string, status: string }>(
       "/vehicles",
+
       { method: "POST", json: input },
     ),
 
@@ -2607,15 +2622,18 @@ export const staffApi = {
   updateVehicle: (id: string, input: VehicleEditInput) =>
     request<{ id: string, changed: string[] }>(
       `/vehicles/${encodeURIComponent(id)}`,
+
       { method: "PATCH", json: input },
     ),
 
   addVehicleDocuments: (
     id: string,
+
     documents: { fileId: string, category: VehicleDocumentCategory }[],
   ) =>
     request<{ data: VehicleDocumentInfo[] }>(
       `/vehicles/${encodeURIComponent(id)}/documents`,
+
       {
         method: "POST",
 
@@ -2633,6 +2651,7 @@ export const staffApi = {
   recordTgpau: (id: string, input: TgpauInput) =>
     request<{ status: string, verification: TgpauRecord }>(
       `/vehicles/${encodeURIComponent(id)}/tgpau`,
+
       {
         method: "POST",
 
@@ -2643,12 +2662,14 @@ export const staffApi = {
   issueNotice: (id: string, input: NoticeIssueInput) =>
     request<NoticeRecord>(`/vehicles/${encodeURIComponent(id)}/notices`, {
       method: "POST",
+
       json: input,
     }),
 
   recordNoticeService: (id: string, seq: number, input: ServiceResultInput) =>
     request<NoticeRecord>(
       `/vehicles/${encodeURIComponent(id)}/notices/${seq}/service`,
+
       {
         method: "POST",
 
@@ -2663,12 +2684,15 @@ export const staffApi = {
 
     input: {
       ownerResponseStatus: "owner_responded" | "dispute_raised"
+
       responseDate: string
+
       notes: string
     },
   ) =>
     request<NoticeRecord>(
       `/vehicles/${encodeURIComponent(id)}/notices/${seq}/response`,
+
       {
         method: "POST",
 
@@ -2679,12 +2703,14 @@ export const staffApi = {
   noticePdf: (id: string, seq: number) =>
     requestFile(
       `/vehicles/${encodeURIComponent(id)}/notices/${seq}/pdf`,
+
       `notice-${seq}.pdf`,
     ),
 
   recommendUnclaimed: (id: string, notes: string) =>
     request<{ status: string }>(
       `/vehicles/${encodeURIComponent(id)}/unclaimed`,
+
       { method: "POST", json: { notes } },
     ),
 
@@ -2693,10 +2719,15 @@ export const staffApi = {
   claims: (
     filters: {
       q?: string
+
       status?: string
+
       open?: "true"
+
       caseId?: string
+
       page?: number
+
       limit?: number
     } = {},
   ) => request<Paginated<ClaimRecord>>(`/claims${toQuery(filters)}`),
@@ -2706,41 +2737,210 @@ export const staffApi = {
 
   verifyClaim: (
     id: string,
+
     input: {
       outcome: "verified" | "discrepancy" | "documents_pending"
+
       notes: string
+
       documents: string[]
     },
   ) =>
     request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/verify`, {
       method: "POST",
+
       json: input,
     }),
 
   decideClaim: (id: string, approvalOrderId: string) =>
     request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/decision`, {
       method: "POST",
+
       json: { approvalOrderId },
     }),
 
   handoverClaim: (
     id: string,
+
     input: {
       handoverDate: string
+
       handoverRef: string
+
       notes?: string
+
       receiptFileId?: string
     },
   ) =>
     request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/handover`, {
       method: "POST",
+
       json: input,
     }),
 
   withdrawClaim: (id: string, reason: string) =>
     request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/withdraw`, {
       method: "POST",
+
       json: { reason },
+    }),
+
+  // UV Cell (FEATv3 §5.2)
+
+  stationHeatmap: () => request<StationHeatmap>("/vehicles/heatmap"),
+
+  uvSummary: () => request<UvSummary>("/vehicles/uv-summary"),
+
+  batches: (
+    filters: {
+      q?: string
+      status?: BatchStatus
+      open?: "true"
+      page?: number
+      limit?: number
+    } = {},
+  ) =>
+    request<Paginated<UvBatchRow>>(`/proclamation-batches${toQuery(filters)}`),
+
+  eligibleForBatch: (
+    filters: { q?: string, stationId?: string, wing?: CaseSource } = {},
+  ) =>
+    request<{ data: EligibleVehicle[] }>(
+      `/proclamation-batches/eligible${toQuery(filters)}`,
+    ),
+
+  batch: (id: string) =>
+    request<UvBatchDetail>(`/proclamation-batches/${encodeURIComponent(id)}`),
+
+  createBatch: (input: { notes?: string, caseIds?: string[] }) =>
+    request<UvBatchDetail>("/proclamation-batches", {
+      method: "POST",
+      json: input,
+    }),
+
+  updateBatchNotes: (id: string, notes: string) =>
+    request<UvBatchDetail>(`/proclamation-batches/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+
+      json: { notes },
+    }),
+
+  deleteBatch: (id: string) =>
+    request<{ deleted: boolean }>(
+      `/proclamation-batches/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      },
+    ),
+
+  addToBatch: (id: string, caseIds: string[]) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/vehicles`,
+      {
+        method: "POST",
+
+        json: { caseIds },
+      },
+    ),
+
+  removeFromBatch: (id: string, caseIds: string[]) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/vehicles/remove`,
+
+      { method: "POST", json: { caseIds } },
+    ),
+
+  batchSheet: (id: string, format: "pdf" | "xlsx") =>
+    requestFile(
+      `/proclamation-batches/${encodeURIComponent(id)}/sheet?format=${format}`,
+
+      `batch.${format}`,
+    ),
+
+  submitBatch: (id: string) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/submit`,
+      {
+        method: "POST",
+      },
+    ),
+
+  reopenBatch: (id: string) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/reopen`,
+      {
+        method: "POST",
+      },
+    ),
+
+  recordBatchOrder: (id: string, approvalOrderId: string) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/cp-order`,
+      {
+        method: "POST",
+
+        json: { approvalOrderId },
+      },
+    ),
+
+  publishBatch: (id: string, input: PublishBatchInput) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/publish`,
+      {
+        method: "POST",
+
+        json: input,
+      },
+    ),
+
+  setBatchPortal: (id: string, published: boolean) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/portal`,
+      {
+        method: "POST",
+
+        json: { published },
+      },
+    ),
+
+  handOffBatch: (id: string) =>
+    request<UvBatchDetail>(
+      `/proclamation-batches/${encodeURIComponent(id)}/hand-off`,
+      {
+        method: "POST",
+      },
+    ),
+
+  courtHolds: (
+    filters: {
+      q?: string
+      status?: "active" | "vacated"
+      caseId?: string
+      page?: number
+      limit?: number
+    } = {},
+  ) => request<Paginated<CourtHoldRow>>(`/court-holds${toQuery(filters)}`),
+
+  placeCourtHold: (input: CourtHoldInput) =>
+    request<CourtHoldRow>("/court-holds", { method: "POST", json: input }),
+
+  updateCourtHold: (
+    id: string,
+    input: { nextHearingDate?: string, stayReason?: string },
+  ) =>
+    request<CourtHoldRow>(`/court-holds/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      json: input,
+    }),
+
+  liftCourtHold: (
+    id: string,
+    input: { reason: string, approvalOrderId?: string },
+  ) =>
+    request<CourtHoldRow>(`/court-holds/${encodeURIComponent(id)}/lift`, {
+      method: "POST",
+
+      json: input,
     }),
 
   // Export builder (FEATv3 §7.8)

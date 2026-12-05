@@ -156,6 +156,33 @@ Plan changes: `docs/FEATv3.md` §11 Rev 2.3 note.
 
 Known: the web bundle passed Vite's 500 kB warning (500.5 kB); route-level code splitting is planned with the v3.7 clean-up.
 
+### v3.4 UV Cell — Police Admin — 2026-12-05
+Server
+- **Proclamation batches** (`/api/v1/proclamation-batches`, replaces the v2 route): draft → submitted to the CP → CP approved / rejected → claim period → claim period over. Numbered `PB/YYYY/NNN`. Police Admin manages (creator or a city-wide Police Admin may change a batch); Super Admin reads. A zone-scoped Police Admin sees batches they created or that hold a vehicle of their zones; vehicles outside their zones show only their number.
+  - **Eligible vehicles**: unclaimed, in scope, not in another open batch, with eligibility ticks (TGPAU clear, notices issued / served, unclaimed since). Adding sets `proclamation_pending`; removing or deleting the draft sets `unclaimed` again.
+  - **Consolidated sheet**: draft preview as PDF or XLSX; **Submit** generates both, stamps them ("Submitted to the Commissioner of Police", officer, time), stores them (`stored_files`, purpose `batch_export`, SHA-256) and locks the batch. **Reopen** is possible until the CP order is recorded.
+  - **CP order**: an approval order from the police register (scanned copy mandatory, outcome approved or rejected, dated on or after submission, used for one batch only). Approved → vehicles `proclaimed`; rejected → back to `unclaimed`.
+  - **Publication**: publication date (not in the future, not before the order), press-note reference and claim period days (default from Workflow Settings) → batch and vehicles `claim_period_active`.
+  - **Public portal flag** (`public:publish`) on CP-approved or running batches; removed automatically at expiry. The public listing itself arrives with the portal in v3.6.
+  - **Hand-off**: an hourly sweep (and once at API start) moves batches whose claim period ended to `claim_period_expired` and their still-proclaimed vehicles to `claim_period_expired`, which hands them to the auction side. The Police Admin can also hand off at once after the end date. Vehicles under claim or court hold stay put and follow the batch when the claim is rejected or the hold lifted.
+- **Court holds** (`/api/v1/court-holds`): the SHO (own station) or Police Admin places a hold on a vehicle in any police stage (court, case number, order date, next hearing, what was ordered); the previous status is kept and restored by the Police Admin when lifting (reason required). The vehicle's batch stage wins if the batch moved on meanwhile.
+- `GET /vehicles/heatmap` (stations in scope × stage groups, TGPAU checks older than 15 days and notice steps due) and `GET /vehicles/uv-summary` (dashboard tiles). Vehicle detail now includes court holds, batches and the court-hold actions. New stage group `held`.
+- Export Builder: **Proclamation batches** and **Court holds** reports. Excel sheet names are cleaned of characters Excel rejects (a `/` in a title made XLSX exports fail).
+- Activity: every batch step is logged against the batch and each vehicle (vehicle History shows add, proclaimed, claim period, hand-off). The scheduled sweep logs as `SVAMS (scheduled)`.
+- Migration `0003_v3_4_uv_cell`: batch export file ids, CP order id, portal flag, expiry time, creator name; court-hold previous status and officer names; unique vehicle per batch.
+
+Web
+- **UV Cell dashboard** (`/uv`): KPI strip with the TRF / L&O split, work tiles (unclaimed not yet in a batch, batches awaiting the CP order, to publish, claim decisions, claim periods ending in 30 days, due for hand-off, court holds, drafts) and the **station heatmap** (station × stage, sortable by lagging); each cell opens the City Register filtered by station and stage.
+- **Proclamation batches** (`/uv/batches`, `/uv/batches/new`, `/uv/batches/:id`): two-pane builder (eligible vehicles with ticks on the left, the batch on the right), sheet preview / submitted sheet downloads, submit, reopen, CP order (approval-order form), publication, portal listing, hand-off, delete draft.
+- **Claim Period & Portal** (`/uv/claim-period`): timeline bars with days left, open claims, portal listing and hand-off.
+- **Court Holds** (`/uv/court-holds`, `/sho/court-holds`) and court-hold place / lift buttons on the vehicle page, which also shows the active hold and the vehicle's batch. A held vehicle's lifecycle shows the stage where it was held.
+- City Register accepts a station filter (`?stationId=`). Police Admin sidebar: Dashboard, City Register, Proclamation Batches, Claim Period & Portal, Claims & Decisions, Court Holds, Approval Orders, Activity Log, Export Builder. Activity entries of a batch link to it.
+- Shared `Checkbox`: clicking the label now toggles the box when no `id` is given.
+
+Plan changes: `docs/FEATv3.md` §11 Rev 2.4 note.
+
+Verified: server and web `tsc --noEmit`, `npm run build`, Docker rebuild; exit check on Docker — batch built in the UI, sheets stored, CP order recorded, publication recorded in the UI, claim period end moved into the past, API restarted → the sweep handed both vehicles off and unlisted the batch; Auction Admin can open the vehicle only after hand-off; CP rejection, court hold place / lift, scope and stage errors checked through the API.
+
 ---
 
 ## [2.x] — `v2` branch

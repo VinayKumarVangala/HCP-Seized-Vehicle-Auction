@@ -16,6 +16,8 @@ import proclamationsRouter from "./proclamations.js"
 
 import claimsRouter from "./claims.js"
 
+import courtHoldsRouter from "./court-holds.js"
+
 import rtoRouter from "./rto.js"
 
 import auctionProposalsRouter from "./auction-proposals.js"
@@ -83,6 +85,8 @@ router.use("/police-stations", policeStationsRouter)
 router.use("/vehicles", vehiclesRouter)
 
 router.use("/proclamation-batches", proclamationsRouter)
+
+router.use("/court-holds", courtHoldsRouter)
 
 router.use("/claims", claimsRouter)
 

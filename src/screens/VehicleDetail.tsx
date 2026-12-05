@@ -53,6 +53,8 @@ import {
   ClaimRegisterModal,
   ClaimVerifyModal,
   ClaimWithdrawModal,
+  CourtHoldLiftModal,
+  CourtHoldModal,
   DELIVERY_LABELS,
   DOC_LABELS,
   FileDownloadButton,
@@ -89,9 +91,11 @@ const TABS = [
 
 const Row = ({
   label,
+
   children,
 }: {
   label: string
+
   children: React.ReactNode
 }) => (
   <div className="contents">
@@ -104,6 +108,7 @@ const Row = ({
 
 const TGPAU_LABELS: Record<string, {
   label: string
+
   variant: "success" | "danger" | "warning" | "info"
 }> = {
   clear: { label: "Clear", variant: "success" },
@@ -119,13 +124,19 @@ const TGPAU_LABELS: Record<string, {
 
 const EditForm = ({
   d,
+
   correction,
+
   onSaved,
+
   onCancel,
 }: {
   d: VehicleCaseDetail
+
   correction: boolean
+
   onSaved: (changed: string[]) => void
+
   onCancel: () => void
 }) => {
   const v = d.vehicle
@@ -166,7 +177,9 @@ const EditForm = ({
     collectionDate: new Date(
       new Date(c.collectionDate).getTime() + 330 * 60_000,
     )
+
       .toISOString()
+
       .slice(0, 10),
 
     collectionLocation: c.collectionLocation,
@@ -211,6 +224,7 @@ const EditForm = ({
 
       const input: VehicleEditInput = {
         ...rest,
+
         ...(correction && { reason: reason.trim() }),
       }
 
@@ -430,9 +444,10 @@ export const VehicleDetail = () => {
   const [tab, setTab] = useState(params.get("tab") ?? "overview")
 
   const [modal, setModal] = useState<{
-    kind: "tgpau" | "issue" | "unclaimed" | "claim"
+    kind: "tgpau" | "issue" | "unclaimed" | "claim" | "hold" | "lift"
   } | { kind: "service" | "response", notice: NoticeRecord } | {
     kind: "verify" | "handover" | "withdraw" | "decide"
+
     claim: ClaimRecord
   } | null>(null)
 
@@ -574,12 +589,20 @@ export const VehicleDetail = () => {
   const openClaim = d.claims.find((x) =>
     [
       "registered",
+
       "documents_pending",
+
       "verified",
+
       "discrepancy",
+
       "approved",
     ].includes(x.status),
   )
+
+  const activeHold = d.courtHolds.find((h) => h.status === "active")
+
+  const batch = d.batches[0]
 
   const photos = d.documents.filter((x) => x.file.mimeType.startsWith("image/"))
 
@@ -632,6 +655,22 @@ export const VehicleDetail = () => {
                 Register claim
               </Button>
             )}
+            {a.placeCourtHold && (
+              <Button
+                variant="ghost"
+                onClick={() => setModal({ kind: "hold" })}
+              >
+                Court hold
+              </Button>
+            )}
+            {a.liftCourtHold && activeHold && (
+              <Button
+                variant="secondary"
+                onClick={() => setModal({ kind: "lift" })}
+              >
+                Lift court hold
+              </Button>
+            )}
             {(a.edit || a.correct) && !editing && (
               <Button variant="ghost" onClick={() => setEdit(true)}>
                 {a.edit ? "Edit" : "Correct details"}
@@ -670,6 +709,37 @@ export const VehicleDetail = () => {
           <p className="mt-3 text-sm text-police-danger">
             TGPAU reported a match. Resolve it and record a new check before
             notices can be sent.
+          </p>
+        )}
+        {activeHold && (
+          <p className="mt-3 text-sm text-police-danger">
+            Court hold: {activeHold.caseNumber}, {activeHold.courtName} (order
+            of {formatDate(activeHold.stayOrderDate)}
+            {activeHold.nextHearingDate
+              ? `; next hearing ${formatDate(activeHold.nextHearingDate)}`
+              : ""}
+            ).
+          </p>
+        )}
+        {batch && (
+          <p className="mt-3 text-sm text-police-text">
+            Proclamation batch{" "}
+            {isPa ? (
+              <Link
+                to={`/uv/batches/${encodeURIComponent(batch.id)}`}
+                className="font-medium text-police-green hover:underline"
+              >
+                {batch.batchNumber}
+              </Link>
+            ) : (
+              <strong>{batch.batchNumber}</strong>
+            )}
+            {batch.proclamationOrderNumber
+              ? ` · CP order ${batch.proclamationOrderNumber}`
+              : ""}
+            {batch.claimPeriodEndDate
+              ? ` · claim period ${formatDate(batch.claimPeriodStartDate)} – ${formatDate(batch.claimPeriodEndDate)}`
+              : ""}
           </p>
         )}
         {openClaim && (
@@ -800,14 +870,21 @@ export const VehicleDetail = () => {
                     value={newDocCategory}
                     options={([
                       "photo_front",
+
                       "photo_rear",
+
                       "photo_chassis",
+
                       "photo_odometer",
+
                       "photo_other",
+
                       "seizure_memo",
+
                       "other",
                     ] as VehicleDocumentCategory[]).map((k) => ({
                       value: k,
+
                       label: DOC_LABELS[k],
                     }))}
                     onChange={(e) =>
@@ -890,6 +967,7 @@ export const VehicleDetail = () => {
                   {d.tgpau.map((t) => {
                     const r = TGPAU_LABELS[t.verificationResult ?? ""] ?? {
                       label: "—",
+
                       variant: "info" as const,
                     }
 
@@ -947,6 +1025,7 @@ export const VehicleDetail = () => {
                   {d.notices.map((n) => {
                     const s = SERVICE_LABELS[n.serviceStatus] ?? {
                       label: n.serviceStatus,
+
                       variant: "default" as const,
                     }
 
@@ -1029,6 +1108,7 @@ export const VehicleDetail = () => {
                   {d.claims.map((cl) => {
                     const s = CLAIM_STATE_LABELS[cl.status] ?? {
                       label: cl.status,
+
                       variant: "default" as const,
                     }
 
@@ -1043,7 +1123,9 @@ export const VehicleDetail = () => {
                           {stationSho &&
                             [
                               "registered",
+
                               "documents_pending",
+
                               "discrepancy",
                             ].includes(cl.status) && (
                               <Button
@@ -1058,8 +1140,11 @@ export const VehicleDetail = () => {
                           {isPa &&
                             [
                               "verified",
+
                               "discrepancy",
+
                               "documents_pending",
+
                               "registered",
                             ].includes(cl.status) && (
                               <Button
@@ -1084,8 +1169,11 @@ export const VehicleDetail = () => {
                           {(stationSho || isPa) &&
                             [
                               "registered",
+
                               "documents_pending",
+
                               "verified",
+
                               "discrepancy",
                             ].includes(cl.status) && (
                               <Button
@@ -1179,9 +1267,13 @@ export const VehicleDetail = () => {
           modal?.kind === "issue" && d.schedule.nextSequence
             ? {
                 ...caseRef,
+
                 sequence: d.schedule.nextSequence,
+
                 ownerName: v.ownerName,
+
                 ownerAddress: v.ownerAddress,
+
                 earliest: d.schedule.nextAllowedFrom,
               }
             : null
@@ -1216,13 +1308,26 @@ export const VehicleDetail = () => {
         onClose={() => setModal(null)}
         onDone={() => after("Recorded as unclaimed.")}
       />
+      <CourtHoldModal
+        target={modal?.kind === "hold" ? caseRef : null}
+        onClose={() => setModal(null)}
+        onDone={() => after("Court hold placed.")}
+      />
+      <CourtHoldLiftModal
+        hold={modal?.kind === "lift" && activeHold ? activeHold : null}
+        onClose={() => setModal(null)}
+        onDone={() => after("Court hold lifted.")}
+      />
       <ClaimRegisterModal
         target={
           modal?.kind === "claim"
             ? {
                 ...caseRef,
+
                 ownerName: v.ownerName,
+
                 ownerAddress: v.ownerAddress,
+
                 ownerPhone: v.ownerPhone,
               }
             : null

@@ -148,17 +148,23 @@ export const GROUP_LABELS: Record<CaseStatusGroup, string> = {
   auction: "Auction stage",
 
   returned: "Returned",
+
+  held: "Court hold",
 }
 
 export const SOURCE_LABELS = {
   LawAndOrder: "Law & Order",
+
   Traffic: "Traffic",
 } as const
 
 export const NATURES: CollectionNature[] = [
   "Seized",
+
   "Abandoned",
+
   "Deposited",
+
   "Accident",
 ]
 
@@ -218,6 +224,7 @@ export const DELIVERY_LABELS: Record<NoticeDeliveryMethod, string> = {
 
 export const SERVICE_LABELS: Record<string, {
   label: string
+
   variant: "default" | "success" | "warning" | "danger"
 }> = {
   pending: { label: "Not sent", variant: "default" },
@@ -233,6 +240,7 @@ export const SERVICE_LABELS: Record<string, {
 
 export const CLAIM_STATE_LABELS: Record<string, {
   label: string
+
   variant: "default" | "success" | "warning" | "danger" | "info"
 }> = {
   registered: { label: "Registered", variant: "info" },
@@ -282,7 +290,9 @@ export const ID_TYPES = [
 
 export const vehicleTitle = (v: {
   registrationNumber: string | null
+
   trNumber: string | null
+
   chassisNumber: string
 }) =>
   v.registrationNumber ??
@@ -297,6 +307,7 @@ export const todayIst = () =>
 
 export const fieldErrors = (err: unknown): {
   fields: Record<string, string>
+
   form: string
 } => {
   if (err instanceof ApiError) {
@@ -306,6 +317,7 @@ export const fieldErrors = (err: unknown): {
 
     return {
       fields,
+
       form: Object.keys(fields).length
         ? "Check the highlighted fields."
         : err.message,
@@ -377,8 +389,11 @@ export function caseLifecycle(
   d: VehicleCaseDetail,
 ): {
   steps: LifecycleStep[]
+
   current: string
+
   stopped: boolean
+
   complete: boolean
 } {
   const status = d.case.status
@@ -390,19 +405,25 @@ export function caseLifecycle(
   const steps: LifecycleStep[] = [
     {
       key: "registered",
+
       label: "Registered",
+
       detail: formatDate(d.case.collectionDate),
     },
 
     {
       key: "tgpau",
+
       label: "TGPAU check",
+
       detail: d.tgpau[0] ? formatDate(d.tgpau[0].verificationDate) : undefined,
     },
 
     {
       key: "notices",
+
       label: "Three notices",
+
       detail: d.notices.length
         ? `${d.notices.length} of 3 · ${served} served`
         : undefined,
@@ -410,7 +431,9 @@ export function caseLifecycle(
 
     {
       key: "unclaimed",
+
       label: "Unclaimed",
+
       detail: d.unclaimed
         ? formatDate(d.unclaimed.classificationDate)
         : undefined,
@@ -422,11 +445,21 @@ export function caseLifecycle(
 
     {
       key: "closed",
+
       label: status === "returned_to_owner" ? "Returned to owner" : "Closed",
     },
   ]
 
-  const stage = status === "registered" ? "tgpau" : STAGE_OF[status]
+  // A court hold freezes the vehicle where it was; show that stage as stopped
+
+  const held =
+    status === "court_hold"
+      ? d.courtHolds.find((h) => h.status === "active")?.statusBefore
+      : null
+
+  const at = held ?? status
+
+  const stage = at === "registered" ? "tgpau" : STAGE_OF[at]
 
   return {
     steps,
@@ -541,11 +574,15 @@ export const FilePicker = ({
 
 export const PhotoThumb = ({
   file,
+
   alt,
+
   className,
 }: {
   file: StoredFileInfo
+
   alt: string
+
   className?: string
 }) => {
   const [url, setUrl] = useState<string | null>(null)
@@ -603,9 +640,11 @@ export const PhotoThumb = ({
 
 export const FileDownloadButton = ({
   file,
+
   label,
 }: {
   file: StoredFileInfo
+
   label?: string
 }) => {
   const [busy, setBusy] = useState(false)
@@ -645,11 +684,15 @@ export const FileDownloadButton = ({
 
 export const NoticePdfButton = ({
   caseId,
+
   seq,
+
   label,
 }: {
   caseId: string
+
   seq: number
+
   label?: string
 }) => {
   const [busy, setBusy] = useState(false)
@@ -814,17 +857,24 @@ const TGPAU_RESULTS: { value: TgpauResult, label: string }[] = [
 
 export const TgpauModal = ({
   target,
+
   onClose,
+
   onDone,
 }: {
   target: CaseRef | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [form, setForm] = useState({
     verificationResult: "clear" as TgpauResult,
+
     verificationDate: todayIst(),
+
     referenceNumber: "",
+
     resultNotes: "",
   })
 
@@ -835,8 +885,11 @@ export const TgpauModal = ({
   useEffect(() => {
     setForm({
       verificationResult: "clear",
+
       verificationDate: todayIst(),
+
       referenceNumber: "",
+
       resultNotes: "",
     })
 
@@ -849,6 +902,7 @@ export const TgpauModal = ({
 
       await staffApi.recordTgpau(target.id, {
         ...form,
+
         ...(file && { documentFileId: file.id }),
       })
 
@@ -873,6 +927,7 @@ export const TgpauModal = ({
         onChange={(e) =>
           setForm({
             ...form,
+
             verificationResult: e.target.value as TgpauResult,
           })
         }
@@ -926,8 +981,11 @@ export const NoticeIssueModal = ({
 }: {
   target: CaseRef & {
     sequence: number
+
     ownerName: string | null
+
     ownerAddress: string | null
+
     earliest: string | null
   } | null
 
@@ -937,8 +995,11 @@ export const NoticeIssueModal = ({
 }) => {
   const [form, setForm] = useState({
     deliveryMethod: "registered_post" as NoticeDeliveryMethod,
+
     issueDate: todayIst(),
+
     addresseeName: "",
+
     addresseeAddress: "",
   })
 
@@ -986,11 +1047,13 @@ export const NoticeIssueModal = ({
         value={form.deliveryMethod}
         options={Object.entries(DELIVERY_LABELS).map(([value, label]) => ({
           value,
+
           label,
         }))}
         onChange={(e) =>
           setForm({
             ...form,
+
             deliveryMethod: e.target.value as NoticeDeliveryMethod,
           })
         }
@@ -1025,17 +1088,24 @@ export const NoticeIssueModal = ({
 
 export const NoticeServiceModal = ({
   target,
+
   onClose,
+
   onDone,
 }: {
   target: CaseRef & { notice: NoticeRecord } | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [form, setForm] = useState({
     serviceStatus: "service_confirmed" as ServiceOutcome,
+
     serviceDate: todayIst(),
+
     acknowledgmentNumber: "",
+
     returnedReason: "",
   })
 
@@ -1046,8 +1116,11 @@ export const NoticeServiceModal = ({
   useEffect(() => {
     setForm({
       serviceStatus: "service_confirmed",
+
       serviceDate: todayIst(),
+
       acknowledgmentNumber: "",
+
       returnedReason: "",
     })
 
@@ -1060,7 +1133,9 @@ export const NoticeServiceModal = ({
 
       await staffApi.recordNoticeService(
         target.id,
+
         target.notice.noticeSequence,
+
         { ...form, ...(file && { acknowledgmentFileId: file.id }) },
       )
 
@@ -1084,6 +1159,7 @@ export const NoticeServiceModal = ({
         options={[
           {
             value: "service_confirmed",
+
             label: "Served (acknowledgement received)",
           },
 
@@ -1131,17 +1207,23 @@ export const NoticeServiceModal = ({
 
 export const NoticeResponseModal = ({
   target,
+
   onClose,
+
   onDone,
 }: {
   target: CaseRef & { notice: NoticeRecord } | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [form, setForm] = useState({
     ownerResponseStatus:
       "owner_responded" as "owner_responded" | "dispute_raised",
+
     responseDate: todayIst(),
+
     notes: "",
   })
 
@@ -1153,7 +1235,9 @@ export const NoticeResponseModal = ({
 
       await staffApi.recordNoticeResponse(
         target.id,
+
         target.notice.noticeSequence,
+
         form,
       )
 
@@ -1181,6 +1265,7 @@ export const NoticeResponseModal = ({
         onChange={(e) =>
           setForm({
             ...form,
+
             ownerResponseStatus: e.target
               .value as "owner_responded" | "dispute_raised",
           })
@@ -1212,11 +1297,15 @@ export const NoticeResponseModal = ({
 
 export const UnclaimedModal = ({
   target,
+
   onClose,
+
   onDone,
 }: {
   target: CaseRef | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [notes, setNotes] = useState("")
@@ -1261,11 +1350,17 @@ export const UnclaimedModal = ({
 
 const emptyClaim = {
   claimType: "owner" as ClaimType,
+
   claimantName: "",
+
   claimantAddress: "",
+
   claimantPhone: "",
+
   claimantIdType: "aadhaar",
+
   claimantIdNumber: "",
+
   claimDescription: "",
 }
 
@@ -1278,7 +1373,9 @@ export const ClaimRegisterModal = ({
 }: {
   target: CaseRef & {
     ownerName?: string | null
+
     ownerAddress?: string | null
+
     ownerPhone?: string | null
   } | null
 
@@ -1295,8 +1392,11 @@ export const ClaimRegisterModal = ({
   useEffect(() => {
     setForm({
       ...emptyClaim,
+
       claimantName: target?.ownerName ?? "",
+
       claimantAddress: target?.ownerAddress ?? "",
+
       claimantPhone: target?.ownerPhone ?? "",
     })
 
@@ -1310,7 +1410,9 @@ export const ClaimRegisterModal = ({
       onDone(
         await staffApi.registerClaim({
           ...form,
+
           collectionRecordId: target.id,
+
           documents: docs.map((d) => d.id),
         }),
       )
@@ -1335,6 +1437,7 @@ export const ClaimRegisterModal = ({
         value={form.claimType}
         options={Object.entries(CLAIM_TYPE_LABELS).map(([value, label]) => ({
           value,
+
           label,
         }))}
         onChange={(e) => set("claimType", e.target.value)}
@@ -1402,11 +1505,15 @@ export const ClaimRegisterModal = ({
 
 export const ClaimVerifyModal = ({
   claim,
+
   onClose,
+
   onDone,
 }: {
   claim: ClaimRecord | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [outcome, setOutcome] =
@@ -1432,7 +1539,9 @@ export const ClaimVerifyModal = ({
 
       await staffApi.verifyClaim(claim.id, {
         outcome,
+
         notes,
+
         documents: docs.map((d) => d.id),
       })
 
@@ -1457,6 +1566,7 @@ export const ClaimVerifyModal = ({
 
           {
             value: "documents_pending",
+
             label: "Documents pending from the claimant",
           },
 
@@ -1488,16 +1598,22 @@ export const ClaimVerifyModal = ({
 
 export const ClaimHandoverModal = ({
   claim,
+
   onClose,
+
   onDone,
 }: {
   claim: ClaimRecord | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [form, setForm] = useState({
     handoverDate: todayIst(),
+
     handoverRef: "",
+
     notes: "",
   })
 
@@ -1517,6 +1633,7 @@ export const ClaimHandoverModal = ({
 
       await staffApi.handoverClaim(claim.id, {
         ...form,
+
         ...(file && { receiptFileId: file.id }),
       })
 
@@ -1567,11 +1684,15 @@ export const ClaimHandoverModal = ({
 
 export const ClaimWithdrawModal = ({
   claim,
+
   onClose,
+
   onDone,
 }: {
   claim: ClaimRecord | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const [reason, setReason] = useState("")
@@ -1617,11 +1738,15 @@ export const ClaimWithdrawModal = ({
 
 export const ClaimDecisionModal = ({
   claim,
+
   onClose,
+
   onDone,
 }: {
   claim: ClaimRecord | null
+
   onClose: () => void
+
   onDone: () => void
 }) => {
   const a = useAction()
@@ -1655,8 +1780,11 @@ export const ClaimDecisionModal = ({
         <ApprovalOrderForm
           defaults={{
             orderType: "other",
+
             linkedType: "ownership_claim",
+
             linkedId: claim.id,
+
             remarks: `Claim ${claim.claimNumber} by ${claim.claimantName}`,
           }}
           onSaved={decide}
@@ -1664,5 +1792,182 @@ export const ClaimDecisionModal = ({
         />
       )}
     </Modal>
+  )
+}
+
+/* ── Court holds (v3.4: SHO or Police Admin places; Police Admin lifts) ───── */
+
+const EMPTY_HOLD = {
+  courtName: "",
+
+  caseNumber: "",
+
+  stayOrderDate: "",
+
+  nextHearingDate: "",
+
+  stayReason: "",
+}
+
+export const CourtHoldModal = ({
+  target,
+
+  onClose,
+
+  onDone,
+}: {
+  target: CaseRef | null
+
+  onClose: () => void
+
+  onDone: () => void
+}) => {
+  const [form, setForm] = useState(EMPTY_HOLD)
+
+  const a = useAction()
+
+  useEffect(() => {
+    if (target) setForm(EMPTY_HOLD)
+  }, [target])
+
+  const set =
+    (k: keyof typeof EMPTY_HOLD) => (e: { target: { value: string } }) =>
+      setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const submit = () =>
+    a.run(async () => {
+      if (!target) return
+
+      await staffApi.placeCourtHold({
+        caseId: target.id,
+
+        courtName: form.courtName,
+
+        caseNumber: form.caseNumber,
+
+        stayOrderDate: form.stayOrderDate,
+
+        stayReason: form.stayReason,
+
+        ...(form.nextHearingDate
+          ? { nextHearingDate: form.nextHearingDate }
+          : {}),
+      })
+
+      onDone()
+    })
+
+  return (
+    <ActionModal
+      title={`Court hold · ${target?.collectionNumber ?? ""}`}
+      open={Boolean(target)}
+      onClose={onClose}
+      submitLabel="Place court hold"
+      onSubmit={submit}
+      error={a.error}
+      saving={a.saving}
+      danger
+    >
+      <p className="mb-3 text-sm text-police-text">
+        The vehicle is frozen at its current stage until the Police Admin lifts
+        the hold.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          label="Court"
+          required
+          value={form.courtName}
+          error={a.fields.courtName}
+          onChange={set("courtName")}
+        />
+        <Input
+          label="Case number"
+          required
+          value={form.caseNumber}
+          error={a.fields.caseNumber}
+          onChange={set("caseNumber")}
+        />
+        <Input
+          label="Date of the court's order"
+          type="date"
+          required
+          value={form.stayOrderDate}
+          error={a.fields.stayOrderDate}
+          onChange={set("stayOrderDate")}
+        />
+        <Input
+          label="Next hearing (optional)"
+          type="date"
+          value={form.nextHearingDate}
+          error={a.fields.nextHearingDate}
+          onChange={set("nextHearingDate")}
+        />
+      </div>
+      <Textarea
+        label="What the court ordered"
+        required
+        rows={3}
+        className="mt-3"
+        value={form.stayReason}
+        error={a.fields.stayReason}
+        onChange={set("stayReason")}
+      />
+    </ActionModal>
+  )
+}
+
+export const CourtHoldLiftModal = ({
+  hold,
+
+  onClose,
+
+  onDone,
+}: {
+  hold: { id: string, caseNumber: string, courtName: string } | null
+
+  onClose: () => void
+
+  onDone: () => void
+}) => {
+  const [reason, setReason] = useState("")
+
+  const a = useAction()
+
+  useEffect(() => {
+    if (hold) setReason("")
+  }, [hold])
+
+  const submit = () =>
+    a.run(async () => {
+      if (!hold) return
+
+      await staffApi.liftCourtHold(hold.id, { reason })
+
+      onDone()
+    })
+
+  return (
+    <ActionModal
+      title={`Lift court hold ${hold?.caseNumber ?? ""}`}
+      open={Boolean(hold)}
+      onClose={onClose}
+      submitLabel="Lift hold"
+      onSubmit={submit}
+      error={a.error}
+      saving={a.saving}
+    >
+      <p className="mb-3 text-sm text-police-text">
+        {hold?.courtName}. The vehicle returns to the stage it was at, or to the
+        current stage of its proclamation batch if the batch moved on meanwhile.
+      </p>
+      <Textarea
+        label="Reason (e.g. the order vacating the stay)"
+        required
+        rows={2}
+        value={reason}
+        error={a.fields.reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+    </ActionModal>
   )
 }

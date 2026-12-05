@@ -118,8 +118,11 @@ export const HANDED_OFF: readonly VehicleStatus[] = [
 
 export const CLOSED: readonly VehicleStatus[] = [
   "returned_to_owner",
+
   "sold",
+
   "handed_over",
+
   "scrap_disposed",
 ]
 
@@ -130,9 +133,13 @@ export const STATUS_GROUPS = {
 
   notices: [
     "tgpau_cleared",
+
     "notice_1",
+
     "notice_2",
+
     "notice_3",
+
     "notices_complete",
   ],
 
@@ -145,6 +152,8 @@ export const STATUS_GROUPS = {
   auction: HANDED_OFF,
 
   returned: ["returned_to_owner"],
+
+  held: ["court_hold"],
 } as const satisfies Record<string, readonly VehicleStatus[]>
 
 export type StatusGroup = keyof typeof STATUS_GROUPS
@@ -195,6 +204,7 @@ export async function noticeSettings(): Promise<NoticeSettings> {
     .where(
       inArray(systemConfig.key, [
         "notice_interval_days",
+
         "notice_interval_basis",
       ]),
     )
@@ -224,7 +234,9 @@ export interface NoticeLike {
 
 export const SERVICE_OUTCOMES = [
   "service_confirmed",
+
   "service_failed",
+
   "returned_undelivered",
 ] as const
 
@@ -270,8 +282,11 @@ function basisDate(n: NoticeLike, s: NoticeSettings): Date | null {
 
 export function noticeSchedule(
   status: VehicleStatus,
+
   notices: NoticeLike[],
+
   s: NoticeSettings,
+
   now = new Date(),
 ): NoticeSchedule {
   const sorted = [...notices].sort(
@@ -285,9 +300,11 @@ export function noticeSchedule(
   )
 
   const pendingService = sorted
+
     .filter(
       (n) => !(SERVICE_OUTCOMES as readonly string[]).includes(n.serviceStatus),
     )
+
     .map((n) => n.noticeSequence)
 
   const out: NoticeSchedule = {

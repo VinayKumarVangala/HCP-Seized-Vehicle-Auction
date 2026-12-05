@@ -195,7 +195,7 @@ Sizes: `sm`, `md`, `lg`
 #### Domain components (v3.2)
 - **ApprovalOrderForm / ApprovalOrderCard / ScannedCopyButton** (`src/components/ApprovalOrder.tsx`) — record, show and edit an offline approval order with a mandatory scanned copy. Reuse them on any decision screen that needs an order, passing `defaults.linkedType` / `linkedId`.
 
-- **Vehicle case blocks** (`src/components/VehicleCase.tsx`, v3.3) — status / stage / document labels, `CaseStatusBadge`, `caseLifecycle()` for `LifecycleStepper`, `FilePicker` (uploads with purpose `vehicle_document`; photos open the camera on phones), `PhotoThumb` (authorised image preview), `NoticePdfButton`, and the action forms: `TgpauModal`, `NoticeIssueModal`, `NoticeServiceModal`, `NoticeResponseModal`, `UnclaimedModal`, `ClaimRegisterModal`, `ClaimVerifyModal`, `ClaimHandoverModal`, `ClaimWithdrawModal`, `ClaimDecisionModal` (records the approval order, then applies it).
+- **Vehicle case blocks** (`src/components/VehicleCase.tsx`, v3.3) — status / stage / document labels, `CaseStatusBadge`, `caseLifecycle()` for `LifecycleStepper`, `FilePicker` (uploads with purpose `vehicle_document`; photos open the camera on phones), `PhotoThumb` (authorised image preview), `NoticePdfButton`, and the action forms: `TgpauModal`, `NoticeIssueModal`, `NoticeServiceModal`, `NoticeResponseModal`, `UnclaimedModal`, `ClaimRegisterModal`, `ClaimVerifyModal`, `ClaimHandoverModal`, `ClaimWithdrawModal`, `ClaimDecisionModal` (records the approval order, then applies it), and (v3.4) `CourtHoldModal` / `CourtHoldLiftModal`.
 
 #### Helpers (v3.2)
 - `src/shared/download.ts` — `saveBlob`, `saveCsv` (formula-injection safe, UTF-8 BOM), `formatBytes`.
@@ -374,6 +374,19 @@ Routes are organized by role with guards:
 | NoticeBoard | `/sho/notices` | SHO | Notice stage with next step, PDF and service recording |
 | UnclaimedQueue | `/sho/unclaimed` | SHO | Ready to recommend and recommended vehicles |
 | ClaimsScreen | `/sho/claims`, `/uv/claims` | SHO, Police Admin | Claims with verify / decide / hand over / withdraw |
+
+### 8.7b UV Cell — Police Admin (v3.4)
+
+| Screen | Route | Roles | Description |
+|--------|-------|-------|-------------|
+| PoliceAdminDashboard | `/uv` | Police Admin | KPI strip with TRF / L&O split, work tiles, station × stage heatmap (cells open `/uv/vehicles?stationId=&group=`) |
+| BatchList | `/uv/batches` | Police Admin | Proclamation batches with stage filter (`?status=`) |
+| BatchNew | `/uv/batches/new` | Police Admin | Creates a draft and opens it |
+| BatchDetail | `/uv/batches/:id` | Police Admin | Stage stepper; two-pane builder while draft; sheet preview / download, submit, reopen, CP order, publication, portal listing, hand-off |
+| ClaimPeriodMonitor | `/uv/claim-period` | Police Admin | Running claim periods as timelines, batches to publish, recent hand-offs, portal listing |
+| CourtHolds | `/uv/court-holds`, `/sho/court-holds` | Police Admin, SHO | Holds with status filter; Police Admin lifts |
+
+All in `src/screens/UVCell.tsx`; `BATCH_STATUS` and `BatchStatusBadge` are exported for reuse.
 
 ### 8.8 Shared staff tools (v3.2)
 

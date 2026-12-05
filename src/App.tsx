@@ -50,6 +50,11 @@ import {
   PublicNotFound,
   SHODashboard,
   PoliceAdminDashboard,
+  BatchList,
+  BatchNew,
+  BatchDetail,
+  ClaimPeriodMonitor,
+  CourtHolds,
   RTODashboard,
   AuctionInchargeDashboard,
   AuctionAdminDashboard,
@@ -149,6 +154,22 @@ const STAFF_ROUTES: Array<{
   { path: "/uv/vehicles", element: <VehicleList />, roles: ["PoliceAdmin"] },
 
   { path: "/uv/claims", element: <ClaimsScreen />, roles: ["PoliceAdmin"] },
+
+  { path: "/uv/batches", element: <BatchList />, roles: ["PoliceAdmin"] },
+
+  { path: "/uv/batches/new", element: <BatchNew />, roles: ["PoliceAdmin"] },
+
+  { path: "/uv/batches/:id", element: <BatchDetail />, roles: ["PoliceAdmin"] },
+
+  {
+    path: "/uv/claim-period",
+    element: <ClaimPeriodMonitor />,
+    roles: ["PoliceAdmin"],
+  },
+
+  { path: "/uv/court-holds", element: <CourtHolds />, roles: ["PoliceAdmin"] },
+
+  { path: "/sho/court-holds", element: <CourtHolds />, roles: ["SHO"] },
 
   { path: "/admin/vehicles", element: <VehicleList />, roles: ["SuperAdmin"] },
 

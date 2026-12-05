@@ -822,6 +822,15 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 - **Exports:** `vehicles` and `notices` reports join the registry for every role with an export permission, within the vehicle scope.
 - **Vehicle detail route** is `/records/:id` (shared by all roles), because `/vehicles` is the public portal page.
 
+**Rev 2.4 note (v3.4 delivery):**
+- **Batch flow:** draft → `submitted_to_cp` (the consolidated PDF + XLSX are generated, stamped and stored at submission; a draft can be previewed any time) → `cp_approved` / `cp_rejected` (by an approval order, police register) → `claim_period_active` (publication date + press note; the batch skips the separate `published` state) → `claim_period_expired`. Vehicles follow: `proclamation_pending` → `proclaimed` → `claim_period_active` → `claim_period_expired`; a rejection returns them to `unclaimed`. Batch numbers are `PB/YYYY/NNN`.
+- **Who:** Police Admin manages batches; a zone-scoped Police Admin can change only batches they created (a city-wide Police Admin can change any); Super Admin reads. A batch may mix zones; out-of-zone vehicles show only their number.
+- **Order and publication dates:** the CP order may not predate submission; publication may not predate the order or be in the future. The claim period length defaults to `claim_period_days` and can be set per batch (30–730 days).
+- **Hand-off at expiry** runs hourly and at API start (system actor `SVAMS (scheduled)` in the log); the Police Admin may also trigger it after the end date. Vehicles under claim or court hold are not moved; when the claim is rejected or the hold lifted they take the stage of their batch (so they hand off then if the period is over).
+- **Court holds (police stages):** placed by the SHO of the station or the Police Admin on any vehicle the police still hold (not while a claim is open); lifted only by the Police Admin (`court-hold:lift`) with a reason. Auction-side holds come with v3.5.
+- **Public portal publish/unpublish** is a flag on the batch, set from the batch page and the Claim Period monitor (one sidebar item "Claim Period & Portal" instead of two); the portal shows these batches from v3.6. The flag is cleared at expiry.
+- **Heatmap "lagging"** = TGPAU checks older than 15 days + notice steps that are due (next notice, service to record, ready to classify).
+
 **Database note:** v3 replaces the hand-written SQL migrations with Drizzle-generated migrations applied by the API at start-up. Existing v2 development databases must be recreated once (`docker compose down -v`). There is no production data yet, so no data migration is needed.
 
 | Phase | Name | Scope | Exit check |

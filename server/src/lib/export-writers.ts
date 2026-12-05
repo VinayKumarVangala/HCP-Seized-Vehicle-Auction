@@ -32,23 +32,30 @@ const LOGO_RIGHT = fileURLToPath(
 
 const ist = (d: Date) =>
   new Date(d.getTime() + 330 * 60_000)
+
     .toISOString()
+
     .slice(0, 16)
+
     .replace("T", " ") + " IST"
 
 export function writeCsv(columns: ReportColumn[], rows: ReportRow[]): Buffer {
   return Buffer.from(
     toCsv([
       columns.map((c) => c.label),
+
       ...rows.map((r) => columns.map((c) => r[c.key] ?? "")),
     ]),
+
     "utf8",
   )
 }
 
 export async function writeXlsx(
   columns: ReportColumn[],
+
   rows: ReportRow[],
+
   meta: ExportMeta,
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
@@ -57,13 +64,20 @@ export async function writeXlsx(
 
   wb.created = meta.generatedAt
 
-  const ws = wb.addWorksheet(meta.title.slice(0, 31), {
-    views: [{ state: "frozen", ySplit: 1 }],
-  })
+  // Sheet names may not contain * ? : \ / [ ] and are limited to 31 characters
+
+  const ws = wb.addWorksheet(
+    meta.title.replace(/[*?:\/[\]]/g, "-").slice(0, 31),
+    {
+      views: [{ state: "frozen", ySplit: 1 }],
+    },
+  )
 
   ws.columns = columns.map((c) => ({
     header: c.label,
+
     key: c.key,
+
     width: Math.round(12 * (c.width ?? 1)) + 4,
   }))
 
@@ -72,6 +86,7 @@ export async function writeXlsx(
       Object.fromEntries(
         columns.map((c) => [
           c.key,
+
           typeof r[c.key] === "number" ? r[c.key] : safeCell(r[c.key]),
         ]),
       ),
@@ -84,12 +99,15 @@ export async function writeXlsx(
 
   header.fill = {
     type: "pattern",
+
     pattern: "solid",
+
     fgColor: { argb: "FF1B5E20" },
   }
 
   ws.autoFilter = {
     from: { row: 1, column: 1 },
+
     to: { row: 1, column: columns.length },
   }
 
@@ -118,15 +136,21 @@ export async function writeXlsx(
 
 export function writePdf(
   columns: ReportColumn[],
+
   rows: ReportRow[],
+
   meta: ExportMeta,
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
+
       layout: "landscape",
+
       margin: 36,
+
       bufferPages: true,
+
       info: { Title: meta.title, Author: "SVAMS" },
     })
 
@@ -160,24 +184,35 @@ export function writePdf(
       doc.image(LOGO_RIGHT, left + usable - 44, 30, { height: 44 })
 
     doc
+
       .font("Helvetica-Bold")
+
       .fontSize(13)
+
       .text("Hyderabad City Police", left, 34, {
         width: usable,
+
         align: "center",
       })
 
     doc
+
       .font("Helvetica")
+
       .fontSize(9)
+
       .text("Seized Vehicle Auction Management System", {
         width: usable,
+
         align: "center",
       })
 
     doc
+
       .font("Helvetica-Bold")
+
       .fontSize(11)
+
       .text(meta.title, { width: usable, align: "center" })
 
     doc.moveDown(0.4)
@@ -227,8 +262,11 @@ export function writePdf(
 
       if (shade)
         doc
+
           .rect(left, y, usable, h)
+
           .fill(shade)
+
           .fillColor(bold ? "#FFFFFF" : "#000000")
 
       let x = left
@@ -244,10 +282,15 @@ export function writePdf(
       doc.fillColor("#000000")
 
       doc
+
         .moveTo(left, y + h)
+
         .lineTo(left + usable, y + h)
+
         .lineWidth(0.3)
+
         .strokeColor("#CCCCCC")
+
         .stroke()
 
       y += h
@@ -273,8 +316,11 @@ export function writePdf(
 
     if (!rows.length)
       doc
+
         .font("Helvetica")
+
         .fontSize(9)
+
         .text("No records match the selected filters.", left, y + 8)
 
     const range = doc.bufferedPageRange()
@@ -298,8 +344,11 @@ export function writePdf(
 
         .text(
           `Page ${i + 1} of ${range.count} · For official use`,
+
           left,
+
           doc.page.height - marginBottom + 8,
+
           {
             width: usable,
 
