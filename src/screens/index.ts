@@ -17,6 +17,18 @@ export {
 
 export {
   SHODashboard,
+  VehicleList,
+  TgpauQueue,
+  NoticeBoard,
+  UnclaimedQueue,
+  ClaimsScreen,
+} from "./PoliceStage"
+
+export { VehicleRegister } from "./VehicleRegister"
+
+export { VehicleDetail } from "./VehicleDetail"
+
+export {
   PoliceAdminDashboard,
   RTODashboard,
   AuctionInchargeDashboard,

@@ -8,7 +8,8 @@
  *   /uv/*        Police Admin (UV Cell)
  *   /rto/*       RTO Inspector
  *   /auction/*   Auction Admin and Auction Incharge
- *   /imports     bulk imports (Super Admin, Auction Admin)
+ *   /imports     bulk imports (Super Admin, Auction Admin, SHO)
+ *   /records/:id shared vehicle detail (every role, scoped by the API)
  *   /orders      approval order register (Police / Auction Admin, Super Admin)
  *   /activity    activity log, /exports export builder (every role)
  *   /account/*   every signed-in role
@@ -63,6 +64,13 @@ import {
   ActivityLog,
   ApprovalOrders,
   ExportBuilder,
+  VehicleList,
+  VehicleRegister,
+  VehicleDetail,
+  TgpauQueue,
+  NoticeBoard,
+  UnclaimedQueue,
+  ClaimsScreen,
 } from "./screens"
 
 /** Shell is mounted once for all staff routes */
@@ -126,6 +134,28 @@ const STAFF_ROUTES: Array<{
 
   { path: "/sho", element: <SHODashboard />, roles: ["SHO"] },
 
+  { path: "/sho/vehicles", element: <VehicleList />, roles: ["SHO"] },
+
+  { path: "/sho/register", element: <VehicleRegister />, roles: ["SHO"] },
+
+  { path: "/sho/tgpau", element: <TgpauQueue />, roles: ["SHO"] },
+
+  { path: "/sho/notices", element: <NoticeBoard />, roles: ["SHO"] },
+
+  { path: "/sho/unclaimed", element: <UnclaimedQueue />, roles: ["SHO"] },
+
+  { path: "/sho/claims", element: <ClaimsScreen />, roles: ["SHO"] },
+
+  { path: "/uv/vehicles", element: <VehicleList />, roles: ["PoliceAdmin"] },
+
+  { path: "/uv/claims", element: <ClaimsScreen />, roles: ["PoliceAdmin"] },
+
+  { path: "/admin/vehicles", element: <VehicleList />, roles: ["SuperAdmin"] },
+
+  // Shared vehicle detail; the API limits which vehicles each role can open
+
+  { path: "/records/:id", element: <VehicleDetail /> },
+
   { path: "/uv", element: <PoliceAdminDashboard />, roles: ["PoliceAdmin"] },
 
   // Auction stage
@@ -157,7 +187,7 @@ const STAFF_ROUTES: Array<{
 
     element: <ImportsHome />,
 
-    roles: ["SuperAdmin", "AuctionAdmin"],
+    roles: ["SuperAdmin", "AuctionAdmin", "SHO"],
   },
 
   {
@@ -165,7 +195,7 @@ const STAFF_ROUTES: Array<{
 
     element: <ImportJobScreen />,
 
-    roles: ["SuperAdmin", "AuctionAdmin"],
+    roles: ["SuperAdmin", "AuctionAdmin", "SHO"],
   },
 
   {

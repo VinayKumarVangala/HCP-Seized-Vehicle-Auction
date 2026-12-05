@@ -22,6 +22,8 @@ import { MANAGEABLE_ROLES, type Permission } from "./permissions.js"
 
 import { hashPassword, temporaryPassword } from "./password.js"
 
+import { noticeServiceImport, vehiclesImport } from "./vehicle-imports.js"
+
 export interface ImportColumn {
   key: string
 
@@ -75,6 +77,10 @@ export interface ImportType {
 
   entityType: string
 
+  /** Activity action for each applied row; defaults to "<entityType>.import" */
+
+  activityAction?: string
+
   columns: readonly ImportColumn[]
 
   /** Columns whose values must be unique within one file */
@@ -83,18 +89,24 @@ export interface ImportType {
 
   prepare(req: Request): Promise<PreparedImport>
 
-  rollback(entityId: string): Promise<void>
+  /** Undoes one applied row; returns what was done. Throws (AppError) when the record must be kept. */
+
+  rollback(entityId: string, entityRef: string, req: Request): Promise<string>
 }
 
 const err = (field: string | null, message: string): ImportMessage => ({
   field,
+
   level: "error",
+
   message,
 })
 
 const warn = (field: string | null, message: string): ImportMessage => ({
   field,
+
   level: "warning",
+
   message,
 })
 
@@ -151,10 +163,15 @@ const stationsImport: ImportType = {
 
     {
       key: "name",
+
       label: "Station name",
+
       required: true,
+
       example: "Sample Nagar",
+
       help: "Name without the 'PS' suffix.",
+
       maxLength: 120,
     },
 
@@ -190,19 +207,29 @@ const stationsImport: ImportType = {
 
     {
       key: "address",
+
       label: "Address",
+
       required: false,
+
       example: "Main Road, Hyderabad",
+
       help: "Optional.",
+
       maxLength: 300,
     },
 
     {
       key: "phone",
+
       label: "Phone",
+
       required: false,
+
       example: "040-27852000",
+
       help: "Optional. Digits, spaces, + or -.",
+
       maxLength: 20,
     },
   ],
@@ -210,19 +237,27 @@ const stationsImport: ImportType = {
   async prepare() {
     const [divRows, stationRows] = await Promise.all([
       db
+
         .select({
           id: divisions.id,
+
           code: divisions.code,
+
           isActive: divisions.isActive,
         })
+
         .from(divisions),
 
       db
+
         .select({
           code: policeStations.stationCode,
+
           name: policeStations.name,
+
           wing: policeStations.wing,
         })
+
         .from(policeStations),
     ])
 
@@ -277,6 +312,7 @@ const stationsImport: ImportType = {
           out.push(
             warn(
               "name",
+
               "A station with the same name and wing already exists",
             ),
           )
@@ -329,11 +365,16 @@ const stationsImport: ImportType = {
     }
   },
 
-  async rollback(entityId) {
+  async rollback(entityId, entityRef) {
     await db
+
       .update(policeStations)
+
       .set({ isActive: false, updatedAt: new Date() })
+
       .where(eq(policeStations.id, entityId))
+
+    return `Deactivated ${entityRef}`
   },
 }
 
@@ -376,10 +417,15 @@ const usersImport: ImportType = {
 
     {
       key: "name",
+
       label: "Full name",
+
       required: true,
+
       example: "K. Ramesh",
+
       help: "2–120 characters.",
+
       maxLength: 120,
     },
 
@@ -429,19 +475,29 @@ const usersImport: ImportType = {
 
     {
       key: "email",
+
       label: "Email",
+
       required: false,
+
       example: "",
+
       help: "Optional. Must be unique.",
+
       maxLength: 200,
     },
 
     {
       key: "phone",
+
       label: "Phone",
+
       required: true,
+
       example: "9000000001",
+
       help: "Digits, spaces, + or -.",
+
       maxLength: 20,
     },
   ],
@@ -451,17 +507,23 @@ const usersImport: ImportType = {
 
     const [stationRows, zoneRows, userRows] = await Promise.all([
       db
+
         .select({
           id: policeStations.id,
+
           code: policeStations.stationCode,
+
           isActive: policeStations.isActive,
         })
+
         .from(policeStations),
 
       db.select({ id: zones.id, code: zones.code }).from(zones),
 
       db
+
         .select({ employeeId: users.employeeId, email: users.email })
+
         .from(users),
     ])
 
@@ -518,6 +580,7 @@ const usersImport: ImportType = {
           out.push(
             err(
               "employee_id",
+
               "An account with this employee ID already exists",
             ),
           )
@@ -550,6 +613,7 @@ const usersImport: ImportType = {
           out.push(
             warn(
               "station_code",
+
               "Ignored: only SHO accounts are linked to a station",
             ),
           )
@@ -568,6 +632,7 @@ const usersImport: ImportType = {
             out.push(
               warn(
                 "zone_codes",
+
                 "No zones given: the account will be city-wide",
               ),
             )
@@ -575,6 +640,7 @@ const usersImport: ImportType = {
           out.push(
             warn(
               "zone_codes",
+
               "Ignored: zones apply only to Police Admin and Auction Incharge",
             ),
           )
@@ -659,18 +725,22 @@ const usersImport: ImportType = {
     }
   },
 
-  async rollback(entityId) {
+  async rollback(entityId, entityRef) {
     await db
 
       .update(users)
 
       .set({
         status: "inactive",
+
         tokenVersion: sql`${users.tokenVersion} + 1`,
+
         updatedAt: new Date(),
       })
 
       .where(eq(users.id, entityId))
+
+    return `Deactivated ${entityRef}`
   },
 }
 
@@ -678,6 +748,10 @@ export const IMPORT_TYPES: Record<string, ImportType> = {
   [stationsImport.type]: stationsImport,
 
   [usersImport.type]: usersImport,
+
+  [vehiclesImport.type]: vehiclesImport,
+
+  [noticeServiceImport.type]: noticeServiceImport,
 }
 
 export const MAX_IMPORT_ROWS = 2000
@@ -702,6 +776,7 @@ export function validateRow(
       messages.push(
         err(
           col.key,
+
           `${col.label} must be at most ${col.maxLength} characters`,
         ),
       )
@@ -723,6 +798,7 @@ export function validateRow(
     messages.push(
       err(
         null,
+
         "This is the example row from the template. Delete it or replace it with real data.",
       ),
     )

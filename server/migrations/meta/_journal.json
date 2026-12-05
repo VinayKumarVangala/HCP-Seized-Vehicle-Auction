@@ -15,6 +15,13 @@
       "when": 1796401791615,
       "tag": "0001_v3_2_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796403905882,
+      "tag": "0002_v3_3_police_stage",
+      "breakpoints": true
     }
   ]
 }

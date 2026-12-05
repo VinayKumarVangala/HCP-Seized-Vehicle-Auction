@@ -9,6 +9,7 @@ import {
   date,
   index,
   uniqueIndex,
+  boolean,
 } from "drizzle-orm/pg-core"
 
 export interface ImportMessage {
@@ -125,3 +126,40 @@ export const exportLogs = pgTable("export_logs", {
     .notNull()
     .defaultNow(),
 })
+
+// Photos and documents attached to a vehicle case (FEATv3 §5.1: front, rear, chassis plate, odometer)
+export const VEHICLE_DOCUMENT_CATEGORIES = [
+  "photo_front",
+  "photo_rear",
+  "photo_chassis",
+  "photo_odometer",
+  "photo_other",
+  "seizure_memo",
+  "tgpau_result",
+  "notice_acknowledgement",
+  "claim_document",
+  "handover_receipt",
+  "other",
+] as const
+export type VehicleDocumentCategory = typeof VEHICLE_DOCUMENT_CATEGORIES[number]
+
+export const vehicleDocuments = pgTable(
+  "vehicle_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    collectionRecordId: uuid("collection_record_id").notNull(),
+    fileId: uuid("file_id")
+      .notNull()
+      .unique()
+      .references(() => storedFiles.id),
+    category: text("category").notNull(),
+    // Photos may be shown on the public portal once the vehicle is proclaimed (v3.6)
+    isPublic: boolean("is_public").notNull().default(false),
+    addedBy: uuid("added_by").notNull(),
+    addedByName: text("added_by_name").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("vehicle_documents_case_idx").on(t.collectionRecordId)],
+)

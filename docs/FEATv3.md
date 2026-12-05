@@ -810,6 +810,18 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 - **Exports** are limited to records that exist today: users, police stations, the activity log, approval orders and import history. Vehicle, notice and auction reports join the Export Builder registry in their own phases.
 - **Temporary passwords** for imported users are shown once after import and are never stored.
 
+**Rev 2.3 note (v3.3 delivery):**
+- **Numbering:** a vehicle is `STATIONCODE/YYYY/NNNN` (per station and year, from the highest number so far, so rolled-back imports leave gaps rather than collisions). A notice is `<vehicle number>/N1…N3`. A claim is `CLM/STATIONCODE/YYYY/N`.
+- **Status set:** the v3 lifecycle replaces the v2 statuses (registered → tgpau_* → notice_1…3 → unclaimed → … see `VEHICLE_STATUSES`). `notices_complete` exists for later phases but is not stored by v3.3: readiness after notice 3 is computed by the notice schedule.
+- **Notice rules:** the workflow settings `notice_interval_days` and `notice_interval_basis` (issue or service date) replace the v2 per-vehicle-type notice rules, which are no longer used. Notice 1 can be issued as soon as TGPAU is clear and may carry an earlier (paper) issue date, not before the collection date. Recommending unclaimed needs all three notices, a recorded service outcome for each, no owner response, and the interval after notice 3.
+- **TGPAU:** clear → cleared; match → blocked (a new check can be recorded once resolved); inconclusive / further enquiry → pending. A non-clear result needs a description.
+- **Claims:** registered by the SHO (or Police Admin) while the police still hold the vehicle; one open claim per vehicle. The SHO verifies documents; **Police Admin decides by recording an approval order** (police register, outcome approved or rejected) and applying it to the claim; the SHO hands the vehicle over (status `returned_to_owner`). A rejected or withdrawn claim restores the vehicle's previous status. Claimant ID numbers are encrypted (AES-256-GCM); only the last 4 characters are ever shown.
+- **Photos:** front, rear, chassis and odometer photos are required by the register wizard (not by the API or the bulk import, whose vehicles get photos afterwards). Only photos can be removed, and only before notices start.
+- **Activity:** every vehicle action is logged with entity type `vehicle` and the vehicle record id, so the vehicle's History tab, the activity log and its links all point to `/records/:id`.
+- **Imports (D3):** new types `vehicles` (SHO, own station) and `notice_service` (SHO, notices of own station). Rollback now undoes per row and keeps records already worked on (a vehicle that moved past `registered` or has photos, a notice whose case has moved on), listing them with the reason.
+- **Exports:** `vehicles` and `notices` reports join the registry for every role with an export permission, within the vehicle scope.
+- **Vehicle detail route** is `/records/:id` (shared by all roles), because `/vehicles` is the public portal page.
+
 **Database note:** v3 replaces the hand-written SQL migrations with Drizzle-generated migrations applied by the API at start-up. Existing v2 development databases must be recreated once (`docker compose down -v`). There is no production data yet, so no data migration is needed.
 
 | Phase | Name | Scope | Exit check |

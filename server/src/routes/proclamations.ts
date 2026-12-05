@@ -17,7 +17,10 @@ const router = Router()
 // ── List batches ──────────────────────────────────────────────────────────────
 
 router.get("/", requireAuth, async (_req, res) => {
-  const batches = await db.select().from(proclamationBatches).orderBy(proclamationBatches.createdAt)
+  const batches = await db
+    .select()
+    .from(proclamationBatches)
+    .orderBy(proclamationBatches.createdAt)
   res.json(batches)
 })
 
@@ -42,7 +45,8 @@ router.get("/:id", requireAuth, async (req, res) => {
 // ── Create batch (draft) ──────────────────────────────────────────────────────
 
 router.post("/", requireAuth, async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+  if (!req.user)
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required")
 
   const year = new Date().getFullYear()
   const count = await db.select().from(proclamationBatches)
@@ -69,116 +73,148 @@ const addVehicleSchema = z.object({
   collectionRecordId: z.string().uuid(),
 })
 
-router.post("/:id/vehicles", requireAuth, validate(addVehicleSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
-  const { collectionRecordId } = req.body as z.infer<typeof addVehicleSchema>
-  const batchId = req.params.id as string
+router.post(
+  "/:id/vehicles",
+  requireAuth,
+  validate(addVehicleSchema),
+  async (req, res) => {
+    if (!req.user)
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+    const { collectionRecordId } = req.body as z.infer<typeof addVehicleSchema>
+    const batchId = req.params.id as string
 
-  const [batch] = await db
-    .select()
-    .from(proclamationBatches)
-    .where(eq(proclamationBatches.id, batchId))
-    .limit(1)
-  if (!batch) throw new AppError(404, "NOT_FOUND", "Batch not found")
-  if (batch.status !== "draft") {
-    throw new AppError(422, "BATCH_NOT_DRAFT", "Vehicles can only be added to draft batches")
-  }
-
-  // Vehicle must have an active unclaimed classification
-  const [classification] = await db
-    .select()
-    .from(unclaimedClassifications)
-    .where(
-      and(
-        eq(unclaimedClassifications.collectionRecordId, collectionRecordId),
-        eq(unclaimedClassifications.status, "classified"),
-      ),
-    )
-    .limit(1)
-  if (!classification) {
-    throw new AppError(
-      422,
-      "NOT_CLASSIFIED_UNCLAIMED",
-      "Vehicle must be classified as unclaimed before being added to a proclamation batch",
-    )
-  }
-
-  // Not already in another active batch
-  const existingBatchVehicles = await db
-    .select()
-    .from(proclamationBatchVehicles)
-    .where(eq(proclamationBatchVehicles.collectionRecordId, collectionRecordId))
-
-  if (existingBatchVehicles.length > 0) {
-    const activeBatchIds = existingBatchVehicles.map((v) => v.batchId)
-    const activeBatches = await db
+    const [batch] = await db
       .select()
       .from(proclamationBatches)
-      .where(
-        and(
-          inArray(proclamationBatches.id, activeBatchIds),
-          inArray(proclamationBatches.status, ["draft", "submitted_to_cp", "cp_approved", "published", "claim_period_active"]),
-        ),
-      )
-    if (activeBatches.length > 0) {
+      .where(eq(proclamationBatches.id, batchId))
+      .limit(1)
+    if (!batch) throw new AppError(404, "NOT_FOUND", "Batch not found")
+    if (batch.status !== "draft") {
       throw new AppError(
-        409,
-        "ALREADY_IN_BATCH",
-        `Vehicle is already in an active proclamation batch (${activeBatches[0]?.batchNumber})`,
+        422,
+        "BATCH_NOT_DRAFT",
+        "Vehicles can only be added to draft batches",
       )
     }
-  }
 
-  // Not already in this batch
-  const [dup] = await db
-    .select()
-    .from(proclamationBatchVehicles)
-    .where(
-      and(
-        eq(proclamationBatchVehicles.batchId, batchId),
+    // Vehicle must have an active unclaimed classification
+    const [classification] = await db
+      .select()
+      .from(unclaimedClassifications)
+      .where(
+        and(
+          eq(unclaimedClassifications.collectionRecordId, collectionRecordId),
+          eq(unclaimedClassifications.status, "classified"),
+        ),
+      )
+      .limit(1)
+    if (!classification) {
+      throw new AppError(
+        422,
+        "NOT_CLASSIFIED_UNCLAIMED",
+        "Vehicle must be classified as unclaimed before being added to a proclamation batch",
+      )
+    }
+
+    // Not already in another active batch
+    const existingBatchVehicles = await db
+      .select()
+      .from(proclamationBatchVehicles)
+      .where(
         eq(proclamationBatchVehicles.collectionRecordId, collectionRecordId),
-      ),
-    )
-    .limit(1)
-  if (dup) throw new AppError(409, "ALREADY_IN_THIS_BATCH", "Vehicle is already in this batch")
+      )
 
-  const [entry] = await db
-    .insert(proclamationBatchVehicles)
-    .values({ batchId, collectionRecordId, addedBy: req.user.sub })
-    .returning()
+    if (existingBatchVehicles.length > 0) {
+      const activeBatchIds = existingBatchVehicles.map((v) => v.batchId)
+      const activeBatches = await db
+        .select()
+        .from(proclamationBatches)
+        .where(
+          and(
+            inArray(proclamationBatches.id, activeBatchIds),
+            inArray(proclamationBatches.status, [
+              "draft",
+              "submitted_to_cp",
+              "cp_approved",
+              "published",
+              "claim_period_active",
+            ]),
+          ),
+        )
+      if (activeBatches.length > 0) {
+        throw new AppError(
+          409,
+          "ALREADY_IN_BATCH",
+          `Vehicle is already in an active proclamation batch (${activeBatches[0]?.batchNumber})`,
+        )
+      }
+    }
 
-  res.status(201).json(entry)
-})
+    // Not already in this batch
+    const [dup] = await db
+      .select()
+      .from(proclamationBatchVehicles)
+      .where(
+        and(
+          eq(proclamationBatchVehicles.batchId, batchId),
+          eq(proclamationBatchVehicles.collectionRecordId, collectionRecordId),
+        ),
+      )
+      .limit(1)
+    if (dup)
+      throw new AppError(
+        409,
+        "ALREADY_IN_THIS_BATCH",
+        "Vehicle is already in this batch",
+      )
+
+    const [entry] = await db
+      .insert(proclamationBatchVehicles)
+      .values({ batchId, collectionRecordId, addedBy: req.user.sub })
+      .returning()
+
+    res.status(201).json(entry)
+  },
+)
 
 // ── Remove vehicle from batch ─────────────────────────────────────────────────
 
-router.delete("/:id/vehicles/:collectionRecordId", requireAuth, async (req, res) => {
-  const batchId = req.params.id as string
-  const collectionRecordId = req.params.collectionRecordId as string
+router.delete(
+  "/:id/vehicles/:collectionRecordId",
+  requireAuth,
+  async (req, res) => {
+    const batchId = req.params.id as string
+    const collectionRecordId = req.params.collectionRecordId as string
 
-  const [batch] = await db
-    .select()
-    .from(proclamationBatches)
-    .where(eq(proclamationBatches.id, batchId))
-    .limit(1)
-  if (!batch) throw new AppError(404, "NOT_FOUND", "Batch not found")
-  if (batch.status !== "draft") {
-    throw new AppError(422, "BATCH_NOT_DRAFT", "Vehicles can only be removed from draft batches")
-  }
+    const [batch] = await db
+      .select()
+      .from(proclamationBatches)
+      .where(eq(proclamationBatches.id, batchId))
+      .limit(1)
+    if (!batch) throw new AppError(404, "NOT_FOUND", "Batch not found")
+    if (batch.status !== "draft") {
+      throw new AppError(
+        422,
+        "BATCH_NOT_DRAFT",
+        "Vehicles can only be removed from draft batches",
+      )
+    }
 
-  const result = await db
-    .delete(proclamationBatchVehicles)
-    .where(
-      and(
-        eq(proclamationBatchVehicles.batchId, batchId),
-        eq(proclamationBatchVehicles.collectionRecordId, collectionRecordId),
-      ),
-    )
-    .returning()
+    const result = await db
+      .delete(proclamationBatchVehicles)
+      .where(
+        and(
+          eq(proclamationBatchVehicles.batchId, batchId),
+          eq(proclamationBatchVehicles.collectionRecordId, collectionRecordId),
+        ),
+      )
+      .returning()
 
-  if (result.length === 0) throw new AppError(404, "NOT_FOUND", "Vehicle not in this batch")
-  res.json({ removed: true })
-})
+    if (result.length === 0)
+      throw new AppError(404, "NOT_FOUND", "Vehicle not in this batch")
+    res.json({ removed: true })
+  },
+)
 
 // ── Advance batch status ──────────────────────────────────────────────────────
 
@@ -199,76 +235,95 @@ const statusSchema = z.object({
   notes: z.string().optional(),
 })
 
-router.patch("/:id/status", requireAuth, validate(statusSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
-  const data = req.body as z.infer<typeof statusSchema>
-  const batchId = req.params.id as string
+router.patch(
+  "/:id/status",
+  requireAuth,
+  validate(statusSchema),
+  async (req, res) => {
+    if (!req.user)
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+    const data = req.body as z.infer<typeof statusSchema>
+    const batchId = req.params.id as string
 
-  const [batch] = await db
-    .select()
-    .from(proclamationBatches)
-    .where(eq(proclamationBatches.id, batchId))
-    .limit(1)
-  if (!batch) throw new AppError(404, "NOT_FOUND", "Batch not found")
-
-  // Validate at least one vehicle when submitting
-  if (data.status === "submitted_to_cp") {
-    const vehicles = await db
+    const [batch] = await db
       .select()
-      .from(proclamationBatchVehicles)
-      .where(eq(proclamationBatchVehicles.batchId, batchId))
-    if (vehicles.length === 0) {
-      throw new AppError(422, "EMPTY_BATCH", "Cannot submit an empty batch to CP")
+      .from(proclamationBatches)
+      .where(eq(proclamationBatches.id, batchId))
+      .limit(1)
+    if (!batch) throw new AppError(404, "NOT_FOUND", "Batch not found")
+
+    // Validate at least one vehicle when submitting
+    if (data.status === "submitted_to_cp") {
+      const vehicles = await db
+        .select()
+        .from(proclamationBatchVehicles)
+        .where(eq(proclamationBatchVehicles.batchId, batchId))
+      if (vehicles.length === 0) {
+        throw new AppError(
+          422,
+          "EMPTY_BATCH",
+          "Cannot submit an empty batch to CP",
+        )
+      }
     }
-  }
 
-  // Build update payload
-  const now = new Date()
-  const updateData: Record<string, unknown> = { status: data.status, updatedAt: now }
-
-  if (data.status === "submitted_to_cp") {
-    updateData.submittedToCpAt = now
-    updateData.submittedBy = req.user.sub
-  }
-  if (data.status === "cp_approved") {
-    updateData.cpApprovedAt = now
-    updateData.cpApprovedBy = data.cpApprovedBy ?? null
-    updateData.proclamationOrderNumber = data.proclamationOrderNumber ?? null
-    updateData.orderDate = data.orderDate ? new Date(data.orderDate) : null
-  }
-  if (data.status === "published") {
-    const pubDate = data.publicationDate ? new Date(data.publicationDate) : now
-    const claimDays = data.claimPeriodDays ?? batch.claimPeriodDays
-    const claimEnd = new Date(pubDate.getTime() + claimDays * 86400000)
-    updateData.publicationDate = pubDate
-    updateData.pressNoteReference = data.pressNoteReference ?? null
-    updateData.claimPeriodStartDate = pubDate
-    updateData.claimPeriodEndDate = claimEnd
-    updateData.claimPeriodDays = claimDays
-    updateData.status = "claim_period_active"
-
-    // Advance all vehicle collection records to proclamation_published
-    const batchVehicles = await db
-      .select()
-      .from(proclamationBatchVehicles)
-      .where(eq(proclamationBatchVehicles.batchId, batchId))
-    const recordIds = batchVehicles.map((v) => v.collectionRecordId)
-    if (recordIds.length > 0) {
-      await db
-        .update(vehicleCollectionRecords)
-        .set({ status: "proclamation_published", updatedAt: now })
-        .where(inArray(vehicleCollectionRecords.id, recordIds))
+    // Build update payload
+    const now = new Date()
+    const updateData: Record<string, unknown> = {
+      status: data.status,
+      updatedAt: now,
     }
-  }
-  if (data.notes) updateData.notes = data.notes
 
-  const [updated] = await db
-    .update(proclamationBatches)
-    .set(updateData as Parameters<typeof db.update>[0] extends infer T ? Record<string, unknown> : never)
-    .where(eq(proclamationBatches.id, batchId))
-    .returning()
+    if (data.status === "submitted_to_cp") {
+      updateData.submittedToCpAt = now
+      updateData.submittedBy = req.user.sub
+    }
+    if (data.status === "cp_approved") {
+      updateData.cpApprovedAt = now
+      updateData.cpApprovedBy = data.cpApprovedBy ?? null
+      updateData.proclamationOrderNumber = data.proclamationOrderNumber ?? null
+      updateData.orderDate = data.orderDate ? new Date(data.orderDate) : null
+    }
+    if (data.status === "published") {
+      const pubDate = data.publicationDate
+        ? new Date(data.publicationDate)
+        : now
+      const claimDays = data.claimPeriodDays ?? batch.claimPeriodDays
+      const claimEnd = new Date(pubDate.getTime() + claimDays * 86400000)
+      updateData.publicationDate = pubDate
+      updateData.pressNoteReference = data.pressNoteReference ?? null
+      updateData.claimPeriodStartDate = pubDate
+      updateData.claimPeriodEndDate = claimEnd
+      updateData.claimPeriodDays = claimDays
+      updateData.status = "claim_period_active"
 
-  res.json(updated)
-})
+      // Advance all vehicle collection records to proclamation_published
+      const batchVehicles = await db
+        .select()
+        .from(proclamationBatchVehicles)
+        .where(eq(proclamationBatchVehicles.batchId, batchId))
+      const recordIds = batchVehicles.map((v) => v.collectionRecordId)
+      if (recordIds.length > 0) {
+        await db
+          .update(vehicleCollectionRecords)
+          .set({ status: "proclaimed", updatedAt: now })
+          .where(inArray(vehicleCollectionRecords.id, recordIds))
+      }
+    }
+    if (data.notes) updateData.notes = data.notes
+
+    const [updated] = await db
+      .update(proclamationBatches)
+      .set(
+        updateData as Parameters<typeof db.update>[0] extends infer T
+          ? Record<string, unknown>
+          : never,
+      )
+      .where(eq(proclamationBatches.id, batchId))
+      .returning()
+
+    res.json(updated)
+  },
+)
 
 export default router

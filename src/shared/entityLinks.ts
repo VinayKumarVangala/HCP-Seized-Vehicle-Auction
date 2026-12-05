@@ -42,8 +42,14 @@ export const entityLink = (
       return role === "SuperAdmin"
         ? { to: "/admin/settings", label: "Open settings" }
         : null
+    case "vehicle":
+      if (!entityId) return null
+      return role === "SHO"
+        ? { to: `/records/${enc(entityId)}?edit=1`, label: "Open vehicle" }
+        : { to: `/records/${enc(entityId)}`, label: "Open vehicle" }
     case "import_job":
-      return entityId && (role === "SuperAdmin" || role === "AuctionAdmin")
+      return entityId &&
+        (role === "SuperAdmin" || role === "AuctionAdmin" || role === "SHO")
         ? { to: `/imports/${enc(entityId)}`, label: "Open import" }
         : null
     case "approval_order":
@@ -65,6 +71,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   user: "User account",
   police_station: "Police station",
   system_config: "Workflow setting",
+  vehicle: "Vehicle",
   import_job: "Bulk import",
   approval_order: "Approval order",
   export: "Export",

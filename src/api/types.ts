@@ -464,7 +464,10 @@ export interface ImportRowCounts {
   rolled_back: number
 }
 
-export interface ImportJob extends ImportJobSummary {
+export interface ImportJob
+  extends ImportJobSummary {
+
+  /** Rows a rollback had to keep, with the reason */
   entityType: string | null
 
   columns: ImportColumn[]
@@ -476,6 +479,8 @@ export interface ImportJob extends ImportJobSummary {
   canRollback: boolean
 
   rows: ImportRow[]
+
+  kept?: { rowNo: number, entityRef: string, reason: string }[]
 }
 
 export interface ImportCredential {
@@ -2448,4 +2453,544 @@ export interface AuctionLotExtended extends AuctionLot {
 
 export interface BidExtended extends Bid {
   isProxy: boolean
+}
+
+/* ── v3.3 Police stage: vehicle cases, notices, claims (docs/FEATv3.md §3, §5.1) ── */
+
+export type CaseStatus = "registered" | "tgpau_pending" | "tgpau_cleared" | "tgpau_blocked" | "notice_1" | "notice_2" | "notice_3" | "notices_complete" | "unclaimed" | "proclamation_pending" | "proclaimed" | "claim_period_active" | "claim_under_review" | "returned_to_owner" | "claim_period_expired" | "rto_forwarded" | "scrap" | "roadworthy" | "proposal_pending" | "auction_approved" | "in_auction" | "sold" | "unsold" | "handed_over" | "scrap_disposed" | "on_hold_reclaim" | "court_hold"
+
+export type CaseSource = "Traffic" | "LawAndOrder"
+
+export type CollectionNature = "Seized" | "Abandoned" | "Deposited" | "Accident"
+
+export type CaseStatusGroup = "tgpau" | "notices" | "unclaimed" | "proclaimed" | "claims" | "auction" | "returned"
+
+export type VehicleTypeCode = "2W" | "3W" | "LMV" | "LGV" | "MMV" | "HMV" | "Farm" | "Construction" | "Special"
+
+export type VehicleDocumentCategory = "photo_front" | "photo_rear" | "photo_chassis" | "photo_odometer" | "photo_other" | "seizure_memo" | "tgpau_result" | "notice_acknowledgement" | "claim_document" | "handover_receipt" | "other"
+
+export interface VehicleCaseRow {
+  id: string
+
+  collectionNumber: string
+
+  status: CaseStatus
+
+  sourceDepartment: CaseSource
+
+  collectionNature: CollectionNature
+
+  collectionDate: string
+
+  storageLocation: string
+
+  updatedAt: string
+
+  registrationNumber: string | null
+
+  trNumber: string | null
+
+  chassisNumber: string
+
+  vehicleType: VehicleTypeCode
+
+  make: string
+
+  model: string | null
+
+  color: string
+
+  ownerName: string | null
+
+  ownerAddress: string | null
+
+  stationId: string
+
+  stationName: string
+
+  stationCode: string
+}
+
+export interface VehicleCaseFilters {
+  q?: string
+
+  status?: CaseStatus
+
+  group?: CaseStatusGroup
+
+  source?: CaseSource
+
+  nature?: CollectionNature
+
+  stationId?: string
+
+  from?: string
+
+  to?: string
+
+  page?: number
+
+  limit?: number
+}
+
+export interface VehicleRegisterInput {
+  registrationNumber?: string
+
+  chassisNumber: string
+
+  engineNumber?: string
+
+  trNumber?: string
+
+  vehicleType: VehicleTypeCode | ""
+
+  vehicleSubCategory?: string
+
+  make: string
+
+  model?: string
+
+  year?: string
+
+  color: string
+
+  fuelType?: string
+
+  ownerName?: string
+
+  ownerAddress?: string
+
+  ownerPhone?: string
+
+  collectionNature: CollectionNature | ""
+
+  collectionDate: string
+
+  collectionLocation: string
+
+  collectionReason?: string
+
+  firNumber?: string
+
+  firDate?: string
+
+  caseReference?: string
+
+  storageLocation: string
+
+  documents: { fileId: string, category: VehicleDocumentCategory }[]
+}
+
+export type VehicleEditInput = Partial<Omit<VehicleRegisterInput, "documents">> & {
+  reason?: string
+}
+
+export interface DuplicateHit {
+  field: "registrationNumber" | "chassisNumber" | "engineNumber"
+
+  caseId: string | null
+
+  collectionNumber: string
+
+  stationName: string
+}
+
+export interface CaseRecord {
+  id: string
+
+  collectionNumber: string
+
+  vehicleId: string
+
+  policeStationId: string
+
+  sourceDepartment: CaseSource
+
+  collectionNature: CollectionNature
+
+  collectedByName: string
+
+  collectionDate: string
+
+  collectionLocation: string
+
+  collectionReason: string | null
+
+  firNumber: string | null
+
+  firDate: string | null
+
+  caseReference: string | null
+
+  storageLocation: string
+
+  status: CaseStatus
+
+  createdAt: string
+
+  updatedAt: string
+}
+
+export interface VehicleRecord {
+  id: string
+
+  registrationNumber: string | null
+
+  chassisNumber: string
+
+  engineNumber: string | null
+
+  trNumber: string | null
+
+  vehicleType: VehicleTypeCode
+
+  vehicleSubCategory: string | null
+
+  make: string
+
+  model: string | null
+
+  year: number | null
+
+  color: string
+
+  fuelType: string | null
+
+  ownerName: string | null
+
+  ownerAddress: string | null
+
+  ownerPhone: string | null
+}
+
+export interface VehicleDocumentInfo {
+  id: string
+
+  category: VehicleDocumentCategory
+
+  isPublic: boolean
+
+  addedByName: string
+
+  addedAt: string
+
+  file: StoredFileInfo
+}
+
+export type TgpauResult = "clear" | "record_found" | "inconclusive" | "further_required"
+
+export interface TgpauRecord {
+  id: string
+
+  verificationResult: TgpauResult | null
+
+  resultNotes: string | null
+
+  referenceNumber: string | null
+
+  documentFileId: string | null
+
+  verifiedByName: string
+
+  verificationDate: string
+
+  clearanceStatus: "pending" | "cleared" | "blocked" | "escalated"
+}
+
+export type ServiceOutcome = "service_confirmed" | "service_failed" | "returned_undelivered"
+
+export interface NoticeRecord {
+  id: string
+
+  collectionRecordId: string
+
+  noticeSequence: number
+
+  noticeNumber: string
+
+  deliveryMethod: NoticeDeliveryMethod
+
+  issueDate: string
+
+  dueDate: string
+
+  addresseeName: string | null
+
+  addresseeAddress: string | null
+
+  serviceStatus: NoticeServiceStatus
+
+  serviceDate: string | null
+
+  acknowledgmentNumber: string | null
+
+  returnedReason: string | null
+
+  ownerResponseStatus: "no_response" | "owner_responded" | "claim_filed" | "dispute_raised"
+
+  ownerResponseDate: string | null
+
+  ownerResponseNotes: string | null
+
+  createdByName: string | null
+}
+
+export interface CaseNoticeSchedule {
+  nextSequence: 1 | 2 | 3 | null
+
+  nextAllowedFrom: string | null
+
+  canIssue: boolean
+
+  readyToClassify: boolean
+
+  waitingFor: string[]
+
+  ownerResponded: boolean
+
+  pendingService: number[]
+}
+
+export interface NoticeIssueInput {
+  deliveryMethod: NoticeDeliveryMethod
+
+  issueDate?: string
+
+  addresseeName?: string
+
+  addresseeAddress?: string
+}
+
+export interface ServiceResultInput {
+  serviceStatus: ServiceOutcome
+
+  serviceDate: string
+
+  acknowledgmentNumber?: string
+
+  returnedReason?: string
+
+  acknowledgmentFileId?: string
+}
+
+export interface TgpauInput {
+  verificationResult: TgpauResult
+
+  verificationDate: string
+
+  referenceNumber?: string
+
+  resultNotes?: string
+
+  documentFileId?: string
+}
+
+export type ClaimState = "registered" | "documents_pending" | "verified" | "discrepancy" | "approved" | "rejected" | "handed_over" | "withdrawn"
+
+export interface ClaimRecord {
+  id: string
+
+  claimNumber: string
+
+  collectionRecordId: string
+
+  claimType: ClaimType
+
+  claimantName: string
+
+  claimantAddress: string
+
+  claimantPhone: string
+
+  claimantIdType: string
+
+  claimantIdLast4: string
+
+  claimDescription: string
+
+  status: ClaimState
+
+  channel: string
+
+  vehicleStatusBefore: string
+
+  filedAt: string
+
+  filedByName: string
+
+  verificationNotes: string | null
+
+  verifiedByName: string | null
+
+  verifiedAt: string | null
+
+  decisionOrderId: string | null
+
+  decidedAt: string | null
+
+  handoverAt: string | null
+
+  handoverRef: string | null
+
+  handoverNotes: string | null
+
+  handedOverByName: string | null
+
+  updatedAt: string
+
+  /** Present on claim list rows */
+
+  collectionNumber?: string
+
+  vehicleStatus?: CaseStatus
+
+  registrationNumber?: string | null
+
+  chassisNumber?: string
+
+  make?: string
+
+  model?: string | null
+
+  stationId?: string
+
+  stationName?: string
+}
+
+export interface ClaimInput {
+  collectionRecordId: string
+
+  claimType: ClaimType
+
+  claimantName: string
+
+  claimantAddress: string
+
+  claimantPhone: string
+
+  claimantIdType: string
+
+  claimantIdNumber: string
+
+  claimDescription: string
+
+  documents: string[]
+}
+
+export type MaskedClaim = ClaimRecord & { claimantIdMasked: string }
+
+export interface CaseActions {
+  edit: boolean
+
+  correct: boolean
+
+  addDocuments: boolean
+
+  recordTgpau: boolean
+
+  issueNotice: boolean
+
+  recordService: boolean
+
+  recordResponse: boolean
+
+  recommendUnclaimed: boolean
+
+  registerClaim: boolean
+}
+
+export interface VehicleCaseDetail {
+  case: CaseRecord
+
+  statusLabel: string
+
+  vehicle: VehicleRecord
+
+  station: {
+    id: string
+    name: string
+    stationCode: string
+    wing: CaseSource
+    address: string | null
+    phone: string | null
+  }
+
+  documents: VehicleDocumentInfo[]
+
+  tgpau: TgpauRecord[]
+
+  notices: NoticeRecord[]
+
+  schedule: CaseNoticeSchedule
+
+  noticeSettings: { intervalDays: number, basis: "issue" | "service" }
+
+  claims: MaskedClaim[]
+
+  unclaimed: {
+    classificationDate: string
+    recommendedByName: string
+    eligibilityCheckNotes: string | null
+    status: string
+  } | null
+
+  actions: CaseActions
+}
+
+export interface CaseHistoryEntry {
+  id: string
+
+  createdAt: string
+
+  actorName: string
+
+  actorRole: string
+
+  action: string
+
+  summary: string
+
+  approvalOrderId: string | null
+
+  importJobId: string | null
+}
+
+export interface NoticeBoardRow extends VehicleCaseRow {
+  notices: NoticeRecord[]
+
+  schedule: CaseNoticeSchedule
+}
+
+export interface SourceSplit {
+  all: number
+
+  Traffic: number
+
+  LawAndOrder: number
+}
+
+export interface VehicleSummary {
+  total: SourceSplit
+
+  groups: Record<CaseStatusGroup, SourceSplit>
+
+  statuses: Partial<Record<CaseStatus, number>>
+
+  tasks: {
+    tgpauPending: number
+
+    tgpauBlocked: number
+
+    noticeDue: number
+
+    serviceNotConfirmed: number
+
+    readyToClassify: number
+
+    claimsToVerify: number
+
+    claimsAwaitingDecision: number
+
+    handoverPending: number
+  }
 }

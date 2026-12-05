@@ -62,6 +62,7 @@ const MAX_FILE_BYTES = 4 * 1024 * 1024
 
 export const JOB_STATUS: Record<ImportJobStatus, {
   label: string
+
   variant: "default" | "success" | "warning" | "danger" | "info"
 }> = {
   previewed: { label: "Waiting for review", variant: "info" },
@@ -77,6 +78,7 @@ export const JOB_STATUS: Record<ImportJobStatus, {
 
 const ROW_STATUS: Record<ImportRowStatus, {
   label: string
+
   variant: "default" | "success" | "warning" | "danger" | "info"
 }> = {
   ready: { label: "Ready", variant: "info" },
@@ -817,10 +819,22 @@ export const ImportJobScreen = () => {
     setError(null)
 
     try {
-      setJob(await staffApi.rollbackImport(job.id))
+      const res = await staffApi.rollbackImport(job.id)
+
+      setJob(res)
+
+      const kept = res.kept ?? []
 
       setNotice(
-        "The import was rolled back. The records it created are now inactive.",
+        kept.length
+          ? `Rolled back the rest; ${kept.length} record${
+              kept.length === 1 ? " was" : "s were"
+            } kept because work has already been done on them: ${kept
+
+              .map((k) => `row ${k.rowNo} (${k.reason})`)
+
+              .join("; ")}.`
+          : "The import was rolled back.",
       )
 
       setConfirmRollback(false)
@@ -993,7 +1007,9 @@ export const ImportJobScreen = () => {
           steps={[
             {
               key: "upload",
+
               label: "Uploaded",
+
               detail: `${job.totalRows} rows`,
             },
 
@@ -1098,7 +1114,7 @@ export const ImportJobScreen = () => {
         <Alert type="info" className="mb-4">
           Imported the wrong file? You can roll this import back until{" "}
           {formatDateTime(job.rollbackUntil)}. The records it created will be
-          made inactive.{" "}
+          undone.{" "}
           <Button
             variant="ghost"
             size="sm"
@@ -1172,9 +1188,10 @@ export const ImportJobScreen = () => {
       >
         <p className="text-sm text-police-text">
           {job.counts.applied} record{job.counts.applied === 1 ? "" : "s"}{" "}
-          created by <strong>{job.fileName}</strong> will be made inactive. User
-          accounts are signed out. Records are kept for the audit trail and can
-          be re-activated one by one.
+          created by <strong>{job.fileName}</strong> will be undone: stations
+          and user accounts are made inactive (accounts are signed out), and
+          vehicles or notice results that nobody has worked on since are
+          removed. Records already worked on are kept and listed.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmRollback(false)}>

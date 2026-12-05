@@ -36,6 +36,8 @@ import { stationScope } from "./scope.js"
 
 import { activityScope } from "../routes/activity-logs.js"
 
+import { noticesReport, vehiclesReport } from "./vehicle-reports.js"
+
 export const MAX_EXPORT_ROWS = 10_000
 
 export interface ReportColumn {
@@ -77,6 +79,7 @@ export interface Report {
 
   fetch(req: Request, filters: Record<string, string>, limit: number): Promise<{
     rows: ReportRow[]
+
     total: number
   }>
 }
@@ -89,8 +92,11 @@ const isoDay = (v: string | undefined) =>
 const ts = (d: Date | null) =>
   d
     ? new Date(d.getTime() + 330 * 60_000)
+
         .toISOString()
+
         .slice(0, 16)
+
         .replace("T", " ")
     : null
 
@@ -138,8 +144,11 @@ const usersReport: Report = {
   filters: [
     {
       key: "role",
+
       label: "Role",
+
       type: "select",
+
       options: ROLE_CODES.map((r) => ({ value: r, label: r })),
     },
 
@@ -152,6 +161,7 @@ const usersReport: Report = {
 
       options: ["active", "inactive", "suspended"].map((s) => ({
         value: s,
+
         label: s,
       })),
     },
@@ -208,6 +218,7 @@ const usersReport: Report = {
 
           .leftJoin(
             policeStations,
+
             eq(users.policeStationId, policeStations.id),
           )
 
@@ -356,7 +367,9 @@ const stationsReport: Report = {
 
       rows: result.rows.map(({ isActive, ...s }) => ({
         ...s,
+
         wing: WING[s.wing],
+
         active: isActive ? "Yes" : "No",
       })),
     }
@@ -417,6 +430,7 @@ const activityReport: Report = {
       conditions.push(
         lt(
           activityLogs.createdAt,
+
           new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86_400_000),
         ),
       )
@@ -455,6 +469,7 @@ const activityReport: Report = {
 
     return {
       total: result.total,
+
       rows: result.rows.map((r) => ({ ...r, createdAt: ts(r.createdAt) })),
     }
   },
@@ -554,7 +569,9 @@ const approvalOrdersReport: Report = {
 
       rows: result.rows.map((r) => ({
         ...r,
+
         orderType: r.orderType.replace(/_/g, " "),
+
         outcome: r.outcome.replace(/_/g, " "),
       })),
     }
@@ -629,9 +646,12 @@ const importJobsReport: Report = {
 
     return {
       total: result.total,
+
       rows: result.rows.map((r) => ({
         ...r,
+
         createdAt: ts(r.createdAt),
+
         status: r.status.replace(/_/g, " "),
       })),
     }
@@ -641,9 +661,17 @@ const importJobsReport: Report = {
 export const REPORTS: Record<string, Report> = Object.fromEntries(
   [
     usersReport,
+
     stationsReport,
+
     activityReport,
+
     approvalOrdersReport,
+
     importJobsReport,
+
+    vehiclesReport,
+
+    noticesReport,
   ].map((r) => [r.key, r]),
 )

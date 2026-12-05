@@ -129,6 +129,35 @@ Plan changes: `docs/FEATv3.md` §11 Rev 2.2 note. The Vehicle Detail page moves 
 
 Known: `npm audit` on the API reports pre-existing advisories in `drizzle-orm` (<0.45.2) and `zod` (<4.6.6), and a moderate `uuid` advisory pulled in by `exceljs`. Each fix needs a major upgrade, so it is left for a dedicated dependency update.
 
+### v3.3 Police stage — 2026-12-05
+Exit check passed on Docker: using only the SHO account, a vehicle was registered in the wizard with four photos, cleared by TGPAU, given three notices (with service recorded, one through the notice-service import) and recommended as unclaimed. Claims (register → verify → Police Admin decision with an order → handover), scoping, imports with rollback and exports were also checked.
+
+**Database:** migration `0002_v3_3_police_stage` (applied at start-up). Vehicle source becomes `Traffic | LawAndOrder` taken from the station's wing, plus a collection nature (Seized, Abandoned, Deposited, Accident). The status set is replaced by the v3 lifecycle. Registration, engine number, model, year, fuel and owner details are now optional (abandoned vehicles). Claims are rebuilt (encrypted ID number, verification, decision order, handover). New `vehicle_documents` table links stored files to a vehicle.
+
+Server
+- **Vehicle API** (`/api/v1/vehicles`): scoped list with search and filters, dashboard summary with Traffic / L&O split and task counts, live duplicate check, register (SHO, own station), detail with allowed actions, history, edit (SHO before hand-off; Police Admin / Super Admin corrections need a reason), photos and documents, TGPAU result, notices (issue, service, owner response, printable PDF letter), unclaimed recommendation, notice board.
+- **Claims API** (`/api/v1/claims`): register, verify documents, decision by Police Admin through an approval order, handover, withdraw. Claimant ID numbers are encrypted with AES-256-GCM (`lib/crypto.ts`); only the last 4 characters are returned.
+- **Rules** in `lib/vehicle-stage.ts` (status labels, stage groups, notice schedule) and `lib/vehicles.ts` (scope, numbering, register, notice service). Every state change uses a conditional update, so two tabs cannot move the same vehicle twice.
+- **Scope:** SHO sees their station, Police Admin their zones, Super Admin all; auction-side roles only see vehicles after the hand-off. Other stations' duplicates are named but not linked.
+- **Uploads** take a purpose (`?purpose=vehicle_document`), each with its own permission; vehicle files can be read by anyone who can see the vehicle.
+- **Imports:** `vehicles` and `notice_service` types. Per-row errors now show the service's own message (duplicate, wrong stage). Rollback undoes row by row and keeps records already worked on, reporting why.
+- **Exports:** `vehicles` and `notices` reports.
+- Legacy v2 vehicle, collection-record, TGPAU, notice, unclaimed and claim routes removed; auction-stage routes moved to the new status names.
+
+Web
+- **SHO dashboard:** stage tiles and a "work waiting for you" panel (TGPAU checks, notices due, service to record, ready to recommend, claims to verify, handovers) that link to the queues.
+- **Register vehicle** (`/sho/register`): six steps with live duplicate check, camera capture for the four required photos, and a draft kept in the browser until submitted.
+- **Vehicles** list (`/sho/vehicles`, `/uv/vehicles`, `/admin/vehicles`) with search, stage and nature filters and the header source switch.
+- **Vehicle detail** (`/records/:id`, every role): lifecycle stepper, overview, photos and documents, TGPAU, notices (PDF, service, response), claims (verify, decide, hand over, withdraw), history; buttons follow the allowed actions; `?edit=1` opens the edit form.
+- **Queues:** TGPAU checks, Notice board (with filters and PDF), Unclaimed, Claims (SHO and Police Admin).
+- Shared vehicle building blocks in `src/components/VehicleCase.tsx`. SHO can open Station Imports; activity entries of type `vehicle` link to the vehicle.
+
+Plan changes: `docs/FEATv3.md` §11 Rev 2.3 note.
+
+Known: the web bundle passed Vite's 500 kB warning (500.5 kB); route-level code splitting is planned with the v3.7 clean-up.
+
+---
+
 ## [2.x] — `v2` branch
 
 Phases 01–10 (domain model, TGPAU, notices, unclaimed/proclamation, claims, RTO, auction proposals/events, finance, vehicle taxonomy, real-DB wiring, Docker). See `git log v2` for details; they were not recorded here at the time.

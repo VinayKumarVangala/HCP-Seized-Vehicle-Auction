@@ -195,6 +195,8 @@ Sizes: `sm`, `md`, `lg`
 #### Domain components (v3.2)
 - **ApprovalOrderForm / ApprovalOrderCard / ScannedCopyButton** (`src/components/ApprovalOrder.tsx`) — record, show and edit an offline approval order with a mandatory scanned copy. Reuse them on any decision screen that needs an order, passing `defaults.linkedType` / `linkedId`.
 
+- **Vehicle case blocks** (`src/components/VehicleCase.tsx`, v3.3) — status / stage / document labels, `CaseStatusBadge`, `caseLifecycle()` for `LifecycleStepper`, `FilePicker` (uploads with purpose `vehicle_document`; photos open the camera on phones), `PhotoThumb` (authorised image preview), `NoticePdfButton`, and the action forms: `TgpauModal`, `NoticeIssueModal`, `NoticeServiceModal`, `NoticeResponseModal`, `UnclaimedModal`, `ClaimRegisterModal`, `ClaimVerifyModal`, `ClaimHandoverModal`, `ClaimWithdrawModal`, `ClaimDecisionModal` (records the approval order, then applies it).
+
 #### Helpers (v3.2)
 - `src/shared/download.ts` — `saveBlob`, `saveCsv` (formula-injection safe, UTF-8 BOM), `formatBytes`.
 - `src/shared/entityLinks.ts` — `entityLink(role, entityType, entityId)`, the role-aware edit link used by the activity log and imports.
@@ -360,12 +362,25 @@ Routes are organized by role with guards:
 | ADMNoticeRules | `/adm-notice-rules` | Configurable compliance rules |
 | AdminUsers | `/adm-users` | Officer accounts + roles |
 
+### 8.7a Police stage (v3.3)
+
+| Screen | Route | Roles | Description |
+|--------|-------|-------|-------------|
+| SHODashboard | `/sho` | SHO | Stage tiles and work queues with counts |
+| VehicleRegister | `/sho/register` | SHO | Six-step registration with duplicate check, photos and a saved draft |
+| VehicleList | `/sho/vehicles`, `/uv/vehicles`, `/admin/vehicles` | SHO, Police Admin, Super Admin | Scoped vehicle register with filters |
+| VehicleDetail | `/records/:id` | All staff (scoped by the API) | Lifecycle, details, documents, TGPAU, notices, claims, history; `?edit=1`, `?tab=` |
+| TgpauQueue | `/sho/tgpau` | SHO | Vehicles waiting for a TGPAU result |
+| NoticeBoard | `/sho/notices` | SHO | Notice stage with next step, PDF and service recording |
+| UnclaimedQueue | `/sho/unclaimed` | SHO | Ready to recommend and recommended vehicles |
+| ClaimsScreen | `/sho/claims`, `/uv/claims` | SHO, Police Admin | Claims with verify / decide / hand over / withdraw |
+
 ### 8.8 Shared staff tools (v3.2)
 
 | Screen | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| ImportsHome | `/imports` | Super Admin, Auction Admin | Import types with template download and CSV upload; import history |
-| ImportJobScreen | `/imports/:id` | Super Admin, Auction Admin | Review, fix rows (Save & next), import, roll back; links to created records |
+| ImportsHome | `/imports` | Super Admin, Auction Admin, SHO | Import types with template download and CSV upload; import history |
+| ImportJobScreen | `/imports/:id` | Super Admin, Auction Admin, SHO | Review, fix rows (Save & next), import, roll back; links to created records |
 | ActivityLog | `/activity` | All staff | Scoped activity with filters, before/after detail and edit links |
 | ApprovalOrders | `/orders` | Police Admin, Auction Admin, Super Admin (read) | Approval order register; `?open=<id>` deep link |
 | ExportBuilder | `/exports` | All staff | Report, columns, filters, preview; CSV / XLSX / PDF download |

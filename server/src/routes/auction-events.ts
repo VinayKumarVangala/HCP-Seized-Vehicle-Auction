@@ -51,7 +51,8 @@ const createEventSchema = z.object({
 })
 
 router.post("/", requireAuth, validate(createEventSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+  if (!req.user)
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required")
   const data = req.body as z.infer<typeof createEventSchema>
 
   const year = new Date().getFullYear()
@@ -83,44 +84,64 @@ router.post("/", requireAuth, validate(createEventSchema), async (req, res) => {
 // Update event status
 
 const eventStatusSchema = z.object({
-  status: z.enum(["draft", "published", "live", "paused", "closed", "cancelled"]),
+  status: z.enum([
+    "draft",
+    "published",
+    "live",
+    "paused",
+    "closed",
+    "cancelled",
+  ]),
 })
 
-router.patch("/:id/status", requireAuth, validate(eventStatusSchema), async (req, res) => {
-  const { status } = req.body as z.infer<typeof eventStatusSchema>
-  const id = req.params.id as string
+router.patch(
+  "/:id/status",
+  requireAuth,
+  validate(eventStatusSchema),
+  async (req, res) => {
+    const { status } = req.body as z.infer<typeof eventStatusSchema>
+    const id = req.params.id as string
 
-  const [event] = await db
-    .select()
-    .from(auctionEvents)
-    .where(eq(auctionEvents.id, id))
-    .limit(1)
-  if (!event) throw new AppError(404, "NOT_FOUND", "Event not found")
+    const [event] = await db
+      .select()
+      .from(auctionEvents)
+      .where(eq(auctionEvents.id, id))
+      .limit(1)
+    if (!event) throw new AppError(404, "NOT_FOUND", "Event not found")
 
-  const [updated] = await db
-    .update(auctionEvents)
-    .set({ status, updatedAt: new Date() })
-    .where(eq(auctionEvents.id, id))
-    .returning()
+    const [updated] = await db
+      .update(auctionEvents)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(auctionEvents.id, id))
+      .returning()
 
-  // On live: advance lots to live
-  if (status === "live") {
-    await db
-      .update(auctionLots)
-      .set({ status: "live", updatedAt: new Date() })
-      .where(and(eq(auctionLots.auctionEventId, id), eq(auctionLots.status, "published")))
-    // Advance collection records to in_auction
-    const lots = await db.select().from(auctionLots).where(eq(auctionLots.auctionEventId, id))
-    for (const lot of lots) {
+    // On live: advance lots to live
+    if (status === "live") {
       await db
-        .update(vehicleCollectionRecords)
-        .set({ status: "in_auction", updatedAt: new Date() })
-        .where(eq(vehicleCollectionRecords.id, lot.collectionRecordId))
+        .update(auctionLots)
+        .set({ status: "live", updatedAt: new Date() })
+        .where(
+          and(
+            eq(auctionLots.auctionEventId, id),
+            eq(auctionLots.status, "published"),
+          ),
+        )
+      // Advance collection records to in_auction
+      const lots = await db
+        .select()
+        .from(auctionLots)
+        .where(eq(auctionLots.auctionEventId, id))
+      for (const lot of lots) {
+        await db
+          .update(vehicleCollectionRecords)
+          .set({ status: "in_auction", updatedAt: new Date() })
+          .where(eq(vehicleCollectionRecords.id, lot.collectionRecordId))
+      }
     }
-  }
 
-  res.json(updated)
-})
+    res.json(updated)
+  },
+)
 
 // ── Auction Lots ──────────────────────────────────────────────────────────────
 
@@ -145,10 +166,7 @@ router.get("/:eventId/lots/:lotId", requireAuth, async (req, res) => {
     .limit(1)
   if (!lot) throw new AppError(404, "NOT_FOUND", "Lot not found")
 
-  const lotBids = await db
-    .select()
-    .from(bids)
-    .where(eq(bids.lotId, lot.id))
+  const lotBids = await db.select().from(bids).where(eq(bids.lotId, lot.id))
 
   res.json({ ...lot, bids: lotBids })
 })
@@ -164,55 +182,73 @@ const createLotSchema = z.object({
   terms: z.string().optional(),
 })
 
-router.post("/:eventId/lots", requireAuth, validate(createLotSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
-  const data = req.body as z.infer<typeof createLotSchema>
-  const eventId = req.params.eventId as string
+router.post(
+  "/:eventId/lots",
+  requireAuth,
+  validate(createLotSchema),
+  async (req, res) => {
+    if (!req.user)
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+    const data = req.body as z.infer<typeof createLotSchema>
+    const eventId = req.params.eventId as string
 
-  const [event] = await db
-    .select()
-    .from(auctionEvents)
-    .where(eq(auctionEvents.id, eventId))
-    .limit(1)
-  if (!event) throw new AppError(404, "NOT_FOUND", "Event not found")
-  if (!["draft", "published"].includes(event.status)) {
-    throw new AppError(422, "WRONG_STATUS", "Can only add lots to draft/published events")
-  }
+    const [event] = await db
+      .select()
+      .from(auctionEvents)
+      .where(eq(auctionEvents.id, eventId))
+      .limit(1)
+    if (!event) throw new AppError(404, "NOT_FOUND", "Event not found")
+    if (!["draft", "published"].includes(event.status)) {
+      throw new AppError(
+        422,
+        "WRONG_STATUS",
+        "Can only add lots to draft/published events",
+      )
+    }
 
-  // Vehicle must be cp_approved
-  const [record] = await db
-    .select()
-    .from(vehicleCollectionRecords)
-    .where(eq(vehicleCollectionRecords.id, data.collectionRecordId))
-    .limit(1)
-  if (!record) throw new AppError(404, "NOT_FOUND", "Collection record not found")
-  if (record.status !== "cp_approved") {
-    throw new AppError(422, "WRONG_STATUS", `Vehicle must be cp_approved. Current: ${record.status}`)
-  }
+    // Vehicle must be cp_approved
+    const [record] = await db
+      .select()
+      .from(vehicleCollectionRecords)
+      .where(eq(vehicleCollectionRecords.id, data.collectionRecordId))
+      .limit(1)
+    if (!record)
+      throw new AppError(404, "NOT_FOUND", "Collection record not found")
+    if (record.status !== "auction_approved") {
+      throw new AppError(
+        422,
+        "WRONG_STATUS",
+        `Vehicle must be cp_approved. Current: ${record.status}`,
+      )
+    }
 
-  const lotCount = await db.select().from(auctionLots).where(eq(auctionLots.auctionEventId, eventId))
-  const lotSeq = String(lotCount.length + 1).padStart(3, "0")
-  const lotNumber = `${event.eventNumber}-L${lotSeq}`
+    const lotCount = await db
+      .select()
+      .from(auctionLots)
+      .where(eq(auctionLots.auctionEventId, eventId))
+    const lotSeq = String(lotCount.length + 1).padStart(3, "0")
+    const lotNumber = `${event.eventNumber}-L${lotSeq}`
 
-  const [created] = await db
-    .insert(auctionLots)
-    .values({
-      lotNumber,
-      auctionEventId: eventId,
-      collectionRecordId: data.collectionRecordId,
-      reservePrice: String(data.reservePrice),
-      startingBid: String(data.startingBid),
-      bidIncrement: String(data.bidIncrement),
-      status: "draft",
-      autoExtendMinutes: data.autoExtendMinutes ?? 5,
-      autoExtendWindowMinutes: data.autoExtendWindowMinutes ?? 5,
-      maxExtensions: data.maxExtensions ?? 3,
-      terms: data.terms ?? null,
-    })
-    .returning()
+    const [created] = await db
+      .insert(auctionLots)
+      .values({
+        lotNumber,
+        auctionEventId: eventId,
+        collectionRecordId: data.collectionRecordId,
+        reservePrice: String(data.reservePrice),
+        startingBid: String(data.startingBid),
+        bidIncrement: String(data.bidIncrement),
+        status: "draft",
+        autoExtendMinutes: data.autoExtendMinutes ?? 5,
+        autoExtendWindowMinutes: data.autoExtendWindowMinutes ?? 5,
+        maxExtensions: data.maxExtensions ?? 3,
+        terms: data.terms ?? null,
+      })
+      .returning()
 
-  res.status(201).json(created)
-})
+    res.status(201).json(created)
+  },
+)
 
 // ── Bids ──────────────────────────────────────────────────────────────────────
 
@@ -224,57 +260,64 @@ const placeBidSchema = z.object({
   maxBid: z.number().positive().optional(),
 })
 
-router.post("/:eventId/lots/:lotId/bids", requireAuth, validate(placeBidSchema), async (req, res) => {
-  const data = req.body as z.infer<typeof placeBidSchema>
-  const lotId = req.params.lotId as string
+router.post(
+  "/:eventId/lots/:lotId/bids",
+  requireAuth,
+  validate(placeBidSchema),
+  async (req, res) => {
+    const data = req.body as z.infer<typeof placeBidSchema>
+    const lotId = req.params.lotId as string
 
-  const [lot] = await db
-    .select()
-    .from(auctionLots)
-    .where(eq(auctionLots.id, lotId))
-    .limit(1)
-  if (!lot) throw new AppError(404, "NOT_FOUND", "Lot not found")
-  if (lot.status !== "live") throw new AppError(422, "NOT_LIVE", "Bidding is not open for this lot")
+    const [lot] = await db
+      .select()
+      .from(auctionLots)
+      .where(eq(auctionLots.id, lotId))
+      .limit(1)
+    if (!lot) throw new AppError(404, "NOT_FOUND", "Lot not found")
+    if (lot.status !== "live")
+      throw new AppError(422, "NOT_LIVE", "Bidding is not open for this lot")
 
-  const currentBid = lot.currentBid ? Number(lot.currentBid) : 0
-  const startingBid = Number(lot.startingBid)
-  const minRequired = currentBid > 0 ? currentBid + Number(lot.bidIncrement) : startingBid
+    const currentBid = lot.currentBid ? Number(lot.currentBid) : 0
+    const startingBid = Number(lot.startingBid)
+    const minRequired =
+      currentBid > 0 ? currentBid + Number(lot.bidIncrement) : startingBid
 
-  if (data.amount < minRequired) {
-    throw new AppError(422, "BID_TOO_LOW", `Minimum bid is ₹${minRequired}`)
-  }
+    if (data.amount < minRequired) {
+      throw new AppError(422, "BID_TOO_LOW", `Minimum bid is ₹${minRequired}`)
+    }
 
-  // Mark previous winning bid as outbid
-  await db
-    .update(bids)
-    .set({ status: "outbid" })
-    .where(and(eq(bids.lotId, lotId), eq(bids.status, "winning")))
+    // Mark previous winning bid as outbid
+    await db
+      .update(bids)
+      .set({ status: "outbid" })
+      .where(and(eq(bids.lotId, lotId), eq(bids.status, "winning")))
 
-  const [placed] = await db
-    .insert(bids)
-    .values({
-      lotId,
-      bidderId: data.bidderId,
-      bidderName: data.bidderName,
-      amount: String(data.amount),
-      status: "winning",
-      isAutoBid: data.isAutoBid ?? false,
-      maxBid: data.maxBid ? String(data.maxBid) : null,
-    })
-    .returning()
+    const [placed] = await db
+      .insert(bids)
+      .values({
+        lotId,
+        bidderId: data.bidderId,
+        bidderName: data.bidderName,
+        amount: String(data.amount),
+        status: "winning",
+        isAutoBid: data.isAutoBid ?? false,
+        maxBid: data.maxBid ? String(data.maxBid) : null,
+      })
+      .returning()
 
-  // Update lot's current bid
-  await db
-    .update(auctionLots)
-    .set({
-      currentBid: String(data.amount),
-      currentBidderId: data.bidderId,
-      updatedAt: new Date(),
-    })
-    .where(eq(auctionLots.id, lotId))
+    // Update lot's current bid
+    await db
+      .update(auctionLots)
+      .set({
+        currentBid: String(data.amount),
+        currentBidderId: data.bidderId,
+        updatedAt: new Date(),
+      })
+      .where(eq(auctionLots.id, lotId))
 
-  res.status(201).json(placed)
-})
+    res.status(201).json(placed)
+  },
+)
 
 // ── Lot result ────────────────────────────────────────────────────────────────
 
@@ -286,49 +329,63 @@ const lotResultSchema = z.object({
   unsoldReason: z.string().optional(),
 })
 
-router.post("/:eventId/lots/:lotId/result", requireAuth, validate(lotResultSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
-  const data = req.body as z.infer<typeof lotResultSchema>
-  const lotId = req.params.lotId as string
+router.post(
+  "/:eventId/lots/:lotId/result",
+  requireAuth,
+  validate(lotResultSchema),
+  async (req, res) => {
+    if (!req.user)
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+    const data = req.body as z.infer<typeof lotResultSchema>
+    const lotId = req.params.lotId as string
 
-  const [lot] = await db
-    .select()
-    .from(auctionLots)
-    .where(eq(auctionLots.id, lotId))
-    .limit(1)
-  if (!lot) throw new AppError(404, "NOT_FOUND", "Lot not found")
-  if (!["live", "closed"].includes(lot.status)) {
-    throw new AppError(422, "WRONG_STATUS", "Lot must be live or closed to record result")
-  }
+    const [lot] = await db
+      .select()
+      .from(auctionLots)
+      .where(eq(auctionLots.id, lotId))
+      .limit(1)
+    if (!lot) throw new AppError(404, "NOT_FOUND", "Lot not found")
+    if (!["live", "closed"].includes(lot.status)) {
+      throw new AppError(
+        422,
+        "WRONG_STATUS",
+        "Lot must be live or closed to record result",
+      )
+    }
 
-  const [lotResult] = await db
-    .insert(auctionLotResults)
-    .values({
-      lotId,
-      result: data.result,
-      finalAmount: data.finalAmount ? String(data.finalAmount) : null,
-      winnerBidderId: data.winnerBidderId ?? null,
-      winnerBidderName: data.winnerBidderName ?? null,
-      unsoldReason: data.unsoldReason ?? null,
-      recordedBy: req.user.sub,
-      recordedAt: new Date(),
-    })
-    .returning()
+    const [lotResult] = await db
+      .insert(auctionLotResults)
+      .values({
+        lotId,
+        result: data.result,
+        finalAmount: data.finalAmount ? String(data.finalAmount) : null,
+        winnerBidderId: data.winnerBidderId ?? null,
+        winnerBidderName: data.winnerBidderName ?? null,
+        unsoldReason: data.unsoldReason ?? null,
+        recordedBy: req.user.sub,
+        recordedAt: new Date(),
+      })
+      .returning()
 
-  // Close lot
-  await db
-    .update(auctionLots)
-    .set({ status: data.result === "sold" ? "sold" : "unsold", closedAt: new Date(), updatedAt: new Date() })
-    .where(eq(auctionLots.id, lotId))
+    // Close lot
+    await db
+      .update(auctionLots)
+      .set({
+        status: data.result === "sold" ? "sold" : "unsold",
+        closedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(auctionLots.id, lotId))
 
-  // Advance collection record
-  const nextStatus = data.result === "sold" ? "auctioned_sold" : "auctioned_unsold"
-  await db
-    .update(vehicleCollectionRecords)
-    .set({ status: nextStatus, updatedAt: new Date() })
-    .where(eq(vehicleCollectionRecords.id, lot.collectionRecordId))
+    // Advance collection record
+    const nextStatus = data.result === "sold" ? "sold" : "unsold"
+    await db
+      .update(vehicleCollectionRecords)
+      .set({ status: nextStatus, updatedAt: new Date() })
+      .where(eq(vehicleCollectionRecords.id, lot.collectionRecordId))
 
-  res.status(201).json(lotResult)
-})
+    res.status(201).json(lotResult)
+  },
+)
 
 export default router

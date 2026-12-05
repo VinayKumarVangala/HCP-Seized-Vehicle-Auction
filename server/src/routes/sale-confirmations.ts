@@ -30,7 +30,8 @@ function formatConfirmation(
 // ── List ──────────────────────────────────────────────────────────────────────
 
 router.get("/", requireAuth, async (req, res) => {
-  const { paymentStatus, lotId } = req.query as Record<string, string | undefined>
+  const { paymentStatus, lotId } =
+    req.query as Record<string, string | undefined>
 
   const rows = await db
     .select({ sc: saleConfirmations, lotNumber: auctionLots.lotNumber })
@@ -71,26 +72,37 @@ const createSchema = z.object({
 })
 
 router.post("/", requireAuth, validate(createSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+  if (!req.user)
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required")
   const data = req.body as z.infer<typeof createSchema>
 
-  const [lot] = await db.select().from(auctionLots).where(eq(auctionLots.id, data.lotId)).limit(1)
+  const [lot] = await db
+    .select()
+    .from(auctionLots)
+    .where(eq(auctionLots.id, data.lotId))
+    .limit(1)
   if (!lot) throw new AppError(404, "NOT_FOUND", "Lot not found")
-  if (lot.status !== "sold") throw new AppError(422, "WRONG_STATUS", "Lot must be sold")
+  if (lot.status !== "sold")
+    throw new AppError(422, "WRONG_STATUS", "Lot must be sold")
 
   const existing = await db
     .select({ id: saleConfirmations.id })
     .from(saleConfirmations)
     .where(eq(saleConfirmations.lotId, data.lotId))
     .limit(1)
-  if (existing.length > 0) throw new AppError(409, "ALREADY_EXISTS", "Confirmation already exists")
+  if (existing.length > 0)
+    throw new AppError(409, "ALREADY_EXISTS", "Confirmation already exists")
 
   const [lotResult] = await db
     .select()
     .from(auctionLotResults)
     .where(eq(auctionLotResults.lotId, data.lotId))
     .limit(1)
-  if (!lotResult?.winnerBidderId || !lotResult.winnerBidderName || !lotResult.finalAmount) {
+  if (
+    !lotResult?.winnerBidderId ||
+    !lotResult.winnerBidderName ||
+    !lotResult.finalAmount
+  ) {
     throw new AppError(422, "NO_WINNER", "Winner details not in lot result")
   }
 
@@ -110,7 +122,8 @@ router.post("/", requireAuth, validate(createSchema), async (req, res) => {
     })
     .returning()
 
-  if (!created) throw new AppError(500, "INSERT_FAILED", "Failed to create confirmation")
+  if (!created)
+    throw new AppError(500, "INSERT_FAILED", "Failed to create confirmation")
   res.status(201).json(formatConfirmation(created, lot.lotNumber))
 })
 
@@ -122,7 +135,8 @@ const paySchema = z.object({
 })
 
 router.post("/:id/pay", requireAuth, validate(paySchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+  if (!req.user)
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required")
   const data = req.body as z.infer<typeof paySchema>
   const id = req.params.id as string
 
@@ -134,7 +148,11 @@ router.post("/:id/pay", requireAuth, validate(paySchema), async (req, res) => {
     .limit(1)
   if (!row) throw new AppError(404, "NOT_FOUND", "Sale confirmation not found")
   if (!["pending", "overdue"].includes(row.sc.paymentStatus)) {
-    throw new AppError(422, "WRONG_STATUS", "Confirmation is not pending or overdue")
+    throw new AppError(
+      422,
+      "WRONG_STATUS",
+      "Confirmation is not pending or overdue",
+    )
   }
 
   const [updated] = await db
@@ -158,41 +176,52 @@ const defaultSchema = z.object({
   action: z.enum(["offered_to_h2", "relisted", "cancelled"]),
 })
 
-router.post("/:id/default", requireAuth, validate(defaultSchema), async (req, res) => {
-  if (!req.user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
-  const data = req.body as z.infer<typeof defaultSchema>
-  const id = req.params.id as string
+router.post(
+  "/:id/default",
+  requireAuth,
+  validate(defaultSchema),
+  async (req, res) => {
+    if (!req.user)
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+    const data = req.body as z.infer<typeof defaultSchema>
+    const id = req.params.id as string
 
-  const [row] = await db
-    .select({ sc: saleConfirmations, lot: auctionLots })
-    .from(saleConfirmations)
-    .innerJoin(auctionLots, eq(auctionLots.id, saleConfirmations.lotId))
-    .where(eq(saleConfirmations.id, id))
-    .limit(1)
-  if (!row) throw new AppError(404, "NOT_FOUND", "Sale confirmation not found")
-  if (!["pending", "overdue"].includes(row.sc.paymentStatus)) {
-    throw new AppError(422, "WRONG_STATUS", "Confirmation is not pending or overdue")
-  }
+    const [row] = await db
+      .select({ sc: saleConfirmations, lot: auctionLots })
+      .from(saleConfirmations)
+      .innerJoin(auctionLots, eq(auctionLots.id, saleConfirmations.lotId))
+      .where(eq(saleConfirmations.id, id))
+      .limit(1)
+    if (!row)
+      throw new AppError(404, "NOT_FOUND", "Sale confirmation not found")
+    if (!["pending", "overdue"].includes(row.sc.paymentStatus)) {
+      throw new AppError(
+        422,
+        "WRONG_STATUS",
+        "Confirmation is not pending or overdue",
+      )
+    }
 
-  if (data.action === "relisted") {
-    await db
-      .update(vehicleCollectionRecords)
-      .set({ status: "rto_inspected", updatedAt: new Date() })
-      .where(eq(vehicleCollectionRecords.id, row.lot.collectionRecordId))
-  }
+    if (data.action === "relisted") {
+      await db
+        .update(vehicleCollectionRecords)
+        .set({ status: "unsold", updatedAt: new Date() })
+        .where(eq(vehicleCollectionRecords.id, row.lot.collectionRecordId))
+    }
 
-  const [updated] = await db
-    .update(saleConfirmations)
-    .set({
-      paymentStatus: "defaulted",
-      defaultedAt: new Date(),
-      defaultAction: data.action,
-    })
-    .where(eq(saleConfirmations.id, id))
-    .returning()
+    const [updated] = await db
+      .update(saleConfirmations)
+      .set({
+        paymentStatus: "defaulted",
+        defaultedAt: new Date(),
+        defaultAction: data.action,
+      })
+      .where(eq(saleConfirmations.id, id))
+      .returning()
 
-  if (!updated) throw new AppError(500, "UPDATE_FAILED", "Update failed")
-  res.json(formatConfirmation(updated, row.lot.lotNumber))
-})
+    if (!updated) throw new AppError(500, "UPDATE_FAILED", "Update failed")
+    res.json(formatConfirmation(updated, row.lot.lotNumber))
+  },
+)
 
 export default router

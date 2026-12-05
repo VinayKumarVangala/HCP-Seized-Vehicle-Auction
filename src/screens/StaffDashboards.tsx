@@ -6,18 +6,26 @@
  */
 
 import { useCallback, useEffect, useState } from "react"
+
 import { Link } from "react-router-dom"
+
 import { useAuth } from "../contexts/AuthContext"
+
 import { useOrg } from "../contexts/OrgContext"
+
 import { ROLE_LABELS, ROLE_SHORT_LABELS } from "../nav"
+
 import { errorMessage, staffApi } from "../api/service"
+
 import type {
   ActivityRecord,
   ManagedUser,
   RoleCode,
   StationRecord,
 } from "../api/types"
+
 import { ROLE_CODES } from "../api/types"
+
 import {
   Alert,
   Badge,
@@ -27,18 +35,24 @@ import {
   PageHeader,
   Spinner,
 } from "../shared/ui"
+
 import { formatDateTime, formatRelative, WING_LABELS } from "../shared/format"
 
 /* ------------------------------------------------------------------ */
+
 /* Building blocks                                                    */
+
 /* ------------------------------------------------------------------ */
 
 const ScopeCard = () => {
   const { user } = useAuth()
+
   const { zoneScopeLabel, zones, loading } = useOrg()
+
   if (!user) return null
 
   let scope: React.ReactNode
+
   if (user.role === "SHO") {
     scope = (
       <>
@@ -91,20 +105,27 @@ const ScopeCard = () => {
 
 const RecentActivity = ({
   title = "Recent activity",
+
   limit = 8,
 }: {
   title?: string
+
   limit?: number
 }) => {
   const [rows, setRows] = useState<ActivityRecord[]>([])
+
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
+
     setError(null)
+
     try {
       const res = await staffApi.activity({ limit })
+
       setRows(res.data)
     } catch (err) {
       setError(errorMessage(err, "Could not load activity."))
@@ -208,7 +229,9 @@ const RoleDashboard = ({
   queues: { label: string, phase: string }[]
 }) => {
   const { user } = useAuth()
+
   if (!user) return null
+
   return (
     <div>
       <PageHeader
@@ -229,26 +252,20 @@ const RoleDashboard = ({
 }
 
 /* ------------------------------------------------------------------ */
-/* Role dashboards                                                    */
-/* ------------------------------------------------------------------ */
 
-export const SHODashboard = () => (
-  <RoleDashboard
-    queues={[
-      { label: "Register vehicles and station imports", phase: "Police stage" },
-      { label: "TGPAU checks and three notices", phase: "Police stage" },
-      { label: "Unclaimed recommendations", phase: "Police stage" },
-      { label: "Claims to verify and hand over", phase: "Police stage" },
-    ]}
-  />
-)
+/* Role dashboards                                                    */
+
+/* ------------------------------------------------------------------ */
 
 export const PoliceAdminDashboard = () => (
   <RoleDashboard
     queues={[
       { label: "Station heatmap and city register", phase: "UV Cell" },
+
       { label: "Proclamation batches and CP orders", phase: "UV Cell" },
+
       { label: "Claim period monitor and decisions", phase: "UV Cell" },
+
       { label: "Court holds", phase: "UV Cell" },
     ]}
   />
@@ -258,7 +275,9 @@ export const RTODashboard = () => (
   <RoleDashboard
     queues={[
       { label: "Assigned inspection batches", phase: "Auction stage" },
+
       { label: "Scrap / Roadworthy classification", phase: "Auction stage" },
+
       { label: "Scrap and Roadworthy CSV imports", phase: "Auction stage" },
     ]}
   />
@@ -268,8 +287,11 @@ export const AuctionInchargeDashboard = () => (
   <RoleDashboard
     queues={[
       { label: "Re-claims after proclamation", phase: "Auction stage" },
+
       { label: "Lot results entry", phase: "Auction stage" },
+
       { label: "Payments and handover", phase: "Auction stage" },
+
       { label: "Scrap disposal", phase: "Auction stage" },
     ]}
   />
@@ -277,7 +299,9 @@ export const AuctionInchargeDashboard = () => (
 
 export const AuctionAdminDashboard = () => {
   const { user } = useAuth()
+
   if (!user) return null
+
   return (
     <div>
       <PageHeader
@@ -298,11 +322,15 @@ export const AuctionAdminDashboard = () => {
           <UpcomingWork
             items={[
               { label: "RTO forwarding batches", phase: "Auction stage" },
+
               {
                 label: "Auction proposals and CP approval",
+
                 phase: "Auction stage",
               },
+
               { label: "Auction events and catalogue", phase: "Auction stage" },
+
               { label: "Payment verification", phase: "Auction stage" },
             ]}
           />
@@ -316,40 +344,59 @@ export const AuctionAdminDashboard = () => {
 }
 
 /* ------------------------------------------------------------------ */
+
 /* Super Admin                                                        */
+
 /* ------------------------------------------------------------------ */
 
 interface AdminStats {
   users: ManagedUser[]
+
   totalUsers: number
+
   stations: StationRecord[]
+
   failedLogins: number
 }
 
 export const SuperAdminDashboard = () => {
   const { user } = useAuth()
+
   const [stats, setStats] = useState<AdminStats | null>(null)
+
   const [loading, setLoading] = useState(true)
+
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
+
     setError(null)
+
     try {
       const since = new Date(Date.now() - 24 * 3600_000).toISOString()
+
       const [users, stations, failed] = await Promise.all([
         staffApi.listUsers({ limit: 200 }),
+
         staffApi.listStations({ includeInactive: true }),
+
         staffApi.activity({
           action: "auth.login.failed",
+
           limit: 1,
+
           from: since,
         }),
       ])
+
       setStats({
         users: users.data,
+
         totalUsers: users.total,
+
         stations,
+
         failedLogins: failed.total,
       })
     } catch (err) {
@@ -366,13 +413,18 @@ export const SuperAdminDashboard = () => {
   if (!user) return null
 
   const now = Date.now()
+
   const active = stats?.users.filter((u) => u.status === "active") ?? []
+
   const locked =
     stats?.users.filter(
       (u) => u.lockedUntil && new Date(u.lockedUntil).getTime() > now,
     ) ?? []
+
   const inactive = stats?.users.filter((u) => u.status !== "active") ?? []
+
   const activeStations = stats?.stations.filter((s) => s.isActive) ?? []
+
   const traffic = activeStations.filter((s) => s.wing === "Traffic").length
 
   return (

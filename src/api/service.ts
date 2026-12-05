@@ -23,6 +23,24 @@ import type {
   ImportJobSummary,
   ImportApplyResult,
   StoredFileInfo,
+  CaseHistoryEntry,
+  ClaimInput,
+  ClaimRecord,
+  DuplicateHit,
+  NoticeBoardRow,
+  NoticeIssueInput,
+  NoticeRecord,
+  ServiceResultInput,
+  TgpauInput,
+  TgpauRecord,
+  VehicleCaseDetail,
+  VehicleCaseFilters,
+  VehicleCaseRow,
+  VehicleDocumentCategory,
+  VehicleDocumentInfo,
+  VehicleEditInput,
+  VehicleRegisterInput,
+  VehicleSummary,
   ApprovalOrder,
   ApprovalOrderInput,
   ApprovalOrderFilters,
@@ -259,11 +277,17 @@ export class ApiService implements ServiceMethods {
     if (this.useMock) {
       return {
         id: `v-${Date.now()}`,
+
         ...data,
+
         images: [],
+
         vahanVerified: false,
+
         cctnsVerified: false,
+
         createdAt: new Date().toISOString(),
+
         updatedAt: new Date().toISOString(),
       } as Vehicle
     }
@@ -731,6 +755,7 @@ export class ApiService implements ServiceMethods {
 
     const res = await authFetch(
       `${API_BASE}/lots/${lotId}/court-hold/release`,
+
       {
         method: "POST",
 
@@ -1257,7 +1282,9 @@ export class ApiService implements ServiceMethods {
 
       body: JSON.stringify({
         clearanceStatus,
+
         clearanceApprovedByName,
+
         clearanceNotes,
       }),
     })
@@ -1311,6 +1338,7 @@ export class ApiService implements ServiceMethods {
 
   async confirmNoticeService(
     id: string,
+
     data: NoticeServiceInput,
   ): Promise<Notice> {
     if (this.useMock) throw new Error("Notices require real backend")
@@ -1328,6 +1356,7 @@ export class ApiService implements ServiceMethods {
 
   async recordOwnerResponse(
     id: string,
+
     data: OwnerResponseInput,
   ): Promise<Notice> {
     if (this.useMock) throw new Error("Notices require real backend")
@@ -1365,19 +1394,25 @@ export class ApiService implements ServiceMethods {
         schedule: [
           {
             sequence: 1,
+
             issueDate: base.toISOString(),
+
             dueDate: new Date(base.getTime() + 7 * 86400000).toISOString(),
           },
 
           {
             sequence: 2,
+
             issueDate: n2.toISOString(),
+
             dueDate: new Date(n2.getTime() + 7 * 86400000).toISOString(),
           },
 
           {
             sequence: 3,
+
             issueDate: n3.toISOString(),
+
             dueDate: new Date(n3.getTime() + 7 * 86400000).toISOString(),
           },
         ],
@@ -1420,9 +1455,13 @@ export class ApiService implements ServiceMethods {
 
         checks: {
           shoApproved: false,
+
           tgpauCleared: false,
+
           noticeCount: 0,
+
           noticesComplete: false,
+
           ownerResponseBlocking: false,
         },
 
@@ -1490,6 +1529,7 @@ export class ApiService implements ServiceMethods {
 
     const res = await authFetch(
       `${V1}/unclaimed-classifications/${id}/revoke`,
+
       {
         method: "PATCH",
 
@@ -1558,6 +1598,7 @@ export class ApiService implements ServiceMethods {
 
     const res = await authFetch(
       `${V1}/proclamation-batches/${batchId}/vehicles`,
+
       {
         method: "POST",
 
@@ -1587,6 +1628,7 @@ export class ApiService implements ServiceMethods {
 
     await authFetch(
       `${V1}/proclamation-batches/${batchId}/vehicles/${collectionRecordId}`,
+
       {
         method: "DELETE",
       },
@@ -1602,6 +1644,7 @@ export class ApiService implements ServiceMethods {
 
     const res = await authFetch(
       `${V1}/proclamation-batches/${batchId}/status`,
+
       {
         method: "PATCH",
 
@@ -1680,7 +1723,9 @@ export class ApiService implements ServiceMethods {
 
   private async claimPatch(
     id: string,
+
     endpoint: string,
+
     body?: object,
   ): Promise<import("./types").OwnershipClaim> {
     if (this.useMock) throw new Error("Mock mode — use real API")
@@ -1714,6 +1759,7 @@ export class ApiService implements ServiceMethods {
 
   async recordCommitteeDecision(
     id: string,
+
     data: import("./types").CommitteeDecisionInput,
   ) {
     return this.claimPatch(id, "committee-decision", data)
@@ -1725,6 +1771,7 @@ export class ApiService implements ServiceMethods {
 
   async recordDCPDecision(
     id: string,
+
     data: import("./types").DCPDecisionInput,
   ) {
     return this.claimPatch(id, "dcp-decision", data)
@@ -1784,12 +1831,14 @@ export class ApiService implements ServiceMethods {
 
   async addVehicleToRTOBatch(
     batchId: string,
+
     collectionRecordId: string,
   ): Promise<import("./types").RTOForwardingBatchVehicle> {
     if (this.useMock) throw new Error("Not implemented in mock")
 
     const res = await authFetch(
       `${V1}/rto/forwarding-batches/${batchId}/vehicles`,
+
       {
         method: "POST",
 
@@ -1812,6 +1861,7 @@ export class ApiService implements ServiceMethods {
 
   async getRTOInspections(filters?: {
     collectionRecordId?: string
+
     forwardingBatchId?: string
   }): Promise<import("./types").RTOInspection[]> {
     if (this.useMock) return []
@@ -1857,12 +1907,14 @@ export class ApiService implements ServiceMethods {
 
   async issueRTOCertificate(
     inspectionId: string,
+
     data: import("./types").RTOCertificateInput,
   ): Promise<import("./types").RTOInspection> {
     if (this.useMock) throw new Error("Not implemented in mock")
 
     const res = await authFetch(
       `${V1}/rto/inspections/${inspectionId}/certificate`,
+
       {
         method: "PATCH",
 
@@ -1942,13 +1994,16 @@ export class ApiService implements ServiceMethods {
 
   async addVehicleToProposal(
     proposalId: string,
+
     collectionRecordId: string,
+
     reservePrice: number,
   ): Promise<import("./types").AuctionProposalVehicle> {
     if (this.useMock) throw new Error("Not implemented in mock")
 
     const res = await authFetch(
       `${V1}/auction-proposals/${proposalId}/vehicles`,
+
       {
         method: "POST",
 
@@ -1971,12 +2026,14 @@ export class ApiService implements ServiceMethods {
 
   async removeVehicleFromProposal(
     proposalId: string,
+
     collectionRecordId: string,
   ): Promise<void> {
     if (this.useMock) return
 
     await authFetch(
       `${V1}/auction-proposals/${proposalId}/vehicles/${collectionRecordId}`,
+
       {
         method: "DELETE",
       },
@@ -1985,12 +2042,14 @@ export class ApiService implements ServiceMethods {
 
   async updateAuctionProposalStatus(
     proposalId: string,
+
     data: import("./types").AuctionProposalStatusUpdateInput,
   ): Promise<import("./types").AuctionProposal> {
     if (this.useMock) throw new Error("Not implemented in mock")
 
     const res = await authFetch(
       `${V1}/auction-proposals/${proposalId}/status`,
+
       {
         method: "PATCH",
 
@@ -2056,6 +2115,7 @@ export class ApiService implements ServiceMethods {
 
   async updateAuctionEventStatus(
     eventId: string,
+
     status: import("./types").AuctionEventStatus,
   ): Promise<import("./types").AuctionEvent> {
     if (this.useMock) throw new Error("Not implemented in mock")
@@ -2082,6 +2142,7 @@ export class ApiService implements ServiceMethods {
 
   async createAuctionLot(
     eventId: string,
+
     data: import("./types").AuctionLotCreateInput2,
   ): Promise<import("./types").AuctionLotRecord> {
     if (this.useMock) throw new Error("Not implemented in mock")
@@ -2107,13 +2168,16 @@ export class ApiService implements ServiceMethods {
 
   async recordLotResult(
     eventId: string,
+
     lotId: string,
+
     data: import("./types").AuctionLotResultInput,
   ): Promise<unknown> {
     if (this.useMock) throw new Error("Not implemented in mock")
 
     const res = await authFetch(
       `${V1}/auction-events/${eventId}/lots/${lotId}/result`,
+
       {
         method: "POST",
 
@@ -2156,8 +2220,11 @@ export class ApiError extends Error {
 
   constructor(
     status: number,
+
     code: string,
+
     message: string,
+
     details?: Record<string, string[]>,
   ) {
     super(message)
@@ -2200,6 +2267,7 @@ function toQuery(params: object): string {
 
 async function request<T>(
   path: string,
+
   init?: RequestInit & { json?: unknown },
 ): Promise<T> {
   let res: Response
@@ -2213,7 +2281,9 @@ async function request<T>(
   } catch {
     throw new ApiError(
       0,
+
       "NETWORK_ERROR",
+
       "Cannot reach the server. Check your connection and try again.",
     )
   }
@@ -2265,7 +2335,9 @@ function fileNameFrom(res: Response, fallback: string): string {
 
 async function requestFile(
   path: string,
+
   fallbackName: string,
+
   init?: RequestInit & { json?: unknown },
 ): Promise<DownloadedFile> {
   let res: Response
@@ -2279,7 +2351,9 @@ async function requestFile(
   } catch {
     throw new ApiError(
       0,
+
       "NETWORK_ERROR",
+
       "Cannot reach the server. Check your connection and try again.",
     )
   }
@@ -2294,8 +2368,11 @@ async function requestFile(
 
   throw new ApiError(
     res.status,
+
     body.code ?? "HTTP_ERROR",
+
     body.message ?? `Request failed (${res.status})`,
+
     body.details,
   )
 }
@@ -2339,18 +2416,21 @@ export const staffApi = {
   createUser: (input: UserInput) =>
     request<{ user: User, temporaryPassword: string }>("/users", {
       method: "POST",
+
       json: input,
     }),
 
   updateUser: (id: string, input: UserInput) =>
     request<User>(`/users/${encodeURIComponent(id)}`, {
       method: "PATCH",
+
       json: input,
     }),
 
   resetUserPassword: (id: string) =>
     request<{ temporaryPassword: string }>(
       `/users/${encodeURIComponent(id)}/reset-password`,
+
       {
         method: "POST",
       },
@@ -2377,6 +2457,7 @@ export const staffApi = {
   updateStation: (id: string, input: StationInput) =>
     request<StationRecord>(`/police-stations/${encodeURIComponent(id)}`, {
       method: "PATCH",
+
       json: input,
     }),
 
@@ -2387,6 +2468,7 @@ export const staffApi = {
   updateSetting: (key: string, value: string) =>
     request<SystemSetting>(`/system-config/${encodeURIComponent(key)}`, {
       method: "PUT",
+
       json: { value },
     }),
 
@@ -2402,12 +2484,14 @@ export const staffApi = {
   importTemplate: (type: string) =>
     requestFile(
       `/imports/${encodeURIComponent(type)}/template`,
+
       `svams-${type}-template.csv`,
     ),
 
   previewImport: (type: string, fileName: string, content: string) =>
     request<ImportJob>(`/imports/${encodeURIComponent(type)}/preview`, {
       method: "POST",
+
       json: { fileName, content },
     }),
 
@@ -2420,12 +2504,14 @@ export const staffApi = {
   updateImportRow: (id: string, rowNo: number, data: Record<string, string>) =>
     request<ImportJob>(
       `/imports/jobs/${encodeURIComponent(id)}/rows/${rowNo}`,
+
       { method: "PUT", json: { data } },
     ),
 
   applyImport: (id: string, includeWarnings: boolean, rowNos?: number[]) =>
     request<ImportApplyResult>(
       `/imports/jobs/${encodeURIComponent(id)}/apply`,
+
       {
         method: "POST",
 
@@ -2445,14 +2531,19 @@ export const staffApi = {
 
   // Files and approval orders (FEATv3 §7.4–7.5)
 
-  uploadFile: async (file: File): Promise<StoredFileInfo> =>
-    request<StoredFileInfo>("/files", {
+  uploadFile: async (
+    file: File,
+
+    purpose: "approval_order" | "vehicle_document" = "approval_order",
+  ): Promise<StoredFileInfo> =>
+    request<StoredFileInfo>(`/files?purpose=${purpose}`, {
       method: "POST",
 
       body: file,
 
       headers: {
         "Content-Type": "application/octet-stream",
+
         "X-File-Name": encodeURIComponent(file.name),
       },
     }),
@@ -2472,7 +2563,184 @@ export const staffApi = {
   updateApprovalOrder: (id: string, input: Partial<ApprovalOrderInput>) =>
     request<ApprovalOrder>(`/approval-orders/${encodeURIComponent(id)}`, {
       method: "PATCH",
+
       json: input,
+    }),
+
+  // Vehicle cases (FEATv3 §3, §5.1)
+
+  vehicles: (filters: VehicleCaseFilters = {}) =>
+    request<Paginated<VehicleCaseRow>>(`/vehicles${toQuery(filters)}`),
+
+  vehicleSummary: () => request<VehicleSummary>("/vehicles/summary"),
+
+  noticeBoard: () =>
+    request<{
+      data: NoticeBoardRow[]
+      settings: { intervalDays: number, basis: "issue" | "service" }
+    }>(
+      "/vehicles/board",
+    ),
+
+  vehicleDuplicates: (ids: {
+    registrationNumber?: string
+    chassisNumber?: string
+    engineNumber?: string
+    excludeId?: string
+  }) =>
+    request<{ data: DuplicateHit[] }>(`/vehicles/duplicates${toQuery(ids)}`),
+
+  registerVehicle: (input: VehicleRegisterInput) =>
+    request<{ id: string, collectionNumber: string, status: string }>(
+      "/vehicles",
+      { method: "POST", json: input },
+    ),
+
+  vehicle: (id: string) =>
+    request<VehicleCaseDetail>(`/vehicles/${encodeURIComponent(id)}`),
+
+  vehicleHistory: (id: string) =>
+    request<{ data: CaseHistoryEntry[] }>(
+      `/vehicles/${encodeURIComponent(id)}/history`,
+    ),
+
+  updateVehicle: (id: string, input: VehicleEditInput) =>
+    request<{ id: string, changed: string[] }>(
+      `/vehicles/${encodeURIComponent(id)}`,
+      { method: "PATCH", json: input },
+    ),
+
+  addVehicleDocuments: (
+    id: string,
+    documents: { fileId: string, category: VehicleDocumentCategory }[],
+  ) =>
+    request<{ data: VehicleDocumentInfo[] }>(
+      `/vehicles/${encodeURIComponent(id)}/documents`,
+      {
+        method: "POST",
+
+        json: { documents },
+      },
+    ),
+
+  removeVehicleDocument: (id: string, docId: string) =>
+    request<{ data: VehicleDocumentInfo[] }>(
+      `/vehicles/${encodeURIComponent(id)}/documents/${encodeURIComponent(docId)}`,
+
+      { method: "DELETE" },
+    ),
+
+  recordTgpau: (id: string, input: TgpauInput) =>
+    request<{ status: string, verification: TgpauRecord }>(
+      `/vehicles/${encodeURIComponent(id)}/tgpau`,
+      {
+        method: "POST",
+
+        json: input,
+      },
+    ),
+
+  issueNotice: (id: string, input: NoticeIssueInput) =>
+    request<NoticeRecord>(`/vehicles/${encodeURIComponent(id)}/notices`, {
+      method: "POST",
+      json: input,
+    }),
+
+  recordNoticeService: (id: string, seq: number, input: ServiceResultInput) =>
+    request<NoticeRecord>(
+      `/vehicles/${encodeURIComponent(id)}/notices/${seq}/service`,
+      {
+        method: "POST",
+
+        json: input,
+      },
+    ),
+
+  recordNoticeResponse: (
+    id: string,
+
+    seq: number,
+
+    input: {
+      ownerResponseStatus: "owner_responded" | "dispute_raised"
+      responseDate: string
+      notes: string
+    },
+  ) =>
+    request<NoticeRecord>(
+      `/vehicles/${encodeURIComponent(id)}/notices/${seq}/response`,
+      {
+        method: "POST",
+
+        json: input,
+      },
+    ),
+
+  noticePdf: (id: string, seq: number) =>
+    requestFile(
+      `/vehicles/${encodeURIComponent(id)}/notices/${seq}/pdf`,
+      `notice-${seq}.pdf`,
+    ),
+
+  recommendUnclaimed: (id: string, notes: string) =>
+    request<{ status: string }>(
+      `/vehicles/${encodeURIComponent(id)}/unclaimed`,
+      { method: "POST", json: { notes } },
+    ),
+
+  // Ownership claims
+
+  claims: (
+    filters: {
+      q?: string
+      status?: string
+      open?: "true"
+      caseId?: string
+      page?: number
+      limit?: number
+    } = {},
+  ) => request<Paginated<ClaimRecord>>(`/claims${toQuery(filters)}`),
+
+  registerClaim: (input: ClaimInput) =>
+    request<ClaimRecord>("/claims", { method: "POST", json: input }),
+
+  verifyClaim: (
+    id: string,
+    input: {
+      outcome: "verified" | "discrepancy" | "documents_pending"
+      notes: string
+      documents: string[]
+    },
+  ) =>
+    request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/verify`, {
+      method: "POST",
+      json: input,
+    }),
+
+  decideClaim: (id: string, approvalOrderId: string) =>
+    request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/decision`, {
+      method: "POST",
+      json: { approvalOrderId },
+    }),
+
+  handoverClaim: (
+    id: string,
+    input: {
+      handoverDate: string
+      handoverRef: string
+      notes?: string
+      receiptFileId?: string
+    },
+  ) =>
+    request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/handover`, {
+      method: "POST",
+      json: input,
+    }),
+
+  withdrawClaim: (id: string, reason: string) =>
+    request<ClaimRecord>(`/claims/${encodeURIComponent(id)}/withdraw`, {
+      method: "POST",
+      json: { reason },
     }),
 
   // Export builder (FEATv3 §7.8)
@@ -2485,6 +2753,7 @@ export const staffApi = {
   downloadReport: (req: ExportRequest, format: ExportFormat) =>
     requestFile("/exports/download", `svams-${req.report}.${format}`, {
       method: "POST",
+
       json: { ...req, format },
     }),
 }
@@ -2493,6 +2762,7 @@ export const staffApi = {
 
 export function errorMessage(
   err: unknown,
+
   fallback = "Something went wrong. Please try again.",
 ): string {
   if (err instanceof ApiError || err instanceof Error)

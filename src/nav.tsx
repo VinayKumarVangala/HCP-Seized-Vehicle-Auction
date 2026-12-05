@@ -12,6 +12,12 @@ import type { RoleCode } from "./api/types"
 import {
   Activity,
   Building2,
+  Car,
+  CheckCircle,
+  FileText,
+  PlusCircle,
+  ShieldCheck,
+  ArchiveIcon,
   Download,
   FileCheckIcon,
   LayoutDashboard,
@@ -154,6 +160,16 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
     imports,
 
     {
+      label: "Vehicles",
+
+      route: "admin/vehicles",
+
+      icon: Car,
+
+      section: "Records",
+    },
+
+    {
       label: "Police Stations",
 
       route: "admin/stations",
@@ -180,9 +196,76 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
     exportsItem,
   ],
 
-  SHO: [dashboard("sho"), activity, exportsItem],
+  SHO: [
+    dashboard("sho"),
 
-  PoliceAdmin: [dashboard("uv"), orders, activity, exportsItem],
+    {
+      label: "Vehicles",
+      route: "sho/vehicles",
+      icon: Car,
+      section: "Vehicles",
+    },
+
+    {
+      label: "Register Vehicle",
+      route: "sho/register",
+      icon: PlusCircle,
+      section: "Vehicles",
+    },
+
+    {
+      label: "TGPAU Checks",
+      route: "sho/tgpau",
+      icon: ShieldCheck,
+      section: "Work",
+    },
+
+    {
+      label: "Notice Board",
+      route: "sho/notices",
+      icon: FileText,
+      section: "Work",
+    },
+
+    {
+      label: "Unclaimed",
+      route: "sho/unclaimed",
+      icon: ArchiveIcon,
+      section: "Work",
+    },
+
+    {
+      label: "Claims",
+      route: "sho/claims",
+      icon: CheckCircle,
+      section: "Work",
+    },
+
+    { ...imports, label: "Station Imports", section: "Records" },
+
+    activity,
+
+    exportsItem,
+  ],
+
+  PoliceAdmin: [
+    dashboard("uv"),
+
+    { label: "Vehicles", route: "uv/vehicles", icon: Car, section: "Vehicles" },
+
+    {
+      label: "Claims",
+      route: "uv/claims",
+      icon: CheckCircle,
+      section: "Vehicles",
+    },
+
+    orders,
+
+    activity,
+
+    exportsItem,
+  ],
 
   RTOInspector: [dashboard("rto"), activity, exportsItem],
 
@@ -284,6 +367,7 @@ export const NavProvider = ({ children }: { children: React.ReactNode }) => {
         // storage unavailable (private mode) — preference is session-only
       }
     },
+
     [],
   )
 
