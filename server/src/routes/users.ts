@@ -1,4 +1,4 @@
-// Users and access (Super Admin: all roles; Auction Admin: Auction Incharge and RTO Inspector)
+// Users and access (Super Admin: all roles; Auction Admin: Auction Incharge and Auction Inspector)
 
 import { Router } from "express"
 

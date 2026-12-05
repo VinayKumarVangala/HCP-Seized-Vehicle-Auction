@@ -19,6 +19,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNull,
   notInArray,
   or,
   sql,
@@ -50,13 +51,31 @@ import { logActivity, logMany } from "../lib/activity.js"
 import { vehicleScope } from "../lib/vehicles.js"
 
 import {
+  PROOF_LABELS,
+  assertAuctionFile,
   caseColumns,
+  cautionMissing,
   changed,
   invalid,
   istToday,
+  missingProofs,
   nextNumber,
+  proofColumns,
   vehicleEntries,
 } from "../lib/auction-stage.js"
+
+/** Proofs a lot still lacks: the vehicle's certificate / valuation, and the sale proof once sold */
+const lotMissing = (r: {
+  lotStatus: string
+  saleProofFileId: string | null
+  classification: string | null
+  certificateFileId: string | null
+  valuationFileId: string | null
+}) => {
+  const out = missingProofs(r)
+  if (r.lotStatus === "sold" && !r.saleProofFileId) out.push(PROOF_LABELS.sale)
+  return out
+}
 
 import {
   BUYER_ID_TYPES,
@@ -317,6 +336,8 @@ router.get(
         .select({
           ...caseColumns,
 
+          ...proofColumns,
+
           reservePrice: lastReserve,
 
           carriedFromLotId: carriedFrom,
@@ -364,7 +385,7 @@ router.get(
     const total = count?.n ?? 0
 
     res.json({
-      data: rows,
+      data: rows.map((r) => ({ ...r, missing: missingProofs(r) })),
 
       total,
 
@@ -408,6 +429,10 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
       resultAt: saleLots.resultAt,
 
       resultByName: saleLots.resultByName,
+
+      saleProofFileId: saleLots.saleProofFileId,
+
+      ...proofColumns,
 
       carriedForward: saleLots.carriedForward,
 
@@ -487,7 +512,11 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
 
         payment,
 
+        missing: lotMissing(r),
+
         actions: {
+          saleProof: results && r.lotStatus === "sold",
+
           remove: manage && e.status === "draft",
 
           result:
@@ -556,6 +585,10 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
         (r) => r.lotStatus === "sold" && !r.payment?.id,
       ).length,
 
+      proofsMissing: rows.filter(
+        (r) => r.lotStatus !== "withdrawn" && lotMissing(r).length,
+      ).length,
+
       handoversPending: rows.filter(
         (r) => r.payment?.verifiedAt && !r.payment.handoverDate,
       ).length,
@@ -571,6 +604,8 @@ async function eventDetail(user: AuthUser, e: SaleEvent) {
       publish: can(user.role, "public:publish") && e.status === "scheduled",
 
       enterResults: results && held,
+
+      bidEvaluation: results && (held || e.status === "closed"),
 
       close:
         manage &&
@@ -976,6 +1011,30 @@ router.post("/:id/schedule", canManage, async (req, res) => {
       "Add at least one lot before scheduling",
     )
 
+  // v3.7: going to auction needs every lot's certificate (and valuation report when roadworthy)
+  const proofs = await db
+    .select({
+      lotNo: saleLots.lotNo,
+      ref: vehicleCollectionRecords.collectionNumber,
+      ...proofColumns,
+    })
+    .from(saleLots)
+    .innerJoin(
+      vehicleCollectionRecords,
+      eq(saleLots.caseId, vehicleCollectionRecords.id),
+    )
+    .where(eq(saleLots.eventId, e.id))
+  const lacking = proofs.filter((p) => missingProofs(p).length)
+  if (lacking.length)
+    throw new AppError(
+      409,
+      "PROOF_MISSING",
+      `${lacking.length} lot(s) cannot go to auction without their proofs. Upload them, or remove the lots.`,
+      Object.fromEntries(
+        lacking.map((p) => [`Lot ${p.lotNo} · ${p.ref}`, missingProofs(p)]),
+      ),
+    )
+
   const now = new Date()
 
   const moved = await db.transaction(async (tx) => {
@@ -1096,62 +1155,109 @@ router.post(
   },
 )
 
-router.post("/:id/close", canManage, async (req, res) => {
-  const e = await loadEvent(idParam(req))
+const closeSchema = z
+  .object({
+    acknowledgeMissingProof: z.boolean().optional(),
+  })
+  .optional()
+  .default({})
 
-  assertStatus(e, ["scheduled"], "Closing")
+router.post(
+  "/:id/close",
+  canManage,
+  validate(closeSchema),
+  async (req, res) => {
+    const e = await loadEvent(idParam(req))
 
-  const [open] = await db
+    assertStatus(e, ["scheduled"], "Closing")
 
-    .select({ n: sql<number>`count(*)::int` })
+    const [open] = await db
 
-    .from(saleLots)
+      .select({ n: sql<number>`count(*)::int` })
 
-    .where(and(eq(saleLots.eventId, e.id), eq(saleLots.status, "open")))
+      .from(saleLots)
 
-  if ((open?.n ?? 0) > 0)
-    throw new AppError(
-      409,
+      .where(and(eq(saleLots.eventId, e.id), eq(saleLots.status, "open")))
 
-      "LOTS_OPEN",
+    if ((open?.n ?? 0) > 0)
+      throw new AppError(
+        409,
 
-      `Enter the result of every lot first (${open!.n} open)`,
+        "LOTS_OPEN",
+
+        `Enter the result of every lot first (${open!.n} open)`,
+      )
+
+    const sold = await db
+      .select({
+        lotNo: saleLots.lotNo,
+        ref: vehicleCollectionRecords.collectionNumber,
+      })
+      .from(saleLots)
+      .innerJoin(
+        vehicleCollectionRecords,
+        eq(saleLots.caseId, vehicleCollectionRecords.id),
+      )
+      .where(
+        and(
+          eq(saleLots.eventId, e.id),
+          eq(saleLots.status, "sold"),
+          isNull(saleLots.saleProofFileId),
+        ),
+      )
+    const { acknowledgeMissingProof } = req.body as z.infer<typeof closeSchema>
+    cautionMissing(
+      [
+        {
+          caseId: null,
+          ref: `Event ${e.eventNumber}`,
+          missing: e.bidEvaluationFileId ? [] : ["Bid evaluation sheet"],
+        },
+        ...sold.map((l) => ({
+          caseId: null,
+          ref: `Lot ${l.lotNo} · ${l.ref}`,
+          missing: [PROOF_LABELS.sale],
+        })),
+      ],
+      acknowledgeMissingProof,
+      "close the event",
     )
 
-  const [after] = await db
+    const [after] = await db
 
-    .update(saleEvents)
+      .update(saleEvents)
 
-    .set({
-      status: "closed",
+      .set({
+        status: "closed",
 
-      closedAt: new Date(),
+        closedAt: new Date(),
 
-      catalogPublished: false,
+        catalogPublished: false,
 
-      updatedAt: new Date(),
+        updatedAt: new Date(),
+      })
+
+      .where(and(eq(saleEvents.id, e.id), eq(saleEvents.status, "scheduled")))
+
+      .returning()
+
+    if (!after) throw changed()
+
+    await logActivity(req, {
+      action: "event.close",
+
+      summary: `Closed auction event ${e.eventNumber}`,
+
+      entityType: "auction_event",
+
+      entityId: e.id,
+
+      entityRef: e.eventNumber,
     })
 
-    .where(and(eq(saleEvents.id, e.id), eq(saleEvents.status, "scheduled")))
-
-    .returning()
-
-  if (!after) throw changed()
-
-  await logActivity(req, {
-    action: "event.close",
-
-    summary: `Closed auction event ${e.eventNumber}`,
-
-    entityType: "auction_event",
-
-    entityId: e.id,
-
-    entityRef: e.eventNumber,
-  })
-
-  res.json(await eventDetail(req.user!, after))
-})
+    res.json(await eventDetail(req.user!, after))
+  },
+)
 
 /* ── Results (grid) ──────────────────────────────────────────────────────── */
 
@@ -1179,6 +1285,8 @@ const resultSchema = z.object({
   amount: money.optional(),
 
   remarks: z.string().trim().max(300).optional().or(z.literal("")),
+
+  saleProofFileId: z.string().uuid().optional(),
 })
 
 router.put(
@@ -1209,6 +1317,20 @@ router.put(
       remarks: body.remarks || undefined,
     })
 
+    if (body.result === "sold" && body.saleProofFileId) {
+      await assertAuctionFile(
+        user.sub,
+        body.saleProofFileId,
+        "saleProofFileId",
+        "the sale proof",
+      )
+
+      await db
+        .update(saleLots)
+        .set({ saleProofFileId: body.saleProofFileId, updatedAt: new Date() })
+        .where(eq(saleLots.id, row.lot.id))
+    }
+
     await logActivity(req, {
       action: result.corrected ? "lot.result-correct" : "lot.result",
 
@@ -1231,6 +1353,77 @@ router.put(
     res.json(await eventDetail(user, row.event))
   },
 )
+
+/* ── Proofs (v3.7): sale proof of a sold lot, bid evaluation sheet of the event ── */
+
+const proofSchema = z.object({ fileId: z.string().uuid() })
+
+router.put(
+  "/:id/lots/:lotId/sale-proof",
+  validate(proofSchema),
+  async (req, res) => {
+    const user = req.user!
+    if (!can(user.role, "lot:record-result")) throw forbid()
+    const row = await loadLot(idParam(req), idParam(req, "lotId"))
+    if (row.lot.status !== "sold")
+      throw new AppError(409, "WRONG_STAGE", "Only a sold lot has a sale proof")
+    const { fileId } = req.body as z.infer<typeof proofSchema>
+    await assertAuctionFile(user.sub, fileId, "fileId", "the sale proof")
+    await db
+      .update(saleLots)
+      .set({ saleProofFileId: fileId, updatedAt: new Date() })
+      .where(eq(saleLots.id, row.lot.id))
+    await logActivity(req, {
+      action: "lot.sale-proof",
+      summary: `${
+        row.lot.saleProofFileId ? "Replaced" : "Uploaded"
+      } the sale proof of lot ${row.lot.lotNo} of ${row.event.eventNumber}`,
+      entityType: "vehicle",
+      entityId: row.lot.caseId,
+      entityRef: row.ref,
+      before: { saleProofFileId: row.lot.saleProofFileId },
+      after: { saleProofFileId: fileId },
+    })
+    res.json(await eventDetail(user, row.event))
+  },
+)
+
+router.put("/:id/bid-evaluation", validate(proofSchema), async (req, res) => {
+  const user = req.user!
+  if (!can(user.role, "lot:record-result")) throw forbid()
+  const e = await loadEvent(idParam(req))
+  const held = e.status === "scheduled" && e.eventDate <= istToday()
+  if (!held && e.status !== "closed")
+    throw new AppError(
+      409,
+      "WRONG_STAGE",
+      "The bid evaluation sheet is uploaded once the auction is held",
+    )
+  const { fileId } = req.body as z.infer<typeof proofSchema>
+  await assertAuctionFile(
+    user.sub,
+    fileId,
+    "fileId",
+    "the bid evaluation sheet",
+  )
+  const [after] = await db
+    .update(saleEvents)
+    .set({ bidEvaluationFileId: fileId, updatedAt: new Date() })
+    .where(eq(saleEvents.id, e.id))
+    .returning()
+  await logActivity(req, {
+    action: "event.bid-evaluation",
+    summary: `${
+      e.bidEvaluationFileId ? "Replaced" : "Uploaded"
+    } the bid evaluation sheet of auction event ${e.eventNumber}`,
+    entityType: "auction_event",
+    entityId: e.id,
+    entityRef: e.eventNumber,
+    before: { bidEvaluationFileId: e.bidEvaluationFileId },
+    after: { bidEvaluationFileId: fileId },
+  })
+  res.json(await eventDetail(user, after!))
+})
 
 /* ── Payment, verification, handover ─────────────────────────────────────── */
 

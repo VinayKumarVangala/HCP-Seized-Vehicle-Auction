@@ -73,6 +73,76 @@ export const changed = () =>
 export const wrongStage = (what: string) =>
   new AppError(409, "WRONG_STAGE", `${what} is not possible at this stage`)
 
+/** A proof file must be an auction document the user uploaded themselves */
+export async function assertAuctionFile(
+  userId: string,
+  fileId: string,
+  field: string,
+  label = "the file",
+) {
+  const [file] = await db
+    .select({ by: storedFiles.uploadedBy, purpose: storedFiles.purpose })
+    .from(storedFiles)
+    .where(eq(storedFiles.id, fileId))
+    .limit(1)
+  if (!file || file.by !== userId || file.purpose !== "auction_document")
+    throw invalid(field, `Upload ${label} again`)
+}
+
+/** Proofs the Auction Incharge / Inspector has not uploaded yet (v3.7) */
+export interface MissingProof {
+  caseId: string | null
+  ref: string
+  missing: string[]
+}
+
+/** Proofs are optional when recorded, but finalising a list or an order shows what is missing.
+ *  Without acknowledgeMissingProof the request stops with 409 PROOF_MISSING and the list. */
+export function cautionMissing(
+  missing: MissingProof[],
+  acknowledged: boolean | undefined,
+  what: string,
+) {
+  const open = missing.filter((m) => m.missing.length)
+  if (!open.length || acknowledged) return
+  throw new AppError(
+    409,
+    "PROOF_MISSING",
+    `${open.length} item(s) have no proof uploaded. Upload them, or confirm to ${what} without them.`,
+    Object.fromEntries(open.map((m) => [m.ref, m.missing])),
+  )
+}
+
+const CASE_ID = sql.raw(`"vehicle_collection_records"."id"`)
+
+/** Proof columns of a vehicle; for any select that joins vehicle_collection_records */
+export const proofColumns = {
+  classification: sql<"scrap" | "roadworthy" | null>`(select rbv.classification from rto_batch_vehicles rbv where rbv.case_id = ${CASE_ID} and rbv.classification is not null order by rbv.inspected_at desc limit 1)`,
+  certificateFileId: sql<string | null>`(select rbv.certificate_file_id from rto_batch_vehicles rbv where rbv.case_id = ${CASE_ID} and rbv.classification is not null order by rbv.inspected_at desc limit 1)`,
+  assessedValue: sql<string | null>`(select v.assessed_value::text from vehicle_valuations v where v.case_id = ${CASE_ID})`,
+  valuationFileId: sql<string | null>`(select v.report_file_id from vehicle_valuations v where v.case_id = ${CASE_ID})`,
+}
+
+export const PROOF_LABELS = {
+  certificate: "Classification certificate",
+  valuation: "Valuation report",
+  sale: "Sale proof",
+} as const
+
+/** Proofs a vehicle still lacks: the inspector's certificate, and for roadworthy vehicles the
+ *  Incharge's valuation report */
+export function missingProofs(r: {
+  classification: string | null
+  certificateFileId: string | null
+  valuationFileId: string | null
+}): string[] {
+  const out: string[] = []
+  if (!r.certificateFileId) out.push(PROOF_LABELS.certificate)
+  if (r.classification === "roadworthy" && !r.valuationFileId)
+    out.push(PROOF_LABELS.valuation)
+  return out
+}
+
 export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /** Today's date in India (YYYY-MM-DD) */

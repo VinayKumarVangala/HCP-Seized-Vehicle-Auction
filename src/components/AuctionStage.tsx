@@ -2,14 +2,15 @@
  * SVAMS — shared pieces of the auction-stage screens (docs/FEATv3.md §5.3–5.5)
  * Status badges, a loader hook, vehicle cells and the modals used from several
  * screens: lot result, payment, handover, Incharge requests and their decision,
- * scrap disposal. The server checks every rule again.
+ * scrap disposal, proof badges and the missing-proof caution (v3.7).
+ * The server checks every rule again.
  */
 
 import { useEffect, useState } from "react"
 
 import { Link } from "react-router-dom"
 
-import { errorMessage, staffApi } from "../api/service"
+import { ApiError, errorMessage, staffApi } from "../api/service"
 
 import type {
   AuctionCaseRow,
@@ -372,7 +373,11 @@ export const LotResultModal = ({
     remarks: "",
   })
 
+  const [proof, setProof] = useState<StoredFileInfo | null>(null)
+
   useEffect(() => {
+    setProof(null)
+
     if (lot)
       setF({
         result: lot.lotStatus === "unsold" ? "unsold" : "sold",
@@ -412,6 +417,8 @@ export const LotResultModal = ({
           amount: Number(f.amount),
 
           ...(f.buyerIdNumber && { buyerIdNumber: f.buyerIdNumber }),
+
+          ...(proof && { saleProofFileId: proof.id }),
         }),
 
         ...(f.remarks && { remarks: f.remarks }),
@@ -502,6 +509,20 @@ export const LotResultModal = ({
         value={f.remarks}
         onChange={(e) => set("remarks", e.target.value)}
       />
+      {sold && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <FilePicker
+            label={proof ? "Replace sale proof" : "Attach sale proof"}
+            purpose="auction_document"
+            onUploaded={setProof}
+          />
+          <span className="text-xs text-police-muted">
+            {proof
+              ? proof.fileName
+              : "Signed sale / bid sheet. Optional now; the lot is flagged until it is uploaded."}
+          </span>
+        </div>
+      )}
       <Actions
         saving={s.saving}
         onCancel={onClose}
@@ -1288,3 +1309,120 @@ export const AuctionHistoryPanel = ({
     )}
   </div>
 )
+
+/* ── Proofs (v3.7) ───────────────────────────────────────────────────────── */
+
+/** "… missing" badges for the proofs a vehicle or lot lacks; nothing when complete */
+export const ProofBadges = ({
+  missing,
+  complete,
+  /** Text shown when nothing is missing; omit to show nothing */
+}: {
+  missing: string[]
+  complete?: string
+}) =>
+  missing.length ? (
+    <span className="flex flex-wrap gap-1">
+      {missing.map((m) => (
+        <Badge key={m} variant="warning">
+          {m} missing
+        </Badge>
+      ))}
+    </span>
+  ) : complete ? (
+    <Badge variant="success">{complete}</Badge>
+  ) : null
+
+/**
+ * Finalising a proposal, a CP order or an event answers 409 PROOF_MISSING with the list of
+ * proofs not uploaded. `guard` runs the action; on that answer it shows the caution, and
+ * "Continue without them" runs it again with acknowledgeMissingProof.
+ */
+export function useProofCaution() {
+  const [pending, setPending] = useState<{
+    message: string
+    items: [string, string[]][]
+    retry: () => Promise<void>
+  } | null>(null)
+
+  const [busy, setBusy] = useState(false)
+
+  const [error, setError] = useState<string | null>(null)
+
+  const guard = async (fn: (acknowledge: boolean) => Promise<void>) => {
+    try {
+      await fn(false)
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "PROOF_MISSING") {
+        setError(null)
+
+        setPending({
+          message: e.message,
+          items: Object.entries(e.details),
+          retry: () => fn(true),
+        })
+
+        return
+      }
+
+      throw e
+    }
+  }
+
+  const close = () => !busy && setPending(null)
+
+  const modal = (
+    <Modal open={Boolean(pending)} onClose={close} title="Proofs not uploaded">
+      <Alert type="warning" className="mb-3">
+        {pending?.message}
+      </Alert>
+      <ul className="mb-3 max-h-64 space-y-1 overflow-y-auto text-sm">
+        {pending?.items.map(([ref, labels]) => (
+          <li key={ref} className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{ref}</span>
+            <ProofBadges missing={labels} />
+          </li>
+        ))}
+      </ul>
+      <p className="mb-3 text-xs text-police-muted">
+        Proofs can be uploaded later, but every lot needs its certificate (and
+        valuation report when roadworthy) before the auction is scheduled.
+      </p>
+      {error && (
+        <Alert type="danger" className="mb-3">
+          {error}
+        </Alert>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" disabled={busy} onClick={close}>
+          Go back and upload
+        </Button>
+        <Button
+          variant="danger"
+          loading={busy}
+          onClick={async () => {
+            if (!pending) return
+
+            setBusy(true)
+
+            setError(null)
+
+            try {
+              await pending.retry()
+
+              setPending(null)
+            } catch (e) {
+              setError(errorMessage(e))
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          Continue without them
+        </Button>
+      </div>
+    </Modal>
+  )
+
+  return { guard, modal }
+}

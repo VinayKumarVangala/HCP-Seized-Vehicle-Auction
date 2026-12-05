@@ -852,6 +852,18 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 - **Search-to-reveal** accepts the full registration or exactly the last 5 of the chassis; partial registrations are refused so the list cannot be scraped by prefix.
 - **Telugu / English** covers the portal's own text; messages from the server stay English.
 
+**Rev 2.7 note (v3.7 delivery):**
+- **Role name:** the RTO Inspector is shown everywhere as **Auction Inspector**. The role code stays `RTOInspector` and the routes stay `/rto` (no data or permission change); “RTO batch” and the RTO office names are kept because the batch still goes to the RTO.
+- **Proofs added to the auction stage** (requested at the v3.7 kick-off):
+  - Auction Inspector: the **classification certificate** (scrap / roadworthy) of each classified vehicle, uploaded with the classification or afterwards (`PUT /rto-batches/:id/vehicles/:caseId/certificate`). “Certificate missing” now means no uploaded file, not a missing certificate number.
+  - Auction Incharge: a **valuation** of each roadworthy vehicle before the proposal (assessed value, date, valuer, **valuation report**; new **Valuations** screen and `vehicle_valuations` table; permission `valuation:record`), the **sale proof** of each sold lot, and the **bid evaluation sheet** of each held auction.
+- **Enforcement (department's choice):** uploads are optional when the step is recorded and flagged with a “… missing” badge. Submitting a proposal, applying an approving CP order and closing an event answer `409 PROOF_MISSING` with the list; the user can go back or continue (`acknowledgeMissingProof`). **Scheduling an event is refused** while any lot lacks its certificate or, for roadworthy vehicles, the valuation report: proofs must exist before a vehicle goes to auction.
+- **Valuation is advisory:** the assessed value is shown next to the reserve price in the proposal and lot pickers; it does not set the reserve.
+- **Legacy removal:** the v2 screens, mock store, WebSocket and notification modules and the legacy role code are deleted from the web app. The 20 unused v2 tables and their enum types are **moved to an `archive` schema** (not dropped), so nothing is lost; they can be dropped later.
+- **Development accounts:** each demo account has its own password and no forced change; every API start resets them (and the Super Admin, from `SUPERADMIN_PASSWORD`) so the documented credentials always work. Production is unchanged.
+- **Backups** cover the uploaded files as well as the database (nightly archive next to the `pg_dump`).
+- **Exit check:** `docker compose -f docker-compose.yml -f docker-compose.prod.yml up` on a fresh volume passes `scripts/smoke.mjs` (read-only mode; production has no demo accounts), and the development stack passes `scripts/smoke.mjs --workflow`.
+
 **Database note:** v3 replaces the hand-written SQL migrations with Drizzle-generated migrations applied by the API at start-up. Existing v2 development databases must be recreated once (`docker compose down -v`). There is no production data yet, so no data migration is needed.
 
 | Phase | Name | Scope | Exit check |

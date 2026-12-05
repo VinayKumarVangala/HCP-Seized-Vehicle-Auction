@@ -787,7 +787,7 @@ export const UsersAccess = () => {
         }
         subtitle={
           user?.role === "AuctionAdmin"
-            ? "Auction Incharge and RTO Inspector accounts"
+            ? "Auction Incharge and Auction Inspector accounts"
             : "Accounts, roles, station and zone scope"
         }
         actions={

@@ -6,7 +6,7 @@
 
 import type { RoleCode } from "./types"
 
-export type Permission = "vehicle:create" | "vehicle:edit" | "vehicle:view" | "vehicle:import-csv" | "tgpau:record" | "notice:issue" | "notice:record-service" | "unclaimed:recommend" | "proclamation:manage" | "approval-order:record" | "claim:register" | "claim:verify-documents" | "claim:handover" | "court-hold:place" | "court-hold:lift" | "rto-batch:manage" | "rto:classify" | "rto:import-csv" | "proposal:manage" | "auction-event:manage" | "lot:record-result" | "payment:record" | "payment:verify" | "handover:record" | "carry-forward:approve" | "export:station" | "export:police-global" | "export:auction-global" | "user:manage" | "masters:manage" | "config:manage" | "audit:view" | "public:publish"
+export type Permission = "vehicle:create" | "vehicle:edit" | "vehicle:view" | "vehicle:import-csv" | "tgpau:record" | "notice:issue" | "notice:record-service" | "unclaimed:recommend" | "proclamation:manage" | "approval-order:record" | "claim:register" | "claim:verify-documents" | "claim:handover" | "court-hold:place" | "court-hold:lift" | "rto-batch:manage" | "rto:classify" | "rto:import-csv" | "proposal:manage" | "auction-event:manage" | "lot:record-result" | "valuation:record" | "payment:record" | "payment:verify" | "handover:record" | "carry-forward:approve" | "export:station" | "export:police-global" | "export:auction-global" | "user:manage" | "masters:manage" | "config:manage" | "audit:view" | "public:publish"
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
   SHO: [
@@ -49,6 +49,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     "claim:register",
     "court-hold:place",
     "lot:record-result",
+    "valuation:record",
     "payment:record",
     "handover:record",
     "audit:view",

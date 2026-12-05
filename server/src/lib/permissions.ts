@@ -26,6 +26,7 @@ export const PERMISSIONS = [
   "proposal:manage",
   "auction-event:manage",
   "lot:record-result",
+  "valuation:record",
   "payment:record",
   "payment:verify",
   "handover:record",
@@ -40,7 +41,7 @@ export const PERMISSIONS = [
   "public:publish",
 ] as const
 
-export type Permission = (typeof PERMISSIONS)[number]
+export type Permission = typeof PERMISSIONS[number]
 
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
   SHO: [
@@ -71,13 +72,19 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     "audit:view",
     "public:publish",
   ],
-  RTOInspector: ["vehicle:view", "rto:classify", "rto:import-csv", "audit:view"],
+  RTOInspector: [
+    "vehicle:view",
+    "rto:classify",
+    "rto:import-csv",
+    "audit:view",
+  ],
   AuctionIncharge: [
     "vehicle:edit",
     "vehicle:view",
     "claim:register",
     "court-hold:place",
     "lot:record-result",
+    "valuation:record",
     "payment:record",
     "handover:record",
     "audit:view",
@@ -111,10 +118,18 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
 }
 
 // Roles an account manager may create or edit. Auction Admin manages only its own staff.
-export const MANAGEABLE_ROLES: Partial<Record<RoleCode, readonly RoleCode[]>> = {
-  SuperAdmin: ["SuperAdmin", "SHO", "PoliceAdmin", "RTOInspector", "AuctionIncharge", "AuctionAdmin"],
-  AuctionAdmin: ["AuctionIncharge", "RTOInspector"],
-}
+export const MANAGEABLE_ROLES: Partial<Record<RoleCode, readonly RoleCode[]>> =
+  {
+    SuperAdmin: [
+      "SuperAdmin",
+      "SHO",
+      "PoliceAdmin",
+      "RTOInspector",
+      "AuctionIncharge",
+      "AuctionAdmin",
+    ],
+    AuctionAdmin: ["AuctionIncharge", "RTOInspector"],
+  }
 
 export function can(role: RoleCode, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission)
@@ -124,9 +139,14 @@ export function can(role: RoleCode, permission: Permission): boolean {
 export function requirePermission(...permissions: Permission[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     const user = req.user
-    if (!user) throw new AppError(401, "UNAUTHORIZED", "Authentication required")
+    if (!user)
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required")
     if (!permissions.some((p) => can(user.role, p))) {
-      throw new AppError(403, "FORBIDDEN", "You do not have permission for this action")
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "You do not have permission for this action",
+      )
     }
     next()
   }

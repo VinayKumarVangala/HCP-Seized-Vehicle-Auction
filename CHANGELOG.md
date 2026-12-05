@@ -241,6 +241,36 @@ Fix during the phase: request numbers were computed with `substring(... from $1)
 Plan changes: `docs/FEATv3.md` Rev 2.6 note; open questions 4 and 5 resolved.
 
 Verified: server and web `tsc --noEmit`, `npm run build`, Docker rebuild. Exit check on Docker through the API (`smoke36`): two vehicles proclaimed and listed, one handed off, classified, proposed, approved and put in a published catalogue; masked list, exact search reveal, 4-character search refused, photo served, CAPTCHA wrong / reused refused, wrong chassis and wrong code refused with attempts counted, code reuse refused. Requests: police stage → **SHO-CHARMINAR and PA-SOUTH** (not SHO-BANJARAHILLS, AI, AA or RTO); auction stage → **AI-01** (handles), AA and the SHO view only. SHO registered a claim from a request, closed another as invalid, verified the claim; **Track** showed Received → Verified → Under review, and the closed request with its reason; another mobile's request answered 404. In the UI: queue, detail, prefilled claim form, close as invalid, vehicle banner, the citizen 3-step request (RCL-2026-000005) in English, vehicle page in Telugu, auctions page, mobile layout.
+
+### v3.7 Clean-up and release — 2026-12-05
+
+**Auction Inspector (renamed)**
+- **Changed** the RTO Inspector is shown as **Auction Inspector** in menus, screens, messages, activity text and docs. The role code `RTOInspector`, routes (`/rto`) and “RTO batch” naming are unchanged.
+- **Added** certificate proof: the inspection card uploads the scrap / roadworthy certificate with the classification; for classified vehicles the card, the batch table and **My inspections** upload or replace it at once (`PUT /rto-batches/:id/vehicles/:caseId/certificate`, assigned inspector only, logged as `rto.certificate`). A “Proof missing” badge marks vehicles without it, and the dashboard and batch counts now count missing files instead of missing numbers.
+
+**Auction Incharge proofs**
+- **Added** **Valuations** (`/auction/valuations`, Auction Incharge records, Auction Admin views): assessed value, date, valuer, remarks and valuation report for every roadworthy auction-stage vehicle, with Not valued / Report not uploaded / Done filters and counts (`GET/PUT /valuations`, permission `valuation:record`, table `vehicle_valuations`, logged as `valuation.record` / `valuation.update`). The proposal and event lot pickers and the proposal show the assessed value.
+- **Added** sale proof of a sold lot: optional in the result dialog and uploadable later from the lot table (`PUT /sale-events/:id/lots/:lotId/sale-proof`, logged as `lot.sale-proof`).
+- **Added** bid evaluation sheet of a held auction on the event page (`PUT /sale-events/:id/bid-evaluation`, logged as `event.bid-evaluation`).
+- **Added** proof badges (“Classification certificate / Valuation report / Sale proof missing”) on proposals, pickers, lots and valuations.
+- **Added** missing-proof caution: proposal submit, approving CP order and event close answer `409 PROOF_MISSING` with the list; the dialog offers “Go back and upload” or “Continue without them” (`acknowledgeMissingProof`).
+- **Added** rule: an event cannot be scheduled while a lot lacks its certificate or, for roadworthy vehicles, its valuation report (button disabled with a warning; the API refuses with the list).
+
+**Clean-up**
+- **Removed** 34 v2 screens (PS*, SHO approval, Legal, Auction Cell live auction, Finance / EMD, Bidder, DCP, placeholders), `src/api/mockStore.ts`, `websocket.ts`, `notifications.ts`, the `ApiService` class and 98 unused types; `VITE_ENABLE_MOCK_API` / `VITE_MOCK_DELAY_MS` from the Dockerfile, compose files and `.env.example`.
+- **Changed** migration `0006`: the 20 unused v2 tables and 11 enum types move to an `archive` schema (not dropped); adds `vehicle_valuations`, `sale_lots.sale_proof_file_id`, `sale_events.bid_evaluation_file_id`.
+- **Changed** development sign-in (`SEED_DEMO=true`): every demo account has its own password instead of one shared password, and none (Super Admin included) must change it at first sign-in. Each `api` start resets the demo accounts and the Super Admin (from `SUPERADMIN_PASSWORD`) to the passwords in `SETUP.md` §4.1 and clears lock-outs. Production is unchanged: the first Super Admin and every new account must still change the password at first sign-in.
+
+**Release**
+- **Added** `scripts/smoke.mjs`: read-only checks safe for production (portal, security headers, health, public masking, auth refusals, optional staff sign-in) and `--workflow` for a full police → auction run with the proof rules on a development stack. Auth calls are paced for the nginx limit.
+- **Added** `docs/DEPLOYMENT.md`: secrets, configuration, TLS in front, verification, backups and restore, upgrades, operations, security checklist, troubleshooting.
+- **Changed** the production backup job also archives the uploads volume nightly next to the `pg_dump`.
+- **Changed** README rewritten for v3; SETUP (quick start, local development, checks, deployment), FRONTEND_DOC (stack, structure, API layer, routing, §8.7e), RULES_AND_CONSTRAINTS (roles, API-backed, proof and activity rules, deployment rules), AGENTS and CLAUDE updated.
+
+Plan changes: `docs/FEATv3.md` Rev 2.7 note.
+
+Verified: web and server `tsc --noEmit`, `npm run build` (web and server), Docker rebuild with migration 0006. API: `smoke37` 68/68 and `scripts/smoke.mjs --workflow` 72/72 on the development stack (certificate by the wrong role / someone else's file refused, valuation of scrap refused, cautions on submit / CP order / close, schedule refused until the valuation report, activity entries). Production overlay on a fresh volume with generated secrets: schema migrated from scratch, database port not published, no demo accounts, Super Admin forced to change the password, backup wrote the dump and the uploads archive, `scripts/smoke.mjs` 19/19. In the UI: Valuations page and dialog as AI-01, event proofs column and bid evaluation, proposal warning, caution dialog and “Continue without them” as AA-01.
+
 ---
 
 ## [2.x] — `v2` branch

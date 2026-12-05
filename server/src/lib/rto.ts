@@ -5,14 +5,20 @@ import { db } from "../db/index.js"
 import {
   rtoBatches,
   rtoBatchVehicles,
-  storedFiles,
   vehicleCollectionRecords,
   vehicles,
 } from "../db/schema/index.js"
 import type { ImportMessage, VehicleStatus } from "../db/schema/index.js"
 import type { AuthUser } from "../middleware/auth.js"
 import { AppError } from "../middleware/error.js"
-import { ISO_DAY, changed, invalid, istDay, istToday } from "./auction-stage.js"
+import {
+  ISO_DAY,
+  assertAuctionFile,
+  changed,
+  invalid,
+  istDay,
+  istToday,
+} from "./auction-stage.js"
 import type { ImportType } from "./imports.js"
 
 export type Classification = "scrap" | "roadworthy"
@@ -143,15 +149,13 @@ export async function classifyVehicle(
     const p = problems[0]!
     throw invalid(p.field ?? "classification", p.message)
   }
-  if (input.certificateFileId) {
-    const [file] = await db
-      .select({ by: storedFiles.uploadedBy, purpose: storedFiles.purpose })
-      .from(storedFiles)
-      .where(eq(storedFiles.id, input.certificateFileId))
-      .limit(1)
-    if (!file || file.by !== user.sub || file.purpose !== "auction_document")
-      throw invalid("certificateFileId", "Upload the certificate again")
-  }
+  if (input.certificateFileId)
+    await assertAuctionFile(
+      user.sub,
+      input.certificateFileId,
+      "certificateFileId",
+      "the certificate",
+    )
   const now = new Date()
   const before = {
     status: row.status,
@@ -311,7 +315,7 @@ const inspector = (req: Request): AuthUser => {
     throw new AppError(
       403,
       "FORBIDDEN",
-      "Only an RTO Inspector can import classifications",
+      "Only an Auction Inspector can import classifications",
     )
   return user
 }

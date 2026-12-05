@@ -6,9 +6,9 @@
  *   /admin/*     Super Admin
  *   /sho/*       Station House Officer
  *   /uv/*        Police Admin (UV Cell)
- *   /rto/*       RTO Inspector
+ *   /rto/*       Auction Inspector
  *   /auction/*   Auction Admin and Auction Incharge
- *   /imports     bulk imports (Super Admin, SHO, Auction Admin, Auction Incharge, RTO Inspector)
+ *   /imports     bulk imports (Super Admin, SHO, Auction Admin, Auction Incharge, Auction Inspector)
  *   /records/:id shared vehicle detail (every role, scoped by the API)
  *   /orders      approval order register (Police / Auction Admin, Super Admin)
  *   /activity    activity log, /exports export builder (every role)
@@ -73,6 +73,7 @@ import {
   EventScreen,
   LotQueues,
   ScrapDisposals,
+  Valuations,
   AuctionRequests,
   AuctionInboxScreen,
   SuperAdminDashboard,
@@ -323,6 +324,8 @@ const STAFF_ROUTES: Array<{
   { path: "/auction/lots", element: <LotQueues />, roles: AUCTION },
 
   { path: "/auction/scrap", element: <ScrapDisposals />, roles: AUCTION },
+
+  { path: "/auction/valuations", element: <Valuations />, roles: AUCTION },
 
   { path: "/auction/requests", element: <AuctionRequests />, roles: AUCTION },
 

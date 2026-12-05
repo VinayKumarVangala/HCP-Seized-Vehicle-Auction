@@ -24,47 +24,9 @@ export const ROLE_CODES: readonly RoleCode[] = [
 
 /** v2 roles, still used by the mock store and legacy screens until v3.7 */
 
-export type LegacyRoleCode = "PS" | "SHO" | "Legal" | "AuctionCell" | "Finance" | "Admin" | "Bidder" | "CommitteeMember" | "DCP" | "RTOInspector"
-
 export type StationWing = "LawAndOrder" | "Traffic"
 
 export type SourceDepartment = "Traffic" | "LawAndOrder" | "Abandoned"
-
-export interface Department {
-  id: string
-
-  name: string
-
-  code: string
-
-  isActive: boolean
-
-  createdAt: string
-
-  updatedAt: string
-}
-
-export interface PoliceStation {
-  id: string
-
-  name: string
-
-  code: string
-
-  district: string
-
-  zone?: string
-
-  address: string
-
-  phone?: string
-
-  isActive: boolean
-
-  createdAt: string
-
-  updatedAt: string
-}
 
 export type UserStatus = "active" | "inactive" | "suspended"
 
@@ -111,28 +73,6 @@ export interface User {
 }
 
 /** v2 user shape used by the mock store */
-
-export interface LegacyUser {
-  id: string
-
-  employeeId: string
-
-  name: string
-
-  role: LegacyRoleCode
-
-  policeStation?: string
-
-  email: string
-
-  phone: string
-
-  status: UserStatus
-
-  createdAt: string
-
-  updatedAt: string
-}
 
 export interface AuthSession {
   token: string
@@ -669,112 +609,6 @@ export type NoticeStatus = "pending" | "sent" | "delivered" | "returned" | "fail
 
 export type OwnerResponseStatus = "no_response" | "owner_responded" | "claim_filed" | "dispute_raised"
 
-export type TGPAUVerificationResult = "clear" | "record_found" | "inconclusive" | "further_required"
-
-export type TGPAUClearanceStatus = "pending" | "cleared" | "blocked" | "escalated"
-
-export interface TGPAUVerification {
-  id: string
-
-  collectionRecordId: string
-
-  searchedRegistrationNumber?: string
-
-  searchedChassisNumber?: string
-
-  searchedEngineNumber?: string
-
-  searchedOwnerName?: string
-
-  verificationResult?: TGPAUVerificationResult
-
-  resultNotes?: string
-
-  verifiedBy: string
-
-  verifiedByName: string
-
-  verificationDate: string
-
-  clearanceStatus: TGPAUClearanceStatus
-
-  clearanceApprovedBy?: string
-
-  clearanceApprovedByName?: string
-
-  clearanceDate?: string
-
-  clearanceNotes?: string
-
-  createdAt: string
-
-  updatedAt: string
-}
-
-export interface TGPAUCreateInput {
-  collectionRecordId: string
-
-  searchedRegistrationNumber?: string
-
-  searchedChassisNumber?: string
-
-  searchedEngineNumber?: string
-
-  searchedOwnerName?: string
-
-  verifiedByName: string
-
-  verificationDate: string
-}
-
-export interface NoticeScheduleEntry {
-  sequence: number
-
-  issueDate: string
-
-  dueDate: string
-}
-
-export interface NoticeSchedule {
-  noticesRequired: number
-
-  intervalDays: number[]
-
-  schedule: NoticeScheduleEntry[]
-
-  source: "notice_rules" | "fallback_defaults"
-}
-
-export type LotStatus = "draft" | "published" | "live" | "paused" | "closed" | "sold" | "cancelled"
-
-export type BidStatus = "active" | "winning" | "outbid" | "rejected"
-
-export type PaymentStatus = "pending" | "paid" | "failed" | "refunded"
-
-export interface PaginationParams {
-  page?: number
-
-  limit?: number
-
-  search?: string
-
-  sortBy?: string
-
-  sortOrder?: "asc" | "desc"
-}
-
-export interface PaginatedResponse<T> {
-  data: T[]
-
-  total: number
-
-  page: number
-
-  limit: number
-
-  totalPages: number
-}
-
 export interface ApiError {
   code: string
 
@@ -853,28 +687,6 @@ export interface Vehicle {
   updatedAt: string
 }
 
-export interface VehicleFilters extends PaginationParams {
-  vehicleType?: VehicleType
-
-  status?: SeizureStatus
-
-  policeStation?: string
-
-  registrationNumber?: string
-
-  chassisNumber?: string
-
-  engineNumber?: string
-
-  trNumber?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Seizure                                                            */
-
-/* ------------------------------------------------------------------ */
-
 export interface Seizure {
   id: string
 
@@ -943,136 +755,6 @@ export interface Seizure {
   updatedAt: string
 }
 
-export interface SeizureCreateInput {
-  vehicleId: string
-
-  policeStation: string
-
-  policeStationId?: string
-
-  sourceDepartment?: SourceDepartment
-
-  storageLocation?: string
-
-  seizureDate: string
-
-  seizureLocation: string
-
-  seizureReason: string
-
-  firNumber: string
-
-  firDate: string
-
-  courtCaseNumber?: string
-
-  documents?: DocumentCreateInput[]
-
-  valuation?: ValuationCreateInput
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Collection Record (domain model for Seizure — Phase 02+)           */
-
-/* ------------------------------------------------------------------ */
-
-export type CollectionStatus = "draft" | "submitted" | "pending_sho_approval" | "sho_approved" | "sho_rejected" | "pending_tgpau" | "tgpau_cleared" | "notice_in_progress" | "notices_complete" | "notice_1_sent" | "notice_2_sent" | "notice_3_sent" | "unclaimed" | "proclamation_pending" | "proclamation_published" | "claim_period_active" | "claim_period_expired" | "claim_accepted" | "rto_pending" | "rto_inspected" | "auction_proposal_pending" | "cp_approved" | "in_auction" | "auctioned_sold" | "auctioned_unsold" | "returned_to_owner" | "scrapped" | "court_stay"
-
-export interface CollectionRecord {
-  id: string
-
-  collectionNumber: string
-
-  vehicleId: string
-
-  vehicle?: Vehicle
-
-  policeStationId: string
-
-  station?: PoliceStation
-
-  sourceDepartment: SourceDepartment
-
-  collectedBy: string
-
-  collectedByName: string
-
-  collectionDate: string
-
-  collectionLocation: string
-
-  collectionReason: string
-
-  storageLocation: string
-
-  firNumber?: string
-
-  firDate?: string
-
-  caseReference?: string
-
-  status: CollectionStatus
-
-  shoApprovedBy?: string
-
-  shoApprovedByName?: string
-
-  shoApprovedAt?: string
-
-  rejectionReason?: string
-
-  createdAt: string
-
-  updatedAt: string
-}
-
-export interface CollectionRecordCreateInput {
-  vehicleId: string
-
-  policeStationId?: string
-
-  sourceDepartment: SourceDepartment
-
-  collectedByName: string
-
-  collectionDate: string
-
-  collectionLocation: string
-
-  collectionReason: string
-
-  storageLocation: string
-
-  firNumber?: string
-
-  firDate?: string
-
-  caseReference?: string
-}
-
-export interface CollectionRecordFilters extends PaginationParams {
-  status?: CollectionStatus
-
-  policeStationId?: string
-}
-
-export interface SeizureUpdateInput {
-  status?: SeizureStatus
-
-  rejectionReason?: string
-
-  courtStay?: boolean
-
-  courtStayDetails?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Notice                                                             */
-
-/* ------------------------------------------------------------------ */
-
 export interface Notice {
   id: string
 
@@ -1125,623 +807,7 @@ export interface Notice {
   updatedAt: string
 }
 
-export interface NoticeCreateInput {
-  seizureId?: string
-
-  collectionRecordId?: string
-
-  noticeSequence?: number
-
-  noticeType?: NoticeType
-
-  deliveryMethod?: NoticeDeliveryMethod
-
-  issueDate: string
-
-  dueDate: string
-
-  deliveryMode?: string
-}
-
-export interface NoticeServiceInput {
-  serviceStatus: NoticeServiceStatus
-
-  serviceDate?: string
-
-  acknowledgmentNumber?: string
-
-  returnedReason?: string
-
-  deliveryAttempts?: number
-}
-
-export interface OwnerResponseInput {
-  ownerResponseStatus: Exclude<OwnerResponseStatus, "no_response">
-
-  ownerResponseDate: string
-
-  ownerResponseNotes?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Unclaimed Classification (Phase 04)                               */
-
-/* ------------------------------------------------------------------ */
-
-export type UnclaimedClassificationStatus = "pending" | "classified" | "revoked"
-
-export interface UnclaimedClassification {
-  id: string
-
-  collectionRecordId: string
-
-  classificationDate: string
-
-  recommendedBy: string
-
-  recommendedByName: string
-
-  eligibilityCheckNotes?: string
-
-  status: UnclaimedClassificationStatus
-
-  revokedBy?: string
-
-  revokedAt?: string
-
-  revocationReason?: string
-
-  createdAt: string
-}
-
-export interface UnclaimedClassificationCreateInput {
-  collectionRecordId: string
-
-  classificationDate: string
-
-  eligibilityCheckNotes?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Proclamation Batch (Phase 04)                                     */
-
-/* ------------------------------------------------------------------ */
-
-export type ProclamationBatchStatus = "draft" | "submitted_to_cp" | "cp_approved" | "cp_rejected" | "published" | "claim_period_active" | "claim_period_expired"
-
-export interface ProclamationBatchVehicle {
-  id: string
-
-  batchId: string
-
-  collectionRecordId: string
-
-  addedAt: string
-
-  addedBy: string
-}
-
-export interface ProclamationBatch {
-  id: string
-
-  batchNumber: string
-
-  status: ProclamationBatchStatus
-
-  submittedToCpAt?: string
-
-  submittedBy?: string
-
-  cpApprovedAt?: string
-
-  cpApprovedBy?: string
-
-  proclamationOrderNumber?: string
-
-  orderDate?: string
-
-  pressNoteReference?: string
-
-  publicationDate?: string
-
-  claimPeriodStartDate?: string
-
-  claimPeriodEndDate?: string
-
-  claimPeriodDays: number
-
-  notes?: string
-
-  createdBy: string
-
-  createdAt: string
-
-  updatedAt: string
-
-  vehicles?: ProclamationBatchVehicle[]
-}
-
-export interface ProclamationStatusUpdateInput {
-  status: Exclude<ProclamationBatchStatus, "draft">
-
-  cpApprovedBy?: string
-
-  proclamationOrderNumber?: string
-
-  orderDate?: string
-
-  pressNoteReference?: string
-
-  publicationDate?: string
-
-  claimPeriodDays?: number
-
-  notes?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Ownership Claim (Phase 05)                                        */
-
-/* ------------------------------------------------------------------ */
-
 export type ClaimType = "owner" | "legal_heir" | "financier" | "insurance" | "other"
-
-export type ClaimStatus = "filed" | "documents_pending" | "ps_verified" | "ps_rejected" | "forwarded_to_committee" | "committee_approved" | "committee_rejected" | "forwarded_to_dcp" | "dcp_approved" | "dcp_rejected" | "return_authorized" | "vehicle_returned" | "closed"
-
-export interface OwnershipClaim {
-  id: string
-
-  claimNumber: string
-
-  collectionRecordId: string
-
-  claimType: ClaimType
-
-  claimantName: string
-
-  claimantAddress: string
-
-  claimantPhone: string
-
-  claimantIdType: string
-
-  claimantIdNumber: string
-
-  claimDescription: string
-
-  status: ClaimStatus
-
-  filedAt: string
-
-  filedBy: string
-
-  psVerificationStatus?: string
-
-  psVerificationNotes?: string
-
-  psVerifiedBy?: string
-
-  psVerifiedAt?: string
-
-  committeeForwardedAt?: string
-
-  committeeDecision?: string
-
-  committeeDecisionDate?: string
-
-  committeeDecisionBy?: string
-
-  committeeNotes?: string
-
-  dcpForwardedAt?: string
-
-  dcpApprovalStatus?: string
-
-  dcpApprovalReferenceNumber?: string
-
-  dcpApprovedBy?: string
-
-  dcpApprovedAt?: string
-
-  dcpNotes?: string
-
-  returnAuthorizationNumber?: string
-
-  returnAuthorizedAt?: string
-
-  vehicleHandoverDate?: string
-
-  handoverAcknowledgmentRef?: string
-
-  createdAt: string
-
-  updatedAt: string
-}
-
-export interface ClaimCreateInput {
-  collectionRecordId: string
-
-  claimType: ClaimType
-
-  claimantName: string
-
-  claimantAddress: string
-
-  claimantPhone: string
-
-  claimantIdType: string
-
-  claimantIdNumber: string
-
-  claimDescription: string
-
-  filedAt: string
-}
-
-export interface PSVerifyInput {
-  psVerificationStatus: "approved" | "rejected"
-
-  psVerificationNotes?: string
-}
-
-export interface CommitteeDecisionInput {
-  committeeDecision: "approved" | "rejected"
-
-  committeeDecisionBy: string
-
-  committeeNotes?: string
-}
-
-export interface DCPDecisionInput {
-  dcpApprovalStatus: "approved" | "rejected"
-
-  dcpApprovedBy: string
-
-  dcpApprovalReferenceNumber?: string
-
-  dcpNotes?: string
-}
-
-export interface HandoverInput {
-  vehicleHandoverDate: string
-
-  handoverAcknowledgmentRef: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* RTO Inspection (Phase 06)                                         */
-
-/* ------------------------------------------------------------------ */
-
-export type RTOClassification = "roadworthy" | "scrap"
-
-export type RTOInspectionStatus = "pending" | "inspected" | "certificate_issued"
-
-export interface RTOForwardingBatch {
-  id: string
-
-  batchNumber: string
-
-  forwardedTo: string
-
-  forwardedAt: string
-
-  forwardedBy: string
-
-  forwardedByName: string
-
-  notes?: string
-
-  createdAt: string
-
-  vehicles?: RTOForwardingBatchVehicle[]
-}
-
-export interface RTOForwardingBatchVehicle {
-  id: string
-
-  batchId: string
-
-  collectionRecordId: string
-
-  addedAt: string
-}
-
-export interface RTOInspection {
-  id: string
-
-  collectionRecordId: string
-
-  forwardingBatchId?: string
-
-  inspectionDate: string
-
-  inspectorName: string
-
-  inspectorDesignation?: string
-
-  inspectionFindings: string
-
-  classification: RTOClassification
-
-  certificateNumber?: string
-
-  certificateDate?: string
-
-  status: RTOInspectionStatus
-
-  recordedBy: string
-
-  createdAt: string
-
-  updatedAt: string
-}
-
-export interface RTOForwardingBatchCreateInput {
-  forwardedTo: string
-
-  forwardedAt: string
-
-  forwardedByName: string
-
-  notes?: string
-}
-
-export interface RTOInspectionCreateInput {
-  collectionRecordId: string
-
-  forwardingBatchId?: string
-
-  inspectionDate: string
-
-  inspectorName: string
-
-  inspectorDesignation?: string
-
-  inspectionFindings: string
-
-  classification: RTOClassification
-
-  certificateNumber?: string
-
-  certificateDate?: string
-}
-
-export interface RTOCertificateInput {
-  certificateNumber: string
-
-  certificateDate: string
-}
-
-export interface RTOAuctionEligibility {
-  canProceed: boolean
-
-  reason: string | null
-
-  classification: RTOClassification | null
-
-  certificateNumber?: string | null
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Auction Proposal (Phase 07)                                       */
-
-/* ------------------------------------------------------------------ */
-
-export type AuctionProposalStatus = "draft" | "submitted_to_cp" | "cp_approved" | "cp_rejected" | "returned_for_correction"
-
-export interface AuctionProposalVehicle {
-  id: string
-
-  proposalId: string
-
-  collectionRecordId: string
-
-  reservePrice: string
-
-  addedAt: string
-
-  addedBy: string
-}
-
-export interface AuctionProposal {
-  id: string
-
-  proposalNumber: string
-
-  status: AuctionProposalStatus
-
-  proposedAuctionDate?: string
-
-  proposedVenue?: string
-
-  submittedToCpAt?: string
-
-  submittedBy?: string
-
-  cpDecisionAt?: string
-
-  cpDecisionBy?: string
-
-  cpOrderNumber?: string
-
-  rejectionReason?: string
-
-  notes?: string
-
-  createdBy: string
-
-  createdAt: string
-
-  updatedAt: string
-
-  vehicles?: AuctionProposalVehicle[]
-}
-
-export interface AuctionProposalCreateInput {
-  proposedAuctionDate?: string
-
-  proposedVenue?: string
-
-  notes?: string
-}
-
-export interface AuctionProposalStatusUpdateInput {
-  status: Exclude<AuctionProposalStatus, "draft">
-
-  cpOrderNumber?: string
-
-  rejectionReason?: string
-
-  cpDecisionBy?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Auction Event (Phase 07)                                          */
-
-/* ------------------------------------------------------------------ */
-
-export type AuctionEventStatus = "draft" | "published" | "live" | "paused" | "closed" | "sold" | "unsold" | "cancelled" | "on_hold"
-
-export interface AuctionEvent {
-  id: string
-
-  eventNumber: string
-
-  proposalId?: string
-
-  auctionPhase: number
-
-  title: string
-
-  description?: string
-
-  venue: string
-
-  auctionNoticeReference?: string
-
-  startDate: string
-
-  endDate: string
-
-  status: AuctionEventStatus
-
-  createdBy: string
-
-  createdByName: string
-
-  createdAt: string
-
-  updatedAt: string
-
-  lots?: AuctionLotRecord[]
-}
-
-export interface AuctionLotRecord {
-  id: string
-
-  lotNumber: string
-
-  auctionEventId: string
-
-  collectionRecordId: string
-
-  reservePrice: string
-
-  startingBid: string
-
-  bidIncrement: string
-
-  currentBid?: string
-
-  currentBidderId?: string
-
-  status: AuctionEventStatus
-
-  autoExtendMinutes: number
-
-  autoExtendWindowMinutes: number
-
-  extensionCount: number
-
-  maxExtensions: number
-
-  hardCloseTime?: string
-
-  courtHold: boolean
-
-  courtHoldReason?: string
-
-  terms?: string
-
-  createdAt: string
-
-  updatedAt: string
-
-  closedAt?: string
-
-  winnerBidId?: string
-}
-
-export interface AuctionEventCreateInput {
-  proposalId?: string
-
-  title: string
-
-  description?: string
-
-  venue: string
-
-  auctionNoticeReference?: string
-
-  startDate: string
-
-  endDate: string
-
-  auctionPhase?: number
-}
-
-export interface AuctionLotCreateInput2 {
-  collectionRecordId: string
-
-  reservePrice: number
-
-  startingBid: number
-
-  bidIncrement: number
-
-  autoExtendMinutes?: number
-
-  autoExtendWindowMinutes?: number
-
-  maxExtensions?: number
-
-  terms?: string
-}
-
-export interface AuctionLotResultInput {
-  result: "sold" | "unsold" | "withdrawn" | "on_hold"
-
-  finalAmount?: number
-
-  winnerBidderId?: string
-
-  winnerBidderName?: string
-
-  unsoldReason?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Document                                                           */
-
-/* ------------------------------------------------------------------ */
 
 export interface Document {
   id: string
@@ -1763,26 +829,6 @@ export interface Document {
   uploadedAt: string
 }
 
-export interface DocumentCreateInput {
-  entityType: Document["entityType"]
-
-  entityId: string
-
-  fileName: string
-
-  fileUrl: string
-
-  fileSize: number
-
-  mimeType: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Valuation                                                          */
-
-/* ------------------------------------------------------------------ */
-
 export interface Valuation {
   id: string
 
@@ -1803,220 +849,6 @@ export interface Valuation {
   createdAt: string
 }
 
-export interface ValuationCreateInput {
-  seizureId: string
-
-  assessedValue: number
-
-  marketValue: number
-
-  valuerName: string
-
-  valuationDate: string
-
-  remarks: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Auction Lot                                                        */
-
-/* ------------------------------------------------------------------ */
-
-export interface LotVehicle {
-  id: string
-
-  lotId: string
-
-  vehicleId: string
-
-  vehicle?: Vehicle
-
-  reservePrice: number
-}
-
-export interface AuctionLot {
-  id: string
-
-  lotNumber: string
-
-  title: string
-
-  description: string
-
-  status: LotStatus
-
-  reservePrice: number
-
-  startingBid: number
-
-  bidIncrement: number
-
-  minBid: number
-
-  currentBid: number
-
-  currentBidderId?: string
-
-  currentBidderName?: string
-
-  vehicleIds: string[]
-
-  vehicles: LotVehicle[]
-
-  startDate: string
-
-  endDate: string
-
-  autoExtendMinutes: number
-
-  autoExtendWindowMinutes: number
-
-  terms: string
-
-  location: string
-
-  createdBy: string
-
-  createdByName?: string
-
-  createdAt: string
-
-  updatedAt: string
-
-  closedAt?: string
-
-  winnerBidId?: string
-}
-
-export interface AuctionLotCreateInput {
-  title: string
-
-  description: string
-
-  reservePrice: number
-
-  startingBid: number
-
-  bidIncrement: number
-
-  vehicleIds: string[]
-
-  startDate: string
-
-  endDate: string
-
-  autoExtendMinutes?: number
-
-  autoExtendWindowMinutes?: number
-
-  terms: string
-
-  location: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Bid                                                                */
-
-/* ------------------------------------------------------------------ */
-
-export interface Bid {
-  id: string
-
-  lotId: string
-
-  bidderId: string
-
-  bidderName: string
-
-  amount: number
-
-  status: BidStatus
-
-  isAutoBid: boolean
-
-  maxBid?: number
-
-  placedAt: string
-}
-
-export interface BidCreateInput {
-  lotId: string
-
-  amount: number
-
-  isAutoBid?: boolean
-
-  maxBid?: number
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Notice Rule                                                        */
-
-/* ------------------------------------------------------------------ */
-
-export interface NoticeRule {
-  id: string
-
-  vehicleType: VehicleType
-
-  crimeType: string
-
-  noticesRequired: number
-
-  intervals: number[] // days between notices
-
-  deliveryMethods: NoticeType[]
-
-  escalationDays: number
-
-  isActive: boolean
-
-  createdAt: string
-
-  updatedAt: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Audit Log                                                          */
-
-/* ------------------------------------------------------------------ */
-
-export interface AuditLog {
-  id: string
-
-  userId: string
-
-  userName: string
-
-  userRole: LegacyRoleCode
-
-  action: string
-
-  entityType: string
-
-  entityId: string
-
-  beforeValue?: Record<string, unknown>
-
-  afterValue?: Record<string, unknown>
-
-  ipAddress: string
-
-  severity: "info" | "warning" | "error" | "critical"
-
-  createdAt: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Dashboard / KPI                                                    */
-
-/* ------------------------------------------------------------------ */
-
 export interface KPICard {
   label: string
 
@@ -2028,434 +860,6 @@ export interface KPICard {
 
   variant: "primary" | "success" | "warning" | "danger" | "info"
 }
-
-export interface DashboardStats {
-  totalVehicles: number
-
-  totalSeizures: number
-
-  pendingNotices: number
-
-  eligibleVehicles: number
-
-  activeLots: number
-
-  totalBids: number
-
-  totalRevenue: number
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Notification                                                       */
-
-/* ------------------------------------------------------------------ */
-
-export interface Notification {
-  id: string
-
-  recipientRole: LegacyRoleCode
-
-  recipientId?: string
-
-  type: string
-
-  title: string
-
-  message: string
-
-  data?: Record<string, unknown>
-
-  read: boolean
-
-  createdAt: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* WebSocket                                                          */
-
-/* ------------------------------------------------------------------ */
-
-export type WebSocketMessageType = "auction:bid_placed" | "auction:timer_update" | "auction:pause" | "auction:resume" | "auction:close" | "seizure:created" | "seizure:approved" | "notice:recorded" | "notice:returned" | "notification:new" | "auth:session_expired"
-
-export interface WebSocketMessage<T = unknown> {
-  type: WebSocketMessageType
-
-  payload: T
-
-  timestamp: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part A — Vehicle Condition (Rule 448-A(v))                         */
-
-/* ------------------------------------------------------------------ */
-
-export type OverallCondition = "good" | "fair" | "poor" | "scrap"
-
-export type RemovablePart = "battery" | "spare_tyre" | "stereo" | "catalytic_converter" | "mirrors" | "tools" | "fuel_cap" | "wiper_blades" | "headlights" | "tail_lights" | "seats" | "floor_mats"
-
-export interface VehicleConditionRecord {
-  id: string
-
-  seizureId: string
-
-  overallCondition: OverallCondition
-
-  removablePartsPresent: RemovablePart[]
-
-  damageNotes: string
-
-  conditionPhotoUrls: string[]
-
-  recordedBy: string
-
-  recordedAt: string
-}
-
-export interface VehicleConditionCreateInput {
-  seizureId: string
-
-  overallCondition: OverallCondition
-
-  removablePartsPresent: RemovablePart[]
-
-  damageNotes: string
-
-  conditionPhotoUrls: string[]
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part A — Claim Period                                               */
-
-/* ------------------------------------------------------------------ */
-
-export type ClaimPeriodStatus = "not_started" | "active" | "expired" | "waived"
-
-export interface ClaimPeriodConfig {
-  claimPeriodDays: number
-
-  finalNoticeType: NoticeType
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part A — Court Stay                                                 */
-
-/* ------------------------------------------------------------------ */
-
-export type CourtStayStatus = "active" | "vacated" | "expired"
-
-export interface CourtStay {
-  id: string
-
-  seizureId: string
-
-  lotId?: string
-
-  courtName: string
-
-  caseNumber: string
-
-  stayOrderDate: string
-
-  nextHearingDate?: string
-
-  stayReason: string
-
-  status: CourtStayStatus
-
-  documentUrl?: string
-
-  recordedBy: string
-
-  recordedAt: string
-
-  vacatedAt?: string
-
-  vacatedBy?: string
-
-  vacateReason?: string
-}
-
-export interface CourtStayCreateInput {
-  seizureId: string
-
-  lotId?: string
-
-  courtName: string
-
-  caseNumber: string
-
-  stayOrderDate: string
-
-  nextHearingDate?: string
-
-  stayReason: string
-
-  documentUrl?: string
-}
-
-export interface CourtStayFilters extends PaginationParams {
-  status?: CourtStayStatus
-
-  seizureId?: string
-
-  lotId?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part B — Bid Atomicity & Result                                     */
-
-/* ------------------------------------------------------------------ */
-
-export type BidRejectionReason = "LOT_NOT_FOUND" | "LOT_NOT_LIVE" | "COURT_HOLD" | "HARD_CLOSED" | "BELOW_MIN_INCREMENT" | "EMD_NOT_PAID" | "SELF_OUTBID" | "RATE_LIMITED"
-
-export interface BidResult {
-  success: boolean
-
-  reason?: BidRejectionReason
-
-  minimumRequired?: number
-
-  bid?: Bid
-
-  newMinimum?: number
-
-  extensionApplied?: boolean
-
-  newEndDate?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part B — Auto-Bid (Proxy Bidding)                                  */
-
-/* ------------------------------------------------------------------ */
-
-export interface AutoBidConfig {
-  id: string
-
-  lotId: string
-
-  bidderId: string
-
-  maxAmount: number
-
-  createdAt: string
-
-  isActive: boolean
-
-  lastExecutedAt?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part C — EMD Refund Queue                                          */
-
-/* ------------------------------------------------------------------ */
-
-export type RefundStatus = "not_eligible" | "eligible" | "initiated" | "completed" | "failed" | "forfeited"
-
-export interface EMDRefund {
-  id: string
-
-  lotId: string
-
-  bidderId: string
-
-  bidderName: string
-
-  emdAmount: number
-
-  status: RefundStatus
-
-  eligibleAt?: string
-
-  initiatedAt?: string
-
-  completedAt?: string
-
-  initiatedBy?: string
-
-  utrNumber?: string
-
-  failureReason?: string
-
-  forfeitReason?: string
-}
-
-export interface EMDRefundFilters extends PaginationParams {
-  status?: RefundStatus
-
-  lotId?: string
-
-  bidderId?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part C — Sale Payment & Default                                     */
-
-/* ------------------------------------------------------------------ */
-
-export type SalePaymentStatus = "pending" | "paid" | "overdue" | "defaulted" | "refunded"
-
-export interface SaleConfirmation {
-  id: string
-
-  lotId: string
-
-  lotNumber: string
-
-  winnerBidderId: string
-
-  winnerBidderName: string
-
-  winningAmount: number
-
-  paymentDeadline: string
-
-  paymentStatus: SalePaymentStatus
-
-  paidAt?: string
-
-  paidAmount?: number
-
-  utrNumber?: string
-
-  defaultedAt?: string
-
-  defaultAction?: "offered_to_h2" | "relisted" | "cancelled"
-
-  h2BidderId?: string
-
-  h2BidderName?: string
-
-  h2Amount?: number
-
-  confirmedAt: string
-
-  confirmedBy: string
-}
-
-export interface SaleConfirmationFilters extends PaginationParams {
-  paymentStatus?: SalePaymentStatus
-
-  lotId?: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part D — Bidder Watchlist                                           */
-
-/* ------------------------------------------------------------------ */
-
-export interface WatchlistItem {
-  id: string
-
-  bidderId: string
-
-  lotId: string
-
-  addedAt: string
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Part G — System Configuration                                       */
-
-/* ------------------------------------------------------------------ */
-
-export interface SystemConfig {
-  autoExtendMinutes: number
-
-  autoExtendWindowMinutes: number
-
-  maxExtensions: number
-
-  emdRefundWindowDays: number
-
-  salePaymentDeadlineDays: number
-
-  claimPeriodDays: number
-
-  defaultBidIncrement: number
-
-  bidRateLimitMs: number
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Extend existing interfaces with new fields                          */
-
-/* (kept here as augmentation helpers for the mock store)             */
-
-/* ------------------------------------------------------------------ */
-
-/** Extended Vehicle fields — added after Part A */
-
-export interface VehicleExtended extends Vehicle {
-  condition?: VehicleConditionRecord
-}
-
-/** Extended Seizure fields */
-
-export interface SeizureExtended extends Seizure {
-  claimPeriodStatus: ClaimPeriodStatus
-
-  claimPeriodStartDate?: string
-
-  claimPeriodEndDate?: string
-
-  claimWaiverReason?: string
-
-  claimWaiverApprovedBy?: string
-
-  conditionRecord?: VehicleConditionRecord
-}
-
-/** Extended Notice fields */
-
-export interface NoticeExtended extends Notice {
-  isFinalNotice: boolean
-
-  claimDeadline?: string
-}
-
-/** Extended AuctionLot fields */
-
-export interface AuctionLotExtended extends AuctionLot {
-  maxExtensions: number
-
-  extensionCount: number
-
-  hardCloseTime: string
-
-  originalEndDate: string
-
-  courtHold: boolean
-
-  courtHoldReason?: string
-
-  courtHoldPlacedAt?: string
-
-  courtHoldPlacedBy?: string
-
-  confirmationStatus: "pending" | "confirmed" | "held_by_court" | "cancelled"
-}
-
-/** Extended Bid fields */
-
-export interface BidExtended extends Bid {
-  isProxy: boolean
-}
-
-/* ── v3.3 Police stage: vehicle cases, notices, claims (docs/FEATv3.md §3, §5.1) ── */
 
 export type CaseStatus = "registered" | "tgpau_pending" | "tgpau_cleared" | "tgpau_blocked" | "notice_1" | "notice_2" | "notice_3" | "notices_complete" | "unclaimed" | "proclamation_pending" | "proclaimed" | "claim_period_active" | "claim_under_review" | "returned_to_owner" | "claim_period_expired" | "rto_forwarded" | "scrap" | "roadworthy" | "proposal_pending" | "auction_approved" | "in_auction" | "sold" | "unsold" | "handed_over" | "scrap_disposed" | "on_hold_reclaim" | "court_hold"
 
@@ -3573,13 +1977,22 @@ export interface ProposalRow {
   reserveTotal: string
 }
 
-export interface ProposalEligible extends AuctionCaseRow {
+/** Proof files of an auction-stage vehicle (v3.7); `missing` lists what is not uploaded yet */
+export interface VehicleProofs {
+  classification: Classification | null
+  certificateFileId: string | null
+  assessedValue: string | null
+  valuationFileId: string | null
+  missing: string[]
+}
+
+export interface ProposalEligible extends AuctionCaseRow, VehicleProofs {
   certificateNumber: string | null
 
   lastReserve: string | null
 }
 
-export interface ProposalVehicle extends AuctionCaseRow {
+export interface ProposalVehicle extends AuctionCaseRow, VehicleProofs {
   category: Classification
 
   reservePrice: string
@@ -3624,8 +2037,9 @@ export interface ProposalDetail {
     scrap: number
 
     reserveTotal: number
-
     certificateMissing: number
+    valuationMissing: number
+    proofsMissing: number
   }
 
   actions: {
@@ -3671,7 +2085,7 @@ export interface SaleEventRow {
   soldTotal: string
 }
 
-export interface EventEligible extends AuctionCaseRow {
+export interface EventEligible extends AuctionCaseRow, VehicleProofs {
   reservePrice: string | null
 
   carriedFromLotId: string | null
@@ -3705,7 +2119,8 @@ export interface LotPayment {
   handoverByName: string | null
 }
 
-export interface SaleLot extends AuctionCaseRow {
+export interface SaleLot extends AuctionCaseRow, VehicleProofs {
+  saleProofFileId: string | null
   lotId: string
 
   lotNo: number
@@ -3741,8 +2156,8 @@ export interface SaleLot extends AuctionCaseRow {
   pendingRequest: AuctionRequestType | null
 
   actions: {
+    saleProof: boolean
     remove: boolean
-
     result: boolean
 
     pay: boolean
@@ -3783,7 +2198,7 @@ export interface SaleEventDetail {
   closedAt: string | null
 
   paymentDueBy: string
-
+  bidEvaluationFileId: string | null
   lots: SaleLot[]
 
   summary: {
@@ -3802,7 +2217,7 @@ export interface SaleEventDetail {
     reserveTotal: number
 
     paymentsPending: number
-
+    proofsMissing: number
     handoversPending: number
   }
 
@@ -3816,7 +2231,7 @@ export interface SaleEventDetail {
     publish: boolean
 
     enterResults: boolean
-
+    bidEvaluation: boolean
     close: boolean
 
     delete: boolean
@@ -3848,6 +2263,28 @@ export interface LotResultInput {
 
   amount?: number
 
+  remarks?: string
+  saleProofFileId?: string
+}
+
+/** Valuation of a roadworthy vehicle by the Auction Incharge (v3.7) */
+export interface ValuationRow extends AuctionCaseRow, VehicleProofs {
+  valuationId: string | null
+  valuationDate: string | null
+  valuerName: string | null
+  valuationRemarks: string | null
+  valuedByName: string | null
+  valuedAt: string | null
+  canRecord: boolean
+}
+
+export type ValuationState = "missing" | "no_report" | "done"
+
+export interface ValuationInput {
+  assessedValue: number
+  valuationDate: string
+  valuerName: string
+  reportFileId?: string
   remarks?: string
 }
 

@@ -52,6 +52,9 @@ import { vehicleScope } from "../lib/vehicles.js"
 
 import {
   caseColumns,
+  cautionMissing,
+  missingProofs,
+  proofColumns,
   changed,
   invalid,
   istDay,
@@ -63,6 +66,34 @@ import {
 } from "../lib/auction-stage.js"
 
 const router = Router()
+
+/** Vehicles of a proposal that still lack their certificate / valuation report (v3.7) */
+async function proposalMissing(proposalId: string) {
+  const rows = await db
+    .select({
+      caseId: vehicleCollectionRecords.id,
+      ref: vehicleCollectionRecords.collectionNumber,
+      ...proofColumns,
+    })
+    .from(disposalProposalVehicles)
+    .innerJoin(
+      vehicleCollectionRecords,
+      eq(disposalProposalVehicles.caseId, vehicleCollectionRecords.id),
+    )
+    .where(eq(disposalProposalVehicles.proposalId, proposalId))
+  return rows.map((r) => ({
+    caseId: r.caseId,
+    ref: r.ref,
+    missing: missingProofs(r),
+  }))
+}
+
+const acknowledgeSchema = z
+  .object({
+    acknowledgeMissingProof: z.boolean().optional(),
+  })
+  .optional()
+  .default({})
 
 type Proposal = typeof disposalProposals.$inferSelect
 
@@ -295,6 +326,8 @@ router.get(
 
           certificateNumber: sql<string | null>`(select rbv.certificate_number from rto_batch_vehicles rbv where rbv.case_id = ${sql.raw(`"vehicle_collection_records"."id"`)} and rbv.classification is not null order by rbv.inspected_at desc limit 1)`,
 
+          ...proofColumns,
+
           lastReserve: sql<string | null>`(select sl.reserve_price::text from sale_lots sl where sl.case_id = ${sql.raw(`"vehicle_collection_records"."id"`)} order by sl.created_at desc limit 1)`,
         })
 
@@ -342,7 +375,7 @@ router.get(
     const total = count?.n ?? 0
 
     res.json({
-      data: rows,
+      data: rows.map((r) => ({ ...r, missing: missingProofs(r) })),
 
       total,
 
@@ -368,6 +401,8 @@ async function proposalDetail(user: AuthUser, p: Proposal) {
       reservePrice: disposalProposalVehicles.reservePrice,
 
       certificateNumber: sql<string | null>`(select rbv.certificate_number from rto_batch_vehicles rbv where rbv.case_id = ${sql.raw(`"vehicle_collection_records"."id"`)} and rbv.classification is not null order by rbv.inspected_at desc limit 1)`,
+
+      ...proofColumns,
     })
 
     .from(disposalProposalVehicles)
@@ -399,7 +434,7 @@ async function proposalDetail(user: AuthUser, p: Proposal) {
   return {
     ...p,
 
-    vehicles: rows,
+    vehicles: rows.map((r) => ({ ...r, missing: missingProofs(r) })),
 
     summary: {
       vehicles: rows.length,
@@ -410,7 +445,13 @@ async function proposalDetail(user: AuthUser, p: Proposal) {
 
       reserveTotal: rows.reduce((s, r) => s + Number(r.reservePrice), 0),
 
-      certificateMissing: rows.filter((r) => !r.certificateNumber).length,
+      certificateMissing: rows.filter((r) => !r.certificateFileId).length,
+
+      valuationMissing: rows.filter(
+        (r) => r.classification === "roadworthy" && !r.valuationFileId,
+      ).length,
+
+      proofsMissing: rows.filter((r) => missingProofs(r).length).length,
     },
 
     actions: {
@@ -991,95 +1032,109 @@ router.get(
   },
 )
 
-router.post("/:id/submit", canManage, async (req, res) => {
-  const user = req.user!
+router.post(
+  "/:id/submit",
+  canManage,
+  validate(acknowledgeSchema),
+  async (req, res) => {
+    const user = req.user!
 
-  const p = await loadProposal(idParam(req))
+    const p = await loadProposal(idParam(req))
 
-  assertStatus(p, ["draft"], "Submitting")
+    assertStatus(p, ["draft"], "Submitting")
 
-  const rows = await proposalReportRows(p.id)
+    const { acknowledgeMissingProof } =
+      req.body as z.infer<typeof acknowledgeSchema>
 
-  if (!rows.length)
-    throw new AppError(
-      409,
+    const rows = await proposalReportRows(p.id)
 
-      "EMPTY_PROPOSAL",
+    if (!rows.length)
+      throw new AppError(
+        409,
 
-      "Add at least one vehicle before submitting",
+        "EMPTY_PROPOSAL",
+
+        "Add at least one vehicle before submitting",
+      )
+
+    cautionMissing(
+      await proposalMissing(p.id),
+      acknowledgeMissingProof,
+      "submit the proposal",
     )
 
-  const base = p.proposalNumber.replace(/\//g, "-")
+    const base = p.proposalNumber.replace(/\//g, "-")
 
-  const ids = { pdf: "", xlsx: "" }
+    const ids = { pdf: "", xlsx: "" }
 
-  for (const format of ["pdf", "xlsx"] as const)
-    ids[format] = await saveGenerated(
-      await writeProposalReport(p, rows, format, user.name, false),
+    for (const format of ["pdf", "xlsx"] as const)
+      ids[format] = await saveGenerated(
+        await writeProposalReport(p, rows, format, user.name, false),
 
-      format,
+        format,
 
-      `${base}.${format}`,
+        `${base}.${format}`,
 
-      "auction_export",
+        "auction_export",
 
-      user,
-    )
+        user,
+      )
 
-  const now = new Date()
+    const now = new Date()
 
-  const [after] = await db
+    const [after] = await db
 
-    .update(disposalProposals)
+      .update(disposalProposals)
 
-    .set({
-      status: "submitted",
+      .set({
+        status: "submitted",
 
-      submittedAt: now,
+        submittedAt: now,
 
-      submittedByName: user.name,
+        submittedByName: user.name,
 
-      reportPdfFileId: ids.pdf,
+        reportPdfFileId: ids.pdf,
 
-      reportXlsxFileId: ids.xlsx,
+        reportXlsxFileId: ids.xlsx,
 
-      updatedAt: now,
+        updatedAt: now,
+      })
+
+      .where(
+        and(
+          eq(disposalProposals.id, p.id),
+
+          eq(disposalProposals.status, "draft"),
+        ),
+      )
+
+      .returning()
+
+    if (!after) throw changed()
+
+    await logActivity(req, {
+      action: "proposal.submit",
+
+      summary: `Submitted proposal ${p.proposalNumber} (${rows.length} vehicles) for the CP's approval`,
+
+      entityType: "disposal_proposal",
+
+      entityId: p.id,
+
+      entityRef: p.proposalNumber,
+
+      after: {
+        vehicles: rows.length,
+
+        reportPdfFileId: ids.pdf,
+
+        reportXlsxFileId: ids.xlsx,
+      },
     })
 
-    .where(
-      and(
-        eq(disposalProposals.id, p.id),
-
-        eq(disposalProposals.status, "draft"),
-      ),
-    )
-
-    .returning()
-
-  if (!after) throw changed()
-
-  await logActivity(req, {
-    action: "proposal.submit",
-
-    summary: `Submitted proposal ${p.proposalNumber} (${rows.length} vehicles) for the CP's approval`,
-
-    entityType: "disposal_proposal",
-
-    entityId: p.id,
-
-    entityRef: p.proposalNumber,
-
-    after: {
-      vehicles: rows.length,
-
-      reportPdfFileId: ids.pdf,
-
-      reportXlsxFileId: ids.xlsx,
-    },
-  })
-
-  res.json(await proposalDetail(user, after))
-})
+    res.json(await proposalDetail(user, after))
+  },
+)
 
 router.post("/:id/reopen", canManage, async (req, res) => {
   const p = await loadProposal(idParam(req))
@@ -1138,7 +1193,12 @@ router.post(
 
   canManage,
 
-  validate(z.object({ approvalOrderId: z.string().uuid() })),
+  validate(
+    z.object({
+      approvalOrderId: z.string().uuid(),
+      acknowledgeMissingProof: z.boolean().optional(),
+    }),
+  ),
 
   async (req, res) => {
     const user = req.user!
@@ -1156,7 +1216,10 @@ router.post(
 
     assertStatus(p, ["submitted"], "Recording the CP order")
 
-    const { approvalOrderId } = req.body as { approvalOrderId: string }
+    const { approvalOrderId, acknowledgeMissingProof } = req.body as {
+      approvalOrderId: string
+      acknowledgeMissingProof?: boolean
+    }
 
     const [order] = await db
 
@@ -1219,6 +1282,12 @@ router.post(
 
     const approved = order.outcome === "approved"
 
+    if (approved)
+      cautionMissing(
+        await proposalMissing(p.id),
+        acknowledgeMissingProof,
+        "apply the CP order",
+      )
     const now = new Date()
 
     const moved = await db.transaction(async (tx) => {

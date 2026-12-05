@@ -1,7 +1,7 @@
 /**
  * SVAMS — RTO inspection screens (docs/FEATv3.md §5.3, §11 v3.5)
  * Auction Admin: RTO batches (build, forwarding letter, forward to an
- * inspector). RTO Inspector: dashboard, inspection cards with keyboard
+ * inspector). Auction Inspector: dashboard, inspection cards with keyboard
  * shortcuts, prefilled CSV imports and the inspections they recorded.
  * The server checks scope and every stage rule again.
  */
@@ -121,7 +121,7 @@ const Facts = ({ rows }: { rows: [string, string][] }) => (
   </dl>
 )
 
-/* ── RTO Inspector dashboard ─────────────────────────────────────────────── */
+/* ── Auction Inspector dashboard ─────────────────────────────────────────────── */
 
 export const RtoDashboard = () => {
   const { user } = useAuth()
@@ -141,7 +141,7 @@ export const RtoDashboard = () => {
     <div>
       <PageHeader
         title="RTO inspections"
-        subtitle={`RTO Inspector · ${user.name}`}
+        subtitle={`Auction Inspector · ${user.name}`}
       />
       {(summary.error ?? batches.error) && (
         <Alert type="danger" className="mb-4">
@@ -232,7 +232,7 @@ export const RtoDashboard = () => {
   )
 }
 
-/* ── Batch list (Auction Admin and RTO Inspector) ────────────────────────── */
+/* ── Batch list (Auction Admin and Auction Inspector) ────────────────────────── */
 
 export const RtoBatchList = () => {
   const { user } = useAuth()
@@ -319,7 +319,7 @@ export const RtoBatchList = () => {
         title="RTO batches"
         subtitle={
           isAa
-            ? "Vehicles whose claim period is over, sent to an RTO inspector to be classified roadworthy or scrap"
+            ? "Vehicles whose claim period is over, sent to an Auction Inspector to be classified roadworthy or scrap"
             : "Batches forwarded to you for inspection"
         }
         actions={
@@ -548,7 +548,7 @@ export const RtoBatchScreen = () => {
               disabled={s.vehicles === 0}
               onClick={() => setModal("forward")}
             >
-              Forward to RTO inspector
+              Forward to Auction Inspector
             </Button>
           )}
           {batch.actions.delete && (
@@ -568,7 +568,7 @@ export const RtoBatchScreen = () => {
       ) : batch.actions.classify ? (
         <Inspection batch={batch} onChange={setData} onMessage={setMessage} />
       ) : (
-        <BatchVehicles batch={batch} />
+        <BatchVehicles batch={batch} onChange={setData} />
       )}
 
       <ForwardModal
@@ -648,11 +648,11 @@ const ForwardModal = ({
         <Loading />
       ) : list.length === 0 ? (
         <Alert type="warning">
-          No active RTO inspector accounts. The Super Admin creates them.
+          No active Auction Inspector accounts. The Super Admin creates them.
         </Alert>
       ) : (
         <Select
-          label="RTO inspector"
+          label="Auction Inspector"
           value={inspectorId}
           error={s.fields.inspectorId}
           onChange={(e) => setInspectorId(e.target.value)}
@@ -1008,70 +1008,153 @@ const RtoBuilder = ({
 
 /* Read-only list once forwarded (Auction Admin view) */
 
-const BatchVehicles = ({ batch }: { batch: RtoBatchDetail }) => (
-  <Card padding="none">
-    <Table
-      data={batch.vehicles}
-      pageSize={50}
-      emptyMessage="No vehicles."
-      columns={[
-        {
-          key: "vehicle",
-          label: "Vehicle",
-          render: (v) => <AuctionVehicleCell row={v} />,
-        },
+/** Certificate proof of a classified vehicle: a "Proof missing" badge or the file, and an
+ *  upload for the inspector the batch is assigned to (docs/FEATv3.md Rev 2.7) */
+const CertificateProof = ({
+  batchId,
+  vehicle: v,
+  canUpload,
+  onSaved,
+}: {
+  batchId: string
+  vehicle: {
+    caseId: string
+    collectionNumber: string
+    classification: Classification | null
+    certificateFileId: string | null
+  }
+  canUpload: boolean
+  onSaved: (b: RtoBatchDetail) => void
+}) => {
+  const s = useSave()
+  if (!v.classification) return <span className="text-police-muted">—</span>
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {v.certificateFileId ? (
+        <DownloadButton
+          label="Certificate"
+          variant="ghost"
+          fetchFile={() =>
+            staffApi.downloadFile(
+              v.certificateFileId ?? "",
+              `${v.collectionNumber}-certificate.pdf`,
+            )
+          }
+        />
+      ) : (
+        <Badge variant="warning">Proof missing</Badge>
+      )}
+      {canUpload && (
+        <FilePicker
+          label={v.certificateFileId ? "Replace proof" : "Upload proof"}
+          purpose="auction_document"
+          disabled={s.saving}
+          onUploaded={(f) =>
+            s.run(async () =>
+              onSaved(
+                await staffApi.attachCertificate(batchId, v.caseId, {
+                  fileId: f.id,
+                }),
+              ),
+            )
+          }
+        />
+      )}
+      {s.error && <span className="text-xs text-red-700">{s.error}</span>}
+    </div>
+  )
+}
 
-        { key: "chassis", label: "Chassis", render: (v) => v.chassisNumber },
+const BatchVehicles = ({
+  batch,
+  onChange,
+}: {
+  batch: RtoBatchDetail
+  onChange: (b: RtoBatchDetail) => void
+}) => {
+  const { user } = useAuth()
+  const canUpload =
+    user?.role === "RTOInspector" && user.id === batch.inspectorId
+  return (
+    <Card padding="none">
+      <Table
+        data={batch.vehicles}
+        pageSize={50}
+        emptyMessage="No vehicles."
+        columns={[
+          {
+            key: "vehicle",
+            label: "Vehicle",
+            render: (v) => <AuctionVehicleCell row={v} />,
+          },
 
-        {
-          key: "class",
+          { key: "chassis", label: "Chassis", render: (v) => v.chassisNumber },
 
-          label: "Classification",
+          {
+            key: "class",
 
-          render: (v) =>
-            v.classification ? (
-              <StatusChip map={CLASSIFICATION} value={v.classification} />
-            ) : (
-              <Badge variant="warning">Pending</Badge>
+            label: "Classification",
+
+            render: (v) =>
+              v.classification ? (
+                <StatusChip map={CLASSIFICATION} value={v.classification} />
+              ) : (
+                <Badge variant="warning">Pending</Badge>
+              ),
+          },
+
+          {
+            key: "cert",
+
+            label: "Certificate",
+
+            render: (v) =>
+              v.certificateNumber ? (
+                <span>
+                  {v.certificateNumber}
+                  {v.certificateDate && (
+                    <span className="block text-xs text-police-muted">
+                      {formatDate(v.certificateDate)}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                "—"
+              ),
+          },
+
+          {
+            key: "proof",
+
+            label: "Certificate proof",
+
+            render: (v) => (
+              <CertificateProof
+                batchId={batch.id}
+                vehicle={v}
+                canUpload={canUpload}
+                onSaved={onChange}
+              />
             ),
-        },
+          },
 
-        {
-          key: "cert",
+          {
+            key: "by",
 
-          label: "Certificate",
+            label: "Inspected",
 
-          render: (v) =>
-            v.certificateNumber ? (
-              <span>
-                {v.certificateNumber}
-                {v.certificateDate && (
-                  <span className="block text-xs text-police-muted">
-                    {formatDate(v.certificateDate)}
-                  </span>
-                )}
-              </span>
-            ) : (
-              "—"
-            ),
-        },
+            render: (v) =>
+              v.inspectedAt
+                ? `${formatDate(v.inspectionDate ?? v.inspectedAt)} · ${v.inspectedByName ?? ""}`
+                : "—",
+          },
+        ]}
+      />
+    </Card>
+  )
+}
 
-        {
-          key: "by",
-
-          label: "Inspected",
-
-          render: (v) =>
-            v.inspectedAt
-              ? `${formatDate(v.inspectionDate ?? v.inspectedAt)} · ${v.inspectedByName ?? ""}`
-              : "—",
-        },
-      ]}
-    />
-  </Card>
-)
-
-/* ── Inspection (RTO Inspector) ──────────────────────────────────────────── */
+/* ── Inspection (Auction Inspector) ──────────────────────────────────────────── */
 
 const blankCard = () => ({
   inspectionDate: todayIst(),
@@ -1150,7 +1233,8 @@ const Inspection = ({
             Download the template: it already lists every vehicle of{" "}
             {batch.batchNumber}. Keep the rows of one category, fill in the
             certificate details and upload it. You can check and correct each
-            row before it is saved.
+            row before it is saved. Then upload each certificate scan as proof
+            on the vehicle cards.
           </Alert>
           {types.error && (
             <Alert type="danger" className="mb-3">
@@ -1195,10 +1279,17 @@ const Inspection = ({
                       </span>
                     </span>
                     {v.classification ? (
-                      <StatusChip
-                        map={CLASSIFICATION}
-                        value={v.classification}
-                      />
+                      <span className="flex flex-col items-end gap-0.5">
+                        <StatusChip
+                          map={CLASSIFICATION}
+                          value={v.classification}
+                        />
+                        {!v.certificateFileId && (
+                          <span className="text-xs text-amber-700">
+                            Proof missing
+                          </span>
+                        )}
+                      </span>
                     ) : (
                       <Badge variant="warning">Pending</Badge>
                     )}
@@ -1225,6 +1316,13 @@ const Inspection = ({
 
                 setIndex(next >= 0 ? next : first >= 0 ? first : index)
               }}
+              onCertificate={(b) => {
+                onChange(b)
+
+                onMessage(
+                  `Certificate proof saved for ${vehicle.collectionNumber}.`,
+                )
+              }}
               onPrev={() => setIndex((i) => Math.max(0, i - 1))}
               onNext={() =>
                 setIndex((i) => Math.min(batch.vehicles.length - 1, i + 1))
@@ -1244,6 +1342,8 @@ const InspectionCard = ({
 
   onSaved,
 
+  onCertificate,
+
   onPrev,
 
   onNext,
@@ -1253,6 +1353,8 @@ const InspectionCard = ({
   vehicle: RtoBatchVehicle
 
   onSaved: (b: RtoBatchDetail, message: string) => void
+
+  onCertificate: (b: RtoBatchDetail) => void
 
   onPrev: () => void
 
@@ -1454,31 +1556,32 @@ const InspectionCard = ({
         value={f.remarks}
         onChange={(e) => setF((x) => ({ ...x, remarks: e.target.value }))}
       />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <FilePicker
-          label={
-            file || v.certificateFileId
-              ? "Replace certificate scan"
-              : "Attach certificate scan"
-          }
-          purpose="auction_document"
-          onUploaded={setFile}
-        />
-        {file ? (
-          <span className="text-xs text-police-muted">{file.fileName}</span>
+      <div className="mt-3 rounded border border-police-border p-3">
+        <p className="mb-2 text-sm font-medium">
+          Certificate proof (scrap / roadworthy)
+        </p>
+        {reclassifying ? (
+          <CertificateProof
+            batchId={batch.id}
+            vehicle={v}
+            canUpload
+            onSaved={onCertificate}
+          />
         ) : (
-          v.certificateFileId && (
-            <DownloadButton
-              label="Current certificate"
-              variant="ghost"
-              fetchFile={() =>
-                staffApi.downloadFile(
-                  v.certificateFileId ?? "",
-                  "certificate.pdf",
-                )
+          <div className="flex flex-wrap items-center gap-2">
+            <FilePicker
+              label={
+                file ? "Replace certificate scan" : "Attach certificate scan"
               }
+              purpose="auction_document"
+              onUploaded={setFile}
             />
-          )
+            <span className="text-xs text-police-muted">
+              {file
+                ? file.fileName
+                : "Optional now; vehicles without proof are flagged until it is uploaded."}
+            </span>
+          </div>
         )}
       </div>
       {reclassifying && (
@@ -1510,7 +1613,7 @@ const InspectionCard = ({
   )
 }
 
-/* ── My inspections (RTO Inspector) ──────────────────────────────────────── */
+/* ── My inspections (Auction Inspector) ──────────────────────────────────────── */
 
 export const MyInspections = () => {
   const [params, setParams] = useSearchParams()
@@ -1521,7 +1624,7 @@ export const MyInspections = () => {
 
   const query = params.get("q") ?? ""
 
-  const { data, loading, error } = useLoad(
+  const { data, loading, error, reload } = useLoad(
     () =>
       staffApi.myInspections({ ...(query && { q: query }), page, limit: 25 }),
     [query, page],
@@ -1568,7 +1671,22 @@ export const MyInspections = () => {
             ? `${r.certificateNumber}${
                 r.certificateDate ? ` · ${formatDate(r.certificateDate)}` : ""
               }`
-            : "Missing",
+            : "—",
+      },
+
+      {
+        key: "proof",
+
+        label: "Certificate proof",
+
+        render: (r) => (
+          <CertificateProof
+            batchId={r.batchId}
+            vehicle={r}
+            canUpload
+            onSaved={reload}
+          />
+        ),
       },
 
       {
@@ -1578,7 +1696,7 @@ export const MyInspections = () => {
       },
     ],
 
-    [],
+    [reload],
   )
 
   return (

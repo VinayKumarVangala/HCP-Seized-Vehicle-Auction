@@ -13,10 +13,8 @@ COPY public ./public
 # that served the page — nginx then proxies them to the backend container.
 # This means the app works from any LAN IP without rebuilding.
 ARG VITE_API_URL=/api
-ARG VITE_ENABLE_MOCK_API=false
 
 ENV VITE_API_URL=$VITE_API_URL
-ENV VITE_ENABLE_MOCK_API=$VITE_ENABLE_MOCK_API
 
 RUN npm run build
 

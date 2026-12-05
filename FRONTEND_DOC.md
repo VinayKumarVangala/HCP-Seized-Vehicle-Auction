@@ -1,9 +1,9 @@
 # SVAMS — Frontend Documentation
 
 **Document ID:** SVAMS-FED-2026-001  
-**Version:** 1.1 (adds §14 UI/UX Standardization Plan)  
+**Version:** 3.7 (v3: API-backed, six staff roles and the citizen portal; §14 UI/UX plan)  
 **Status:** Draft  
-**Date:** November 6, 2026  
+**Date:** December 5, 2026  
 **Project:** Seized Vehicle Auction Management System
 
 ---
@@ -21,15 +21,15 @@ The proposed UI/UX conventions — shell, navigation, dashboard layout, button p
 | Category | Technology | Version | Purpose |
 |----------|------------|---------|---------|
 | Framework | React | 19 | UI library |
-| Build Tool | Vite | 8 | Dev server, bundler |
+| Build Tool | Vite | 6 | Dev server, bundler |
 | Language | TypeScript | 5.7 | Type-safe JavaScript |
 | Styling | Tailwind CSS | v4 | Utility-first CSS |
-| Routing | React Router DOM | 6+ | Client-side routing |
-| State Management | React Context + Hooks | — | Auth state, global state |
-| HTTP Client | Fetch API (native) | — | API requests |
-| Real-time | WebSocket (native) | — | Live auction, notifications |
+| Routing | React Router DOM | 7 | Client-side routing |
+| State Management | React Context + Hooks | — | Session, organisation, source filter |
+| HTTP Client | Fetch API (native) | — | `staffApi` / `publicApi` in `src/api/service.ts` |
+| Backend | Express 5 + Drizzle ORM + PostgreSQL 16 | — | `server/` (see `SETUP.md`) |
 | Formatting | oxfmt | 0.2 | Code formatter |
-| Package Manager | npm / pnpm | 10+ | Dependency management |
+| Package Manager | npm | 10+ | Dependency management |
 
 ---
 
@@ -37,73 +37,41 @@ The proposed UI/UX conventions — shell, navigation, dashboard layout, button p
 
 ```
 src/
-├── main.tsx              # React entry point
-├── App.tsx               # Root component, routing, AuthProvider
-├── index.css             # Tailwind v4 import, global styles, theme tokens
-├── nav.tsx               # Navigation context, types, role menus
-│
+├── main.tsx                  # React entry point
+├── App.tsx                   # Routes (public + PROTECTED_ROUTES with roles), providers
+├── index.css                 # Tailwind v4 import, global styles, theme tokens
+├── nav.tsx                   # Role menus, home routes, role labels
 ├── contexts/
-│   └── AuthContext.tsx   # Session auth, permissions, roles
-│
+│   ├── AuthContext.tsx       # Session (access token in memory, refresh cookie), role, permissions
+│   ├── OrgContext.tsx        # Zones / stations for pickers
+│   └── SourceFilterContext.tsx  # All / L&O / TRF filter in the top bar
 ├── api/
-│   ├── types.ts          # 200+ TypeScript interfaces
-│   ├── mockStore.ts      # In-memory database (full CRUD)
-│   ├── service.ts        # API service layer (mock/real swappable)
-│   ├── websocket.ts      # WebSocket service with reconnect/heartbeat
-│   └── notifications.ts  # Cross-role real-time notification service
-│
+│   ├── types.ts              # Shared TypeScript interfaces (v3 only)
+│   ├── service.ts            # staffApi (signed-in staff) and publicApi (citizen portal)
+│   ├── permissions.ts        # Role → permission matrix (mirrors the server)
+│   └── constants.ts
 ├── components/
-│   └── AppShell.tsx      # Main layout (sidebar + topbar + logos)
-│   └── shared/ui/
-│       ├── index.ts              # Barrel export for all UI components
-│       ├── Button.tsx            # Button component
-│       ├── Inputs.tsx            # Input, Select, Textarea, Checkbox, RadioGroup, Field
-│       ├── DataDisplay.tsx       # Badge, Card, Table, Avatar, Alert, Tabs, Tooltip, KPICard, PageHeader, EligibilityChip, NoticeTracker
-│       ├── FormComponents.tsx    # Stepper, Modal, Drawer
-│       └── Icons.tsx             # SVG icon components (40+ icons)
-│
-├── screens/
-│   ├── LoginScreen.tsx           # Login with role selection
-│   ├── PSDashboard.tsx           # Police Station dashboard
-│   ├── PSVehicleList.tsx         # Vehicle registry with filters
-│   ├── PSNewSeizure.tsx          # 6-step seizure entry wizard
-│   ├── PSVehicleDetail.tsx       # Vehicle detail with 8 tabs
-│   ├── PSNoticeTracking.tsx      # 3-notice compliance tracking
-│   │
-│   ├── SHOApprovalQueue.tsx      # SHO seizure approval queue
-│   ├── SHOReviewVehicle.tsx      # SHO vehicle review
-│   │
-│   ├── LegalDashboard.tsx        # Legal officer dashboard
-│   │
-│   ├── AuctionDashboard.tsx      # Auction Cell dashboard
-│   ├── AUCEligibleVehicles.tsx   # Vehicles eligible for auction
-│   ├── AUCCreateLot.tsx          # 6-step auction lot creation
-│   ├── AUCLiveAuction.tsx        # Live auction operator view
-│   ├── AUCSaleConfirmation.tsx   # Post-auction sale confirmation
-│   │
-│   ├── FinDashboard.tsx          # Finance dashboard
-│   │
-│   ├── AdmDashboard.tsx          # Admin dashboard
-│   ├── ADMNoticeRules.tsx        # Notice rule configuration
-│   ├── AdminUsers.tsx            # User management
-│   │
-│   ├── BIDDashboard.tsx          # Bidder dashboard
-│   ├── BIDBrowse.tsx             # Public auction listing
-│   ├── BIDLotDetail.tsx          # Lot detail page
-│   └── BIDBiddingScreen.tsx      # Bidder bidding interface
-│
+│   ├── AppShell.tsx          # Staff layout: sidebar, top bar, logos
+│   ├── PublicLayout.tsx      # Citizen portal layout, language toggle
+│   ├── PublicI18n.tsx        # English / Telugu dictionary for the portal
+│   ├── VehicleCase.tsx       # Police-stage pieces, FilePicker, status labels
+│   ├── AuctionStage.tsx      # Auction-stage pieces, proof badges, missing-proof caution
+│   └── ApprovalOrder.tsx     # Approval order form
 ├── routes/
-│   └── AppRoutes.tsx             # Role-based routing with guards
+│   └── AppRoutes.tsx         # RouteGuard, RequireAuth, forced password change
+├── shared/
+│   ├── ui/                   # Shared UI library (Button, Inputs, DataDisplay, FormComponents, Icons, …)
+│   ├── format.ts, download.ts, entityLinks.ts
+└── screens/                  # One file per area (see §8)
+    ├── PublicPortal.tsx, LoginScreen.tsx, AccountScreens.tsx
+    ├── StaffDashboards.tsx, PoliceStage.tsx, VehicleRegister.tsx, VehicleDetail.tsx
+    ├── UVCell.tsx, CitizenRequests.tsx
+    ├── AuctionRto.tsx, AuctionSales.tsx, AuctionValuations.tsx
+    ├── Imports.tsx, ActivityLog.tsx, ApprovalOrders.tsx, ExportBuilder.tsx
+    └── UsersAccess.tsx, AdminMasters.tsx
 
-├── public/
-│   └── assets/logos/
-│       ├── hyd-city-police.png   # Hyderabad City Police logo
-│       └── ts-logo.jpeg          # Telangana State logo
-│
-├── .env                          # Environment configuration
-├── .env.example                  # Environment template
-├── vite.config.ts                # Vite configuration
-└── tsconfig.json                 # TypeScript configuration
+server/                       # API: src/routes, src/lib, src/db/schema, migrations/
+scripts/smoke.mjs             # Smoke test (read-only, or --workflow on a dev stack)
 ```
 
 ---
@@ -212,155 +180,45 @@ Sizes: `sm`, `md`, `lg`
 ### 6.1 Authentication (`src/contexts/AuthContext.tsx`)
 
 ```tsx
-const { user, token, login, logout, hasPermission, isAuthenticated, loading } = useAuth();
+const { user, isAuthenticated, loading, can, login, logout } = useAuth();
 ```
 
-**Features:**
-- Session-based auth with JWT-like tokens in localStorage
-- CSRF token management
-- Role-based permissions (`hasPermission(role, action)`)
-- Auto session refresh
-- Demo login helper for development
+- Sign-in at `/login` with Employee ID and password against the API; the access token stays in memory and an httpOnly refresh cookie renews it.
+- `can(permission)` checks the role's permissions (`src/api/permissions.ts`); the server checks every request again.
+- While `mustChangePassword` is set, only the change-password screen is reachable.
 
 ### 6.2 API Service (`src/api/service.ts`)
 
 ```tsx
-const { data, loading, error } = useVehicles(filters);
-const result = await apiService.createSeizure(seizureData);
+import { staffApi, publicApi, errorMessage, ApiError } from '../api/service';
+
+const page = await staffApi.valuations({ state: 'missing', page: 1 });
+await staffApi.saveValuation(caseId, { assessedValue: 21000, valuationDate, valuerName });
 ```
 
-**Features:**
-- Mock/real swappable interface via `VITE_ENABLE_MOCK_API`
-- In-memory mock store (`mockStore.ts`) with full CRUD
-- Type-safe responses using 200+ TypeScript interfaces
-- Caching with `useQuery` hooks
-
-### 6.3 WebSocket Service (`src/api/websocket.ts`)
-
-```tsx
-wsService.connect(token);
-wsService.subscribe('auction:bid_placed', (msg) => {
-  // Handle real-time bid update
-});
-wsService.disconnect();
-```
-
-**Features:**
-- Auto-reconnect with exponential backoff (max 10 attempts)
-- Heartbeat every 30 seconds
-- Message queue during reconnection
-- Per-channel subscriptions with filters
-- Fallback polling when WebSocket unavailable
-
-### 6.4 Notification Service (`src/api/notifications.ts`)
-
-```tsx
-notificationService.notifySeizureCreated(seizureId, regNo, 'SHO');
-notificationService.notifyBidPlaced(lotId, lotNumber, amount, bidderId, 'Bidder');
-```
-
-**Features:**
-- Cross-role real-time alerts
-- Role-specific notification routing
-- In-memory notification store
-- Real-time alert display
+- `staffApi` sends the staff token and retries once after a refresh; `publicApi` never sends it.
+- Errors are `ApiError` (`status`, `code`, `details` per field); `errorMessage(e)` gives text for an alert.
+- Screens load with `useLoad` and save with `useSave` (`src/components/AuctionStage.tsx`), which give loading, error and field errors.
+- There is no mock API and no WebSocket layer in v3; the v2 `mockStore`, `websocket` and `notifications` modules were removed in v3.7.
 
 ---
 
 ## 7. Routing
 
-### 7.1 Route Structure (`src/routes/AppRoutes.tsx`)
+### 7.1 Route Structure
 
-Routes are organized by role with guards:
-
-| Path | Component | Roles |
-|------|-----------|-------|
-| `/login` | LoginScreen | All (public) |
-| `/ps-dashboard` | PSDashboard | PS |
-| `/ps-vehicle-list` | PSVehicleList | PS |
-| `/ps-new-seizure` | PSNewSeizure | PS |
-| `/ps-vehicle-detail/:id` | PSVehicleDetail | PS |
-| `/ps-notice-tracking` | PSNoticeTracking | PS |
-| `/sho-approval-queue` | SHOApprovalQueue | SHO |
-| `/sho-review-vehicle/:id` | SHOReviewVehicle | SHO |
-| `/legal-dashboard` | LegalDashboard | Legal |
-| `/auc-dashboard` | AuctionDashboard | AuctionCell |
-| `/auc-eligible` | AUCEligibleVehicles | AuctionCell |
-| `/auc-create-lot` | AUCCreateLot | AuctionCell |
-| `/auc-live-auction/:id` | AUCLiveAuction | AuctionCell |
-| `/auc-sale-confirmation/:id` | AUCSaleConfirmation | AuctionCell |
-| `/bid-dashboard` | BIDDashboard | Bidder |
-| `/bid-browse` | BIDBrowse | Bidder |
-| `/bid-lot-detail/:id` | BIDLotDetail | Bidder |
-| `/bid-bidding/:id` | BIDBiddingScreen | Bidder |
-| `/adm-dashboard` | AdminDashboard | Admin |
-| `/adm-notice-rules` | ADMNoticeRules | Admin |
-| `/adm-users` | AdminUsers | Admin |
+Public routes (`/`, `/vehicles`, `/vehicles/:publicRef`, `/auctions`, `/reclaim/:publicRef`, `/track`, `/how-to-claim`, `/login`) are open. Staff routes are listed in `PROTECTED_ROUTES` in `src/App.tsx`, each with its `roles`; §8 lists them by area.
 
 ### 7.2 Route Guards
-- `requireAuth` — Redirects to login if not authenticated
-- `requireRole` — Redirects to unauthorized if role doesn't match
-- `roleMenus` — Defines visible navigation items per role
+- `RequireAuth` (`src/routes/AppRoutes.tsx`) sends signed-out users to `/login`.
+- `RouteGuard` refuses routes whose `roles` do not include the user's role.
+- `src/nav.tsx` holds each role's menu and home route.
 
 ---
 
 ## 8. Screens Reference
 
-### 8.1 Police Station Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| PSDashboard | `/ps-dashboard` | KPIs, recent seizures, quick actions |
-| PSVehicleList | `/ps-vehicle-list` | Filterable registry with bulk actions |
-| PSNewSeizure | `/ps-new-seizure` | 6-step wizard with VAHAN/CCTNS |
-| PSVehicleDetail | `/ps-vehicle-detail/:id` | 8 tabs: Overview, Notices, Docs, etc. |
-| PSNoticeTracking | `/ps-notice-tracking` | 3-notice compliance table + drawer |
-
-### 8.2 SHO Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| SHOApprovalQueue | `/sho-approval-queue` | Pending seizures with approve/reject |
-| SHOReviewVehicle | `/sho-review-vehicle/:id` | Vehicle review before decision |
-
-### 8.3 Legal Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| LegalDashboard | `/legal-dashboard` | Cases under review, court stays, claims |
-
-### 8.4 Auction Cell Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| AuctionDashboard | `/auc-dashboard` | Auction overview and metrics |
-| AUCEligibleVehicles | `/auc-eligible` | Vehicles cleared for auction |
-| AUCCreateLot | `/auc-create-lot` | 6-step lot creation wizard |
-| AUCLiveAuction | `/auc-live-auction/:id` | Real-time operator view |
-| AUCSaleConfirmation | `/auc-sale-confirmation/:id` | Post-auction payment flow |
-
-### 8.5 Finance Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| FinDashboard | `/fin-dashboard` | Payments, EMD, Refunds, Reconciliation |
-
-### 8.6 Bidder Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| BIDDashboard | `/bid-dashboard` | Bidder overview and active lots |
-| BIDBrowse | `/bid-browse` | Public auction listing |
-| BIDLotDetail | `/bid-lot-detail/:id` | Vehicle specs, inspection, terms |
-| BIDBiddingScreen | `/bid-bidding/:id` | Real-time bidder interface |
-
-### 8.7 Admin Screens
-
-| Screen | Route | Description |
-|--------|-------|-------------|
-| AdminDashboard | `/adm-dashboard` | System overview and metrics |
-| ADMNoticeRules | `/adm-notice-rules` | Configurable compliance rules |
-| AdminUsers | `/adm-users` | Officer accounts + roles |
+The v2 screens (PS*, SHO approval, Legal, Auction Cell live auction, Finance / EMD, Bidder, DCP) were removed in v3.7; v3 screens are listed below. The role code `RTOInspector` is shown as **Auction Inspector** (v3.7).
 
 ### 8.7a Police stage (v3.3)
 
@@ -392,11 +250,11 @@ All in `src/screens/UVCell.tsx`; `BATCH_STATUS` and `BatchStatusBadge` are expor
 
 | Screen | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| RtoDashboard | `/rto` | RTO Inspector | Inspection counts and batches waiting |
-| RtoBatchList | `/rto/batches`, `/auction/rto-batches` | RTO Inspector, Auction Admin | RTO batches with stage filter |
+| RtoDashboard | `/rto` | Auction Inspector | Inspection counts and batches waiting |
+| RtoBatchList | `/rto/batches`, `/auction/rto-batches` | Auction Inspector, Auction Admin | RTO batches with stage filter |
 | RtoBatchNew | `/auction/rto-batches/new` | Auction Admin | Creates a draft batch |
-| RtoBatchScreen | `/rto/batches/:id`, `/auction/rto-batches/:id` | RTO Inspector, Auction Admin | Admin: two-pane builder, letter, forward. Inspector: inspection cards (R / S / ← →) and prefilled CSV imports |
-| MyInspections | `/rto/inspections` | RTO Inspector | Classifications recorded by the inspector |
+| RtoBatchScreen | `/rto/batches/:id`, `/auction/rto-batches/:id` | Auction Inspector, Auction Admin | Admin: two-pane builder, letter, forward. Inspector: inspection cards (R / S / ← →) and prefilled CSV imports |
+| MyInspections | `/rto/inspections` | Auction Inspector | Classifications recorded by the inspector |
 | AuctionAdminDashboard | `/auction` | Auction Admin | Work tiles, vehicles-by-stage funnel (opens `/auction/vehicles?status=`), events, inspector progress |
 | AuctionInchargeDashboard | `/auction/desk` | Auction Incharge | Work tiles, events, funnel |
 | AuctionInboxScreen | `/auction/inbox` | Auction Admin | Incharge requests, proposals awaiting the CP order, auction-stage re-claims |
@@ -424,12 +282,24 @@ RTO screens are in `src/screens/AuctionRto.tsx`, the rest in `src/screens/Auctio
 
 Portal pages are in `src/screens/PublicPortal.tsx` and call only `publicApi` (`src/api/service.ts`), which never sends the staff token. Text comes from `src/components/PublicI18n.tsx` (`PublicLangProvider`, `useT()`; English and Telugu; add a key to `DICT` with both languages). `PublicLayout` wraps every public route in the provider and holds the language toggle. `CitizenRequests.tsx` also exports `OpenRequestsBanner` (vehicle page). `ClaimRegisterModal` accepts `publicRequestId`, `claimType` and `claimDescription` to register from a request.
 
+### 8.7e Proofs and valuations (v3.7)
+
+| Screen | Route | Roles | Description |
+|--------|-------|-------|-------------|
+| Valuations | `/auction/valuations` | Auction Incharge (records), Auction Admin (view) | Roadworthy vehicles with assessed value, valuer, date and the valuation report; filters Not valued / Report not uploaded / Done |
+
+- **Certificate proof** (Auction Inspector): the inspection card, the batch table and My inspections show a “Proof missing” badge for classified vehicles without a certificate scan and an upload that saves it at once (`PUT /rto-batches/:id/vehicles/:caseId/certificate`). The dashboard counts vehicles without certificate proof.
+- **Sale proof and bid evaluation** (Auction Incharge): the lot result dialog takes an optional sale proof; the event's lot table has a Proofs column with upload / replace; the event header uploads the bid evaluation sheet once the auction is held.
+- **Badges**: `ProofBadges` (`AuctionStage.tsx`) shows “… missing” per proof on the proposal, the proposal picker, the event lot picker and the lots.
+- **Caution**: `useProofCaution()` wraps proposal submit, CP order and event close. On `409 PROOF_MISSING` it lists what is missing with “Go back and upload” or “Continue without them” (resends with `acknowledgeMissingProof: true`).
+- **Rule**: scheduling an event is refused while any lot lacks its classification certificate or, for roadworthy vehicles, the valuation report; the Schedule button is disabled with a warning.
+
 ### 8.8 Shared staff tools (v3.2)
 
 | Screen | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| ImportsHome | `/imports` | Super Admin, SHO, Auction Admin, Auction Incharge, RTO Inspector | Import types with template download and CSV upload; import history |
-| ImportJobScreen | `/imports/:id` | Super Admin, SHO, Auction Admin, Auction Incharge, RTO Inspector | Review, fix rows (Save & next), import, roll back; links to created records |
+| ImportsHome | `/imports` | Super Admin, SHO, Auction Admin, Auction Incharge, Auction Inspector | Import types with template download and CSV upload; import history |
+| ImportJobScreen | `/imports/:id` | Super Admin, SHO, Auction Admin, Auction Incharge, Auction Inspector | Review, fix rows (Save & next), import, roll back; links to created records |
 | ActivityLog | `/activity` | All staff | Scoped activity with filters, before/after detail and edit links |
 | ApprovalOrders | `/orders` | Police Admin, Auction Admin, Super Admin (read) | Approval order register; `?open=<id>` deep link |
 | ExportBuilder | `/exports` | All staff | Report, columns, filters, preview; CSV / XLSX / PDF download |
@@ -461,35 +331,16 @@ export const ComponentName = ({ prop1, prop2 = 'default' }: Props) => {
 
 ### 9.3 API Usage
 ```tsx
-import { apiService } from '../api/service';
+import { staffApi } from '../api/service';
+import { useLoad, useSave } from '../components/AuctionStage';
 
-// Fetch data
-const vehicles = await apiService.getVehicles({ search: 'TS09' });
-
-// Create data
-const seizure = await apiService.createSeizure(seizureData);
-
-// Use hooks
-const { data, loading, error } = useVehicles(filters);
+const { data, loading, error, reload } = useLoad(() => staffApi.valuations({ page }), [page]);
+const s = useSave();
+const save = () => s.run(async () => { await staffApi.saveValuation(id, input); reload(); });
+// s.saving, s.error and s.fields.<field> drive the button, alert and field errors
 ```
 
-### 9.4 Real-time Usage
-```tsx
-import { wsService } from '../api/websocket';
-import { notificationService } from '../api/notifications';
-
-// Connect
-wsService.connect(token);
-
-// Subscribe
-wsService.subscribe('auction:bid_placed', (msg) => {
-  const bid = msg.payload as Bid;
-  // Update UI
-});
-
-// Notify
-notificationService.notifySeizureCreated(seizureId, regNo, 'SHO');
-```
+All calls go through `src/api/service.ts`; components never call `fetch` directly.
 
 ### 9.5 Adding New Screens
 1. Create `src/screens/NewScreen.tsx`
@@ -502,27 +353,13 @@ notificationService.notifySeizureCreated(seizureId, regNo, 'SHO');
 
 ## 10. Environment Configuration
 
-### Required Variables (`.env`)
+The web client reads one variable at build time:
 
-| Variable | Description | Example |
+| Variable | Description | Default |
 |----------|-------------|---------|
-| `VITE_APP_URL` | Frontend URL | `http://localhost:8443` |
-| `VITE_API_URL` | Backend API URL | `http://localhost:3001/api` |
-| `VITE_WS_URL` | WebSocket URL | `ws://localhost:3001` |
-| `VITE_AUTH_COOKIE_NAME` | Session cookie name | `svams_session` |
-| `VITE_SESSION_TIMEOUT` | Session timeout (ms) | `3600000` |
-| `VITE_ENABLE_MOCK_API` | Use mock API | `true` |
-| `VITE_ENABLE_WEBSOCKETS` | Enable WebSocket | `true` |
-| `VITE_MOCK_DELAY_MS` | Simulated latency | `300` |
+| `VITE_API_URL` | API base URL | `/api` in Docker (nginx proxies it); `http://localhost:3001/api` for `npm run dev` |
 
-### External Integration Placeholders
-- `VITE_VAHAN_API_URL`, `VITE_VAHAN_API_KEY`
-- `VITE_CCTNS_API_URL`, `VITE_CCTNS_API_KEY`
-- `VITE_PAYMENT_GATEWAY_URL`, `VITE_PAYMENT_MERCHANT_ID`
-- `VITE_SMS_API_URL`, `VITE_SMS_API_KEY`
-- `VITE_EMAIL_API_URL`, `VITE_EMAIL_API_KEY`
-- `VITE_DOC_STORAGE_URL`, `VITE_DOC_STORAGE_ACCESS_KEY`
-- `VITE_ESIGN_API_URL`, `VITE_ESIGN_API_KEY`
+Server settings (database, secrets, Super Admin, SMS) live in `.env` for Docker; see `.env.docker` and `SETUP.md`.
 
 ---
 
@@ -534,6 +371,7 @@ notificationService.notifySeizureCreated(seizureId, regNo, 'SHO');
 | `build` | `vite build` | Build for production |
 | `preview` | `vite preview` | Preview production build |
 | `format` | `oxfmt` | Format code |
+| — | `node scripts/smoke.mjs [url] [--workflow]` | Smoke test; read-only by default, full workflow on a dev stack |
 
 ---
 

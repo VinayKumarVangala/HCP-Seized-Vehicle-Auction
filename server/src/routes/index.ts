@@ -31,6 +31,7 @@ import scrapDisposalsRouter from "./scrap-disposals.js"
 import publicRouter from "./public.js"
 
 import reclaimRequestsRouter from "./reclaim-requests.js"
+import valuationsRouter from "./valuations.js"
 
 import activityLogsRouter from "./activity-logs.js"
 
@@ -107,5 +108,7 @@ router.use("/auction-requests", auctionRequestsRouter)
 router.use("/scrap-disposals", scrapDisposalsRouter)
 
 router.use("/reclaim-requests", reclaimRequestsRouter)
+
+router.use("/valuations", valuationsRouter)
 
 export default router

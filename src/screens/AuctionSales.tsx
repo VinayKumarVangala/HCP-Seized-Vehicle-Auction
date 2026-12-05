@@ -67,17 +67,23 @@ import {
   LotResultModal,
   PROPOSAL_STATUS,
   PaymentModal,
+  ProofBadges,
   REQUEST_TYPE,
   RequestModal,
   ScrapDisposalModal,
   StatusChip,
   inr,
   useLoad,
+  useProofCaution,
   useSave,
   type LotRef,
 } from "../components/AuctionStage"
 
-import { CASE_STATUS_LABELS, todayIst } from "../components/VehicleCase"
+import {
+  CASE_STATUS_LABELS,
+  FilePicker,
+  todayIst,
+} from "../components/VehicleCase"
 
 import { Facts, LINK_BTN, Pager } from "./AuctionRto"
 
@@ -528,11 +534,13 @@ export const AuctionAdminDashboard = () => {
                 <UpcomingEvents data={data} />
                 <Card
                   padding="none"
-                  header={<span className="font-semibold">RTO inspectors</span>}
+                  header={
+                    <span className="font-semibold">Auction Inspectors</span>
+                  }
                 >
                   {data.inspectors.length === 0 ? (
                     <p className="p-6 text-center text-sm text-police-muted">
-                      No vehicles with RTO inspectors.
+                      No vehicles with Auction Inspectors.
                     </p>
                   ) : (
                     <ul className="divide-y divide-police-border">
@@ -863,8 +871,10 @@ const ProposalPicker = ({
                       : v.status}
                     {v.certificateNumber
                       ? ` · certificate ${v.certificateNumber}`
-                      : " · no certificate"}
+                      : ""}
+                    {v.assessedValue ? ` · valued ${inr(v.assessedValue)}` : ""}
                   </p>
+                  <ProofBadges missing={v.missing} />
                 </div>
                 {on && (
                   <Input
@@ -1000,6 +1010,8 @@ export const ProposalScreen = () => {
 
   const s = useSave()
 
+  const caution = useProofCaution()
+
   const [addKey, setAddKey] = useState(0)
 
   if (loading && !p) return <Loading />
@@ -1051,10 +1063,19 @@ export const ProposalScreen = () => {
     {
       key: "cert",
       label: "Certificate",
-      render: (v) =>
-        v.certificateNumber ?? (
-          <span className="text-police-danger">Missing</span>
-        ),
+      render: (v) => v.certificateNumber ?? "—",
+    },
+
+    {
+      key: "valued",
+      label: "Valuation",
+      render: (v) => (v.category === "roadworthy" ? inr(v.assessedValue) : "—"),
+    },
+
+    {
+      key: "proofs",
+      label: "Proofs",
+      render: (v) => <ProofBadges missing={v.missing} complete="Uploaded" />,
     },
 
     {
@@ -1096,6 +1117,14 @@ export const ProposalScreen = () => {
           {error ?? s.error}
         </Alert>
       )}
+      {p.summary.proofsMissing > 0 && p.status !== "cp_rejected" && (
+        <Alert type="warning" className="mb-4">
+          {p.summary.proofsMissing} vehicle(s) have no classification
+          certificate or valuation report uploaded. The Auction Inspector
+          uploads certificates and the Auction Incharge uploads valuation
+          reports (Valuations). An auction cannot be scheduled without them.
+        </Alert>
+      )}
       <Card padding="md" className="mb-4">
         <div className="grid gap-4 md:grid-cols-2">
           <Facts
@@ -1107,7 +1136,12 @@ export const ProposalScreen = () => {
 
               ["Reserve total", inr(p.summary.reserveTotal)],
 
-              ["No certificate", String(p.summary.certificateMissing)],
+              [
+                "Proofs missing",
+                p.summary.proofsMissing
+                  ? `${p.summary.certificateMissing} certificate(s) · ${p.summary.valuationMissing} valuation report(s)`
+                  : "None",
+              ],
             ]}
           />
           <Facts
@@ -1289,7 +1323,9 @@ export const ProposalScreen = () => {
         confirm="Submit"
         onClose={() => setModal(null)}
         onConfirm={async () => {
-          setData(await staffApi.submitProposal(p.id))
+          await caution.guard(async (ack) => {
+            setData(await staffApi.submitProposal(p.id, ack))
+          })
 
           setModal(null)
         }}
@@ -1343,6 +1379,13 @@ export const ProposalScreen = () => {
             {s.error}
           </Alert>
         )}
+        {p.summary.proofsMissing > 0 && (
+          <Alert type="warning" className="mb-3">
+            {p.summary.proofsMissing} vehicle(s) still lack their certificate or
+            valuation report. You will be asked to confirm before an approval is
+            applied.
+          </Alert>
+        )}
         <ApprovalOrderForm
           defaults={{
             orderType: "other",
@@ -1357,14 +1400,17 @@ export const ProposalScreen = () => {
           }}
           onSaved={(order: ApprovalOrder) =>
             s.run(async () => {
-              setData(await staffApi.recordProposalOrder(p.id, order.id))
-
               setModal(null)
+
+              await caution.guard(async (ack) => {
+                setData(await staffApi.recordProposalOrder(p.id, order.id, ack))
+              })
             })
           }
           onCancel={() => setModal(null)}
         />
       </Modal>
+      {caution.modal}
     </div>
   )
 }
@@ -1793,7 +1839,9 @@ const LotPicker = ({
                     Reserve {inr(v.reservePrice)}
                     {v.previousLots > 0 &&
                       ` · ${v.previousLots} earlier lot(s), carried forward`}
+                    {v.assessedValue && ` · valued ${inr(v.assessedValue)}`}
                   </p>
+                  <ProofBadges missing={v.missing} />
                 </div>
                 {on && (
                   <Input
@@ -1873,6 +1921,8 @@ export const EventScreen = () => {
 
   const edit = useSave()
 
+  const caution = useProofCaution()
+
   if (loading && !e) return <Loading />
 
   if (!e) return <Alert type="danger">{error ?? "Event not found"}</Alert>
@@ -1940,6 +1990,49 @@ export const EventScreen = () => {
             <p className="text-xs text-police-warning">
               {REQUEST_TYPE[l.pendingRequest]} requested
             </p>
+          )}
+        </div>
+      ),
+    },
+
+    {
+      key: "proofs",
+
+      label: "Proofs",
+
+      render: (l) => (
+        <div className="flex min-w-[11rem] flex-col items-start gap-1">
+          <ProofBadges
+            missing={l.lotStatus === "withdrawn" ? [] : l.missing}
+            complete={l.lotStatus === "withdrawn" ? undefined : "Uploaded"}
+          />
+          {l.saleProofFileId && (
+            <DownloadButton
+              label="Sale proof"
+              variant="ghost"
+              fetchFile={() =>
+                staffApi.downloadFile(
+                  l.saleProofFileId ?? "",
+                  `${e.eventNumber}-lot-${l.lotNo}-sale-proof.pdf`,
+                )
+              }
+            />
+          )}
+          {l.actions.saleProof && (
+            <FilePicker
+              label={
+                l.saleProofFileId ? "Replace sale proof" : "Upload sale proof"
+              }
+              purpose="auction_document"
+              disabled={s.saving}
+              onUploaded={(f) =>
+                s.run(async () => {
+                  setData(await staffApi.attachSaleProof(e.id, l.lotId, f.id))
+
+                  setMessage(`Sale proof of lot ${l.lotNo} saved.`)
+                })
+              }
+            />
           )}
         </div>
       ),
@@ -2040,6 +2133,10 @@ export const EventScreen = () => {
 
   const sm = e.summary
 
+  /** Lots of a draft event whose vehicle lacks its certificate / valuation report */
+  const draftLacking = e.lots.filter(
+    (l) => l.lotStatus !== "withdrawn" && l.missing.length,
+  ).length
   return (
     <div>
       <PageHeader
@@ -2100,6 +2197,11 @@ export const EventScreen = () => {
 
               ["Closed", e.closedAt ? formatDateTime(e.closedAt) : "—"],
 
+              [
+                "Bid evaluation",
+                e.bidEvaluationFileId ? "Uploaded" : "Not uploaded",
+              ],
+
               ["Notes", e.notes ?? "—"],
             ]}
           />
@@ -2110,10 +2212,44 @@ export const EventScreen = () => {
               Edit details
             </Button>
           )}
+          {e.bidEvaluationFileId && (
+            <DownloadButton
+              label="Bid evaluation sheet"
+              fetchFile={() =>
+                staffApi.downloadFile(
+                  e.bidEvaluationFileId ?? "",
+                  `${e.eventNumber}-bid-evaluation.pdf`,
+                )
+              }
+            />
+          )}
+          {e.actions.bidEvaluation && (
+            <FilePicker
+              label={
+                e.bidEvaluationFileId
+                  ? "Replace bid evaluation sheet"
+                  : "Upload bid evaluation sheet"
+              }
+              purpose="auction_document"
+              disabled={s.saving}
+              onUploaded={(f) =>
+                s.run(async () => {
+                  setData(await staffApi.attachBidEvaluation(e.id, f.id))
+
+                  setMessage("Bid evaluation sheet saved.")
+                })
+              }
+            />
+          )}
           {e.actions.schedule && (
             <Button
               size="sm"
-              disabled={!sm.lots}
+              disabled={!sm.lots || draftLacking > 0}
+              title={
+                draftLacking
+                  ? "Every lot needs its certificate and valuation report first"
+                  : undefined
+              }
               onClick={() => setModal("schedule")}
             >
               Schedule event
@@ -2158,6 +2294,23 @@ export const EventScreen = () => {
         </div>
       </Card>
 
+      {e.status === "draft" && draftLacking > 0 && (
+        <Alert type="warning" className="mb-4">
+          {draftLacking} lot(s) have no classification certificate or valuation
+          report uploaded. The event cannot be scheduled until the Auction
+          Inspector and the Auction Incharge upload them, or the lots are
+          removed.
+        </Alert>
+      )}
+      {e.status !== "draft" && sm.proofsMissing > 0 && (
+        <Alert type="warning" className="mb-4">
+          {sm.proofsMissing} lot(s) are missing proofs (sale proof, certificate
+          or valuation report).
+          {!e.bidEvaluationFileId &&
+            (e.actions.bidEvaluation || e.status === "closed") &&
+            " The bid evaluation sheet is not uploaded either."}
+        </Alert>
+      )}
       <Card padding="none" header={<span className="font-semibold">Lots</span>}>
         <Table
           columns={columns}
@@ -2225,13 +2378,16 @@ export const EventScreen = () => {
         confirm="Close event"
         onClose={() => setModal(null)}
         onConfirm={async () => {
-          setData(await staffApi.closeEvent(e.id))
+          await caution.guard(async (ack) => {
+            setData(await staffApi.closeEvent(e.id, ack))
+          })
 
           setModal(null)
         }}
       >
         Every lot needs a result first. Payments and handovers can still be
-        recorded after closing.
+        recorded after closing. Upload the bid evaluation sheet and the sale
+        proof of each sold lot before closing.
       </Confirm>
       <Confirm
         open={modal === "delete"}
@@ -2252,6 +2408,7 @@ export const EventScreen = () => {
         onClose={() => setResult(null)}
         onDone={() => done(`Result of lot ${result?.lotNo ?? ""} saved.`)}
       />
+      {caution.modal}
       <PaymentModal
         lot={pay}
         onClose={() => setPay(null)}

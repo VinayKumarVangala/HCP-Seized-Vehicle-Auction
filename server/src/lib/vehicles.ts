@@ -90,7 +90,7 @@ export function vehicleScope(user: AuthUser): SQL | undefined {
     )
   }
 
-  // RTO Inspectors see the vehicles of batches forwarded to them
+  // Auction Inspectors see the vehicles of batches forwarded to them
 
   if (user.role === "RTOInspector") {
     const assigned = db

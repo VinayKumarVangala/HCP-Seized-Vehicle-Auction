@@ -31,16 +31,14 @@ services:
       options: { max-size: "10m", max-file: "5" }
 
   web:
-    build:
-      args:
-        VITE_ENABLE_MOCK_API: "false"
     ports: !override
       - "${WEB_PORT:-80}:80"
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }
 
-  # Nightly logical backup, 14 days retained, written to the ./backups folder on the host
+  # Nightly backup of the database (pg_dump) and the uploaded files (photos, orders, proofs),
+  # 14 days retained, written to the ./backups folder on the host. Copy it off the host too.
   backup:
     image: postgres:16-alpine
     container_name: svams-backup
@@ -52,6 +50,7 @@ services:
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
     volumes:
       - ./backups:/backups
+      - uploads:/uploads:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -62,7 +61,12 @@ services:
           else
             echo "[backup] pg_dump failed" >&2
           fi
-          find /backups -name 'svams-*.dump' -mtime +$$BACKUP_KEEP_DAYS -delete
+          if tar -czf /backups/svams-uploads-$$ts.tar.gz -C /uploads .; then
+            echo "[backup] wrote svams-uploads-$$ts.tar.gz"
+          else
+            echo "[backup] uploads archive failed" >&2
+          fi
+          find /backups -name 'svams-*' -mtime +$$BACKUP_KEEP_DAYS -delete
           sleep 86400
         done
     depends_on:

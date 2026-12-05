@@ -49,9 +49,11 @@ import { readUpload } from "../lib/files.js"
 import { vehicleScope } from "../lib/vehicles.js"
 
 import {
+  assertAuctionFile,
   caseColumns,
   changed,
   invalid,
+  istToday,
   nextNumber,
   saveGenerated,
   vehicleEntries,
@@ -91,7 +93,7 @@ const canManage: RequestHandler = (req, _res, next) => {
   )
 }
 
-/** RTO Inspectors see only batches forwarded to them */
+/** Auction Inspectors see only batches forwarded to them */
 
 function batchScope(user: AuthUser): SQL | undefined {
   if (user.role !== "RTOInspector") return undefined
@@ -142,7 +144,7 @@ const counts = {
 
   scrapCount: sql<number>`(select count(*)::int from rto_batch_vehicles x where x.batch_id = ${BATCH_ID} and x.classification = 'scrap')`,
 
-  certificateMissing: sql<number>`(select count(*)::int from rto_batch_vehicles x where x.batch_id = ${BATCH_ID} and x.classification is not null and x.certificate_number is null)`,
+  certificateMissing: sql<number>`(select count(*)::int from rto_batch_vehicles x where x.batch_id = ${BATCH_ID} and x.classification is not null and x.certificate_file_id is null)`,
 }
 
 const listSchema = z.object({
@@ -348,7 +350,7 @@ router.get(
   },
 )
 
-/** Active RTO Inspector accounts that a batch can be assigned to */
+/** Active Auction Inspector accounts that a batch can be assigned to */
 
 router.get("/inspectors", canManage, async (_req, res) => {
   const rows = await db
@@ -442,7 +444,7 @@ async function batchDetail(user: AuthUser, batch: Batch) {
       scrap: rows.filter((r) => r.classification === "scrap").length,
 
       certificateMissing: rows.filter(
-        (r) => r.classification && !r.certificateNumber,
+        (r) => r.classification && !r.certificateFileId,
       ).length,
     },
 
@@ -812,7 +814,7 @@ router.post(
       .limit(1)
 
     if (!inspector)
-      throw invalid("inspectorId", "Choose an active RTO Inspector")
+      throw invalid("inspectorId", "Choose an active Auction Inspector")
 
     // Every vehicle must still be waiting (a re-claim or court hold may have stopped one)
 
@@ -1048,13 +1050,81 @@ router.post(
   },
 )
 
+/* ── Certificate proof (v3.7): scrap / roadworthy certificate of a classified vehicle ── */
+
+const certificateSchema = z.object({
+  fileId: z.string().uuid(),
+  certificateNumber: z.string().trim().max(60).optional().or(z.literal("")),
+  certificateDate: isoDay.optional().or(z.literal("")),
+})
+
+router.put(
+  "/:id/vehicles/:caseId/certificate",
+  validate(certificateSchema),
+  async (req, res) => {
+    const user = req.user!
+    const row = await loadBatchVehicle(
+      user,
+      idParam(req),
+      idParam(req, "caseId"),
+    )
+    if (user.role !== "RTOInspector" || row.batch.inspectorId !== user.sub)
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Only the inspector assigned to this batch uploads its certificates",
+      )
+    if (!row.rbv.classification)
+      throw new AppError(
+        409,
+        "WRONG_STAGE",
+        "Classify the vehicle before uploading its certificate",
+      )
+    const body = req.body as z.infer<typeof certificateSchema>
+    if (body.certificateDate && body.certificateDate > istToday())
+      throw invalid(
+        "certificateDate",
+        "The certificate date cannot be in the future",
+      )
+    await assertAuctionFile(user.sub, body.fileId, "fileId", "the certificate")
+    const before = {
+      certificateFileId: row.rbv.certificateFileId,
+      certificateNumber: row.rbv.certificateNumber,
+      certificateDate: row.rbv.certificateDate,
+    }
+    const after = {
+      certificateFileId: body.fileId,
+      certificateNumber: body.certificateNumber || row.rbv.certificateNumber,
+      certificateDate: body.certificateDate || row.rbv.certificateDate,
+    }
+    await db
+      .update(rtoBatchVehicles)
+      .set(after)
+      .where(eq(rtoBatchVehicles.id, row.rbv.id))
+    await logActivity(req, {
+      action: "rto.certificate",
+      summary: `${
+        before.certificateFileId ? "Replaced" : "Uploaded"
+      } the ${row.rbv.classification} certificate of ${row.ref}${
+        after.certificateNumber ? ` (${after.certificateNumber})` : ""
+      }`,
+      entityType: "vehicle",
+      entityId: row.rbv.caseId,
+      entityRef: row.ref,
+      before,
+      after,
+    })
+    res.json(await batchDetail(user, await loadBatch(user, row.batch.id)))
+  },
+)
+
 /* ── Inspector summary (dashboard) ───────────────────────────────────────── */
 
 router.get("/mine/summary", async (req, res) => {
   const user = req.user!
 
   if (user.role !== "RTOInspector")
-    throw new AppError(403, "FORBIDDEN", "Only for RTO Inspectors")
+    throw new AppError(403, "FORBIDDEN", "Only for Auction Inspectors")
 
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10)
 
@@ -1078,7 +1148,7 @@ router.get("/mine/summary", async (req, res) => {
 
       inspectedToday: sql<number>`count(*) filter (where (${rtoBatchVehicles.inspectedAt} at time zone 'Asia/Kolkata')::date = ${today}::date)::int`,
 
-      certificateMissing: sql<number>`count(*) filter (where ${rtoBatchVehicles.classification} is not null and ${rtoBatchVehicles.certificateNumber} is null)::int`,
+      certificateMissing: sql<number>`count(*) filter (where ${rtoBatchVehicles.classification} is not null and ${rtoBatchVehicles.certificateFileId} is null)::int`,
 
       pendingTrf: sql<number>`count(*) filter (where ${rtoBatchVehicles.classification} is null and ${vehicleCollectionRecords.sourceDepartment} = 'Traffic')::int`,
 
@@ -1108,7 +1178,7 @@ router.get(
     const user = req.user!
 
     if (user.role !== "RTOInspector")
-      throw new AppError(403, "FORBIDDEN", "Only for RTO Inspectors")
+      throw new AppError(403, "FORBIDDEN", "Only for Auction Inspectors")
 
     const q = req.query as unknown as z.infer<typeof listSchema>
 

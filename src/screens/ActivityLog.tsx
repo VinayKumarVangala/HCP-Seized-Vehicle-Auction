@@ -1,7 +1,7 @@
 /**
  * SVAMS — Activity log (docs/FEATv3.md §7.6, decision D4)
  * Everyone sees their own actions. Police Admin also sees SHOs in their zones,
- * Auction Admin sees Auction Incharge and RTO Inspectors, Super Admin sees all.
+ * Auction Admin sees Auction Incharge and Auction Inspectors, Super Admin sees all.
  * The server applies that scope; this screen only filters within it.
  * Each entry links to the screen that edits the record.
  */
@@ -170,7 +170,7 @@ export const ActivityLog = () => {
       : user?.role === "PoliceAdmin"
         ? "Your actions and those of SHOs in your zones."
         : user?.role === "AuctionAdmin"
-          ? "Your actions and those of Auction Incharge and RTO Inspector accounts."
+          ? "Your actions and those of Auction Incharge and Auction Inspector accounts."
           : "Your own actions."
 
   const columns: TableColumn<ActivityRecord>[] = [

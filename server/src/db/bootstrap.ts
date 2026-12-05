@@ -214,7 +214,8 @@ async function ensureSuperAdmin() {
 
     passwordHash: await hashPassword(password),
 
-    mustChangePassword: true,
+    // Production forces a new password on first login; development (demo seed) does not
+    mustChangePassword: !config.SEED_DEMO,
   })
 
   return true

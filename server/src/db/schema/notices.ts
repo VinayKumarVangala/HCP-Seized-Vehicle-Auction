@@ -100,7 +100,9 @@ export const tgpauVerifications = pgTable("tgpau_verifications", {
   }).notNull(),
 
   clearanceStatus: tgpauClearanceStatusEnum("clearance_status")
+
     .notNull()
+
     .default("pending"),
 
   clearanceApprovedBy: uuid("clearance_approved_by"),
@@ -112,11 +114,15 @@ export const tgpauVerifications = pgTable("tgpau_verifications", {
   clearanceNotes: text("clearance_notes"),
 
   createdAt: timestamp("created_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 
   updatedAt: timestamp("updated_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })
 
@@ -148,7 +154,9 @@ export const notices = pgTable("notices", {
   addresseeAddress: text("addressee_address"),
 
   serviceStatus: noticeServiceStatusEnum("service_status")
+
     .notNull()
+
     .default("pending"),
 
   serviceDate: timestamp("service_date", { withTimezone: true }),
@@ -180,40 +188,16 @@ export const notices = pgTable("notices", {
   createdByName: text("created_by_name"),
 
   createdAt: timestamp("created_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 
   updatedAt: timestamp("updated_at", { withTimezone: true })
+
     .notNull()
+
     .defaultNow(),
 })
 
 // v2 per-vehicle-type rules; v3 uses the notice_interval_* workflow settings instead
-
-export const noticeRules = pgTable("notice_rules", {
-  id: uuid("id").primaryKey().defaultRandom(),
-
-  vehicleType: vehicleTypeEnum("vehicle_type").notNull(),
-
-  crimeType: text("crime_type").notNull(),
-
-  noticesRequired: integer("notices_required").notNull().default(3),
-
-  intervalDays: integer("interval_days").array().notNull(), // e.g. [7, 7] = 7 days between 1st-2nd and 2nd-3rd
-
-  deliveryMethods: noticeDeliveryMethodEnum("delivery_methods")
-    .array()
-    .notNull(),
-
-  escalationDays: integer("escalation_days").notNull().default(30),
-
-  isActive: boolean("is_active").notNull().default(true),
-
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-})

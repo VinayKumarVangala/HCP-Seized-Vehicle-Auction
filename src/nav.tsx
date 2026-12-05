@@ -28,6 +28,7 @@ import {
   ReceiptIcon,
   TruckIcon,
   FileCheckIcon,
+  DollarSignIcon,
   LayoutDashboard,
   Settings,
   Upload,
@@ -78,7 +79,7 @@ export const ROLE_LABELS: Record<RoleCode, string> = {
 
   PoliceAdmin: "Police Admin (UV Cell)",
 
-  RTOInspector: "RTO Inspector",
+  RTOInspector: "Auction Inspector",
 
   AuctionIncharge: "Auction Incharge",
 
@@ -94,7 +95,7 @@ export const ROLE_SHORT_LABELS: Record<RoleCode, string> = {
 
   PoliceAdmin: "Police Admin",
 
-  RTOInspector: "RTO Inspector",
+  RTOInspector: "Auction Inspector",
 
   AuctionIncharge: "Auction Incharge",
 
@@ -406,6 +407,16 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
     },
 
     {
+      label: "Valuations",
+
+      route: "auction/valuations",
+
+      icon: DollarSignIcon,
+
+      section: "Vehicles",
+    },
+
+    {
       label: "Auction Events",
 
       route: "auction/events",
@@ -517,6 +528,15 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
       section: "Disposal",
     },
 
+    {
+      label: "Valuations",
+
+      route: "auction/valuations",
+
+      icon: DollarSignIcon,
+
+      section: "Disposal",
+    },
     {
       label: "Auction Events",
 
@@ -662,19 +682,15 @@ const readCollapsed = (): boolean => {
 export const NavProvider = ({ children }: { children: React.ReactNode }) => {
   const [sidebarCollapsed, setCollapsedState] = useState(readCollapsed)
 
-  const setSidebarCollapsed = useCallback(
-    (collapsed: boolean) => {
-      setCollapsedState(collapsed)
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setCollapsedState(collapsed)
 
-      try {
-        localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
-      } catch {
-        // storage unavailable (private mode) — preference is session-only
-      }
-    },
-
-    [],
-  )
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
+    } catch {
+      // storage unavailable (private mode) — preference is session-only
+    }
+  }, [])
 
   const getMenu = useCallback((role: RoleCode) => getMenuForRole(role), [])
 
