@@ -40,6 +40,12 @@ import { noticesReport, vehiclesReport } from "./vehicle-reports.js"
 
 import { batchesReport, courtHoldsReport } from "./uv-reports.js"
 
+import {
+  inspectionsReport,
+  salesReport,
+  scrapReport,
+} from "./auction-reports.js"
+
 export const MAX_EXPORT_ROWS = 10_000
 
 export interface ReportColumn {
@@ -679,5 +685,11 @@ export const REPORTS: Record<string, Report> = Object.fromEntries(
     batchesReport,
 
     courtHoldsReport,
+
+    inspectionsReport,
+
+    salesReport,
+
+    scrapReport,
   ].map((r) => [r.key, r]),
 )

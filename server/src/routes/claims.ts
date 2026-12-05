@@ -34,6 +34,8 @@ import { encryptField, last4 } from "../lib/crypto.js"
 
 import { CLAIMABLE } from "../lib/vehicle-stage.js"
 
+import { AUCTION_HOLDABLE, releaseForHold } from "../lib/auction-stage.js"
+
 import { statusToRestore } from "../lib/proclamations.js"
 
 import {
@@ -103,6 +105,8 @@ const columns = {
   status: ownershipClaims.status,
 
   channel: ownershipClaims.channel,
+
+  stage: ownershipClaims.stage,
 
   vehicleStatusBefore: ownershipClaims.vehicleStatusBefore,
 
@@ -433,13 +437,21 @@ router.post(
       )
     }
 
-    if (!CLAIMABLE.includes(row.c.status))
+    // After the hand-off a claim is a re-claim: raised by the Auction Incharge, the vehicle goes on
+
+    // hold, the SHO verifies and the Auction Admin decides (FEATv3 §3, §5.4)
+
+    const reclaim = user.role === "AuctionIncharge"
+
+    if (!(reclaim ? AUCTION_HOLDABLE : CLAIMABLE).includes(row.c.status))
       throw new AppError(
         409,
 
         "WRONG_STAGE",
 
-        "A claim cannot be registered at the vehicle's current stage",
+        reclaim && row.c.status === "court_hold"
+          ? "The vehicle is under a court hold"
+          : "A claim cannot be registered at the vehicle's current stage",
       )
 
     const [open] = await db
@@ -476,11 +488,19 @@ router.post(
 
       try {
         const created = await db.transaction(async (tx) => {
+          const statusBefore = reclaim
+            ? await releaseForHold(tx, row.c.id, row.c.status)
+            : row.c.status
+
           const moved = await tx
 
             .update(vehicleCollectionRecords)
 
-            .set({ status: "claim_under_review", updatedAt: new Date() })
+            .set({
+              status: reclaim ? "on_hold_reclaim" : "claim_under_review",
+
+              updatedAt: new Date(),
+            })
 
             .where(
               and(
@@ -533,7 +553,9 @@ router.post(
                     ? "auction"
                     : "office",
 
-              vehicleStatusBefore: row.c.status,
+              vehicleStatusBefore: statusBefore,
+
+              stage: reclaim ? "auction" : "police",
 
               filedAt: new Date(),
 
@@ -718,7 +740,11 @@ async function restoreVehicle(claim: Claim) {
       and(
         eq(vehicleCollectionRecords.id, claim.collectionRecordId),
 
-        eq(vehicleCollectionRecords.status, "claim_under_review"),
+        inArray(vehicleCollectionRecords.status, [
+          "claim_under_review",
+
+          "on_hold_reclaim",
+        ]),
       ),
     )
 }
@@ -733,18 +759,24 @@ router.post(
   async (req, res) => {
     const user = req.user!
 
-    if (user.role !== "PoliceAdmin")
+    const body = req.body as z.infer<typeof decisionSchema>
+
+    const claim = await loadClaim(user, idParam(req))
+
+    // Re-claims after the hand-off are decided on the auction side
+
+    const side = claim.stage === "auction" ? "auction" : "police"
+
+    if (user.role !== (side === "auction" ? "AuctionAdmin" : "PoliceAdmin"))
       throw new AppError(
         403,
 
         "FORBIDDEN",
 
-        "Only a Police Admin can record the decision on a claim",
+        side === "auction"
+          ? "The Auction Admin records the decision on a re-claim"
+          : "Only a Police Admin can record the decision on a claim",
       )
-
-    const body = req.body as z.infer<typeof decisionSchema>
-
-    const claim = await loadClaim(user, idParam(req))
 
     assertState(claim, [
       "verified",
@@ -766,7 +798,7 @@ router.post(
         and(
           eq(approvalOrders.id, body.approvalOrderId),
 
-          eq(approvalOrders.side, "police"),
+          eq(approvalOrders.side, side),
         ),
       )
 
@@ -774,7 +806,7 @@ router.post(
 
     if (!order)
       throw new AppError(400, "VALIDATION_ERROR", "Request validation failed", {
-        approvalOrderId: ["Choose an order from the police register"],
+        approvalOrderId: [`Choose an order from the ${side} register`],
       })
 
     if (order.outcome !== "approved" && order.outcome !== "rejected") {
@@ -932,7 +964,11 @@ router.post(
           and(
             eq(vehicleCollectionRecords.id, claim.collectionRecordId),
 
-            eq(vehicleCollectionRecords.status, "claim_under_review"),
+            inArray(vehicleCollectionRecords.status, [
+              "claim_under_review",
+
+              "on_hold_reclaim",
+            ]),
           ),
         )
 

@@ -8,7 +8,7 @@
  *   /uv/*        Police Admin (UV Cell)
  *   /rto/*       RTO Inspector
  *   /auction/*   Auction Admin and Auction Incharge
- *   /imports     bulk imports (Super Admin, Auction Admin, SHO)
+ *   /imports     bulk imports (Super Admin, SHO, Auction Admin, Auction Incharge, RTO Inspector)
  *   /records/:id shared vehicle detail (every role, scoped by the API)
  *   /orders      approval order register (Police / Auction Admin, Super Admin)
  *   /activity    activity log, /exports export builder (every role)
@@ -55,9 +55,23 @@ import {
   BatchDetail,
   ClaimPeriodMonitor,
   CourtHolds,
-  RTODashboard,
+  RtoDashboard,
+  RtoBatchList,
+  RtoBatchNew,
+  RtoBatchScreen,
+  MyInspections,
   AuctionInchargeDashboard,
   AuctionAdminDashboard,
+  ProposalList,
+  ProposalNew,
+  ProposalScreen,
+  EventList,
+  EventNew,
+  EventScreen,
+  LotQueues,
+  ScrapDisposals,
+  AuctionRequests,
+  AuctionInboxScreen,
   SuperAdminDashboard,
   AccountScreen,
   ChangePasswordScreen,
@@ -104,6 +118,16 @@ const PUBLIC_ROUTES: Array<{ path: string, element: ReactNode }> = [
   { path: "/track", element: <PublicTrack /> },
 
   { path: "/how-to-claim", element: <PublicHowToClaim /> },
+]
+
+const AUCTION: RoleCode[] = ["AuctionAdmin", "AuctionIncharge"]
+
+const IMPORTERS: RoleCode[] = [
+  "SuperAdmin",
+  "AuctionAdmin",
+  "AuctionIncharge",
+  "RTOInspector",
+  "SHO",
 ]
 
 const STAFF_ROUTES: Array<{
@@ -163,7 +187,9 @@ const STAFF_ROUTES: Array<{
 
   {
     path: "/uv/claim-period",
+
     element: <ClaimPeriodMonitor />,
+
     roles: ["PoliceAdmin"],
   },
 
@@ -179,15 +205,27 @@ const STAFF_ROUTES: Array<{
 
   { path: "/uv", element: <PoliceAdminDashboard />, roles: ["PoliceAdmin"] },
 
-  // Auction stage
+  // Auction stage (v3.5)
 
-  { path: "/rto", element: <RTODashboard />, roles: ["RTOInspector"] },
+  { path: "/rto", element: <RtoDashboard />, roles: ["RTOInspector"] },
+
+  { path: "/rto/batches", element: <RtoBatchList />, roles: ["RTOInspector"] },
+
+  {
+    path: "/rto/batches/:id",
+    element: <RtoBatchScreen />,
+    roles: ["RTOInspector"],
+  },
+
+  {
+    path: "/rto/inspections",
+    element: <MyInspections />,
+    roles: ["RTOInspector"],
+  },
 
   {
     path: "/auction",
-
     element: <AuctionAdminDashboard />,
-
     roles: ["AuctionAdmin"],
   },
 
@@ -195,11 +233,73 @@ const STAFF_ROUTES: Array<{
 
   {
     path: "/auction/desk",
-
     element: <AuctionInchargeDashboard />,
-
     roles: ["AuctionIncharge"],
   },
+
+  {
+    path: "/auction/inbox",
+    element: <AuctionInboxScreen />,
+    roles: ["AuctionAdmin"],
+  },
+
+  {
+    path: "/auction/rto-batches",
+    element: <RtoBatchList />,
+    roles: ["AuctionAdmin"],
+  },
+
+  {
+    path: "/auction/rto-batches/new",
+    element: <RtoBatchNew />,
+    roles: ["AuctionAdmin"],
+  },
+
+  {
+    path: "/auction/rto-batches/:id",
+    element: <RtoBatchScreen />,
+    roles: ["AuctionAdmin"],
+  },
+
+  {
+    path: "/auction/proposals",
+    element: <ProposalList />,
+    roles: ["AuctionAdmin"],
+  },
+
+  {
+    path: "/auction/proposals/new",
+    element: <ProposalNew />,
+    roles: ["AuctionAdmin"],
+  },
+
+  {
+    path: "/auction/proposals/:id",
+    element: <ProposalScreen />,
+    roles: ["AuctionAdmin"],
+  },
+
+  { path: "/auction/events", element: <EventList />, roles: AUCTION },
+
+  {
+    path: "/auction/events/new",
+    element: <EventNew />,
+    roles: ["AuctionAdmin"],
+  },
+
+  { path: "/auction/events/:id", element: <EventScreen />, roles: AUCTION },
+
+  { path: "/auction/lots", element: <LotQueues />, roles: AUCTION },
+
+  { path: "/auction/scrap", element: <ScrapDisposals />, roles: AUCTION },
+
+  { path: "/auction/requests", element: <AuctionRequests />, roles: AUCTION },
+
+  { path: "/auction/vehicles", element: <VehicleList />, roles: AUCTION },
+
+  { path: "/auction/claims", element: <ClaimsScreen />, roles: AUCTION },
+
+  { path: "/auction/court-holds", element: <CourtHolds />, roles: AUCTION },
 
   // Shared tools (FEATv3 §7)
 
@@ -208,7 +308,7 @@ const STAFF_ROUTES: Array<{
 
     element: <ImportsHome />,
 
-    roles: ["SuperAdmin", "AuctionAdmin", "SHO"],
+    roles: IMPORTERS,
   },
 
   {
@@ -216,7 +316,7 @@ const STAFF_ROUTES: Array<{
 
     element: <ImportJobScreen />,
 
-    roles: ["SuperAdmin", "AuctionAdmin", "SHO"],
+    roles: IMPORTERS,
   },
 
   {

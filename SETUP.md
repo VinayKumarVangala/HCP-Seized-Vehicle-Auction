@@ -98,9 +98,36 @@ npm run format
 
 ## 4. Login credentials
 
-Sign-in always goes to the API (v3 has no mock login). On a development stack with `SEED_DEMO=true` the demo accounts in **§6 Docker** are created automatically (password `Demo@2026svams`). The first Super Admin comes from `SUPERADMIN_EMPLOYEE_ID` / `SUPERADMIN_PASSWORD` and must change the password at first sign-in. Other accounts are created by the Super Admin under **Users and Access**; each gets a one-time temporary password.
+Sign-in always goes to the API (v3 has no mock login). Staff sign in at `/login` with their **Employee ID** and password; the public citizen portal is at `/` and needs no login. Five wrong passwords lock an account for a while, and repeated attempts from one address are rate-limited (restart the `api` container to clear the limit on a dev box).
 
-The public citizen portal is at `/`; staff sign in at `/login`.
+### 4.1 Development mode (`docker compose up`, `NODE_ENV=development`, `SEED_DEMO=true`)
+
+Demo accounts are created at startup. Password for all of them: **`Demo@2026svams`**.
+
+| Employee ID | Role | Home after login | Scope |
+|---|---|---|---|
+| `SUPERADMIN` | Super Admin | `/admin` | everything (see note below) |
+| `SHO-CHARMINAR` | SHO | `/sho` | Charminar PS |
+| `SHO-BANJARAHILLS` | SHO | `/sho` | Banjara Hills PS |
+| `PA-CITY` | Police Admin (UV Cell) | `/uv` | city-wide |
+| `PA-SOUTH` | Police Admin (UV Cell) | `/uv` | Charminar + Golconda zones |
+| `RTO-01` | RTO Inspector | `/rto` | batches forwarded to them |
+| `AI-01` | Auction Incharge | `/auction/desk` | city-wide auction stage |
+| `AA-01` | Auction Admin | `/auction` | city-wide auction stage |
+
+Super Admin note: on a fresh database `SUPERADMIN` signs in with `SUPERADMIN_PASSWORD` from `.env` (default `Demo@2026svams` when unset) and must set a new password at first sign-in. On the current shared dev database it was already changed during testing to **`SuperAdmin2026x`**. To start over with the defaults, run `docker compose down -v` and `docker compose up -d --build`; this deletes all data.
+
+Other accounts on the dev database (`AI-BROWSER*`, `RTO-BROWSER2`, `*-SMOKE`, `SHO-TEST`) were made by tests. They have one-time passwords or are inactive; ignore them, or reset them from **Users and Access**.
+
+### 4.2 Production mode (`docker-compose.prod.yml`, `NODE_ENV=production`)
+
+There are **no demo accounts**; the server refuses to start with `SEED_DEMO=true`. Only one account exists after the first start:
+
+| Employee ID | Password | Notes |
+|---|---|---|
+| value of `SUPERADMIN_EMPLOYEE_ID` | value of `SUPERADMIN_PASSWORD` | both required in `.env`; must be changed at first sign-in |
+
+The Super Admin then creates every other account (SHO, Police Admin, RTO Inspector, Auction Incharge, Auction Admin) under **Users and Access**. The Auction Admin can also create Auction Incharge and RTO Inspector accounts. Each new account gets a one-time temporary password, shown once, which the user must change at first sign-in. Never use `Demo@2026svams` or any value from this file in production. After the first start, `SUPERADMIN_PASSWORD` can be removed from `.env`, because it is only read when no Super Admin exists.
 
 ---
 

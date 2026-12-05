@@ -519,7 +519,7 @@ export type ApprovalOrderType = "dcp_approval" | "proclamation" | "committee_pro
 
 export type ApprovalOutcome = "approved" | "partially_approved" | "rejected" | "noted"
 
-export type ApprovalLinkedType = "vehicle" | "proclamation_batch" | "auction_event" | "auction_lot" | "ownership_claim" | "import_job" | "other"
+export type ApprovalLinkedType = "vehicle" | "proclamation_batch" | "rto_batch" | "disposal_proposal" | "auction_event" | "auction_lot" | "ownership_claim" | "import_job" | "other"
 
 export interface ApprovalOrder {
   id: string
@@ -2812,6 +2812,10 @@ export interface ClaimRecord {
 
   channel: string
 
+  /** police = before the hand-off (Police Admin decides); auction = re-claim (Auction Admin decides) */
+
+  stage: "police" | "auction"
+
   vehicleStatusBefore: string
 
   filedAt: string
@@ -2949,6 +2953,8 @@ export interface VehicleCaseDetail {
   courtHolds: CaseCourtHold[]
 
   batches: CaseBatchLink[]
+
+  auction: CaseAuctionHistory
 
   actions: CaseActions
 }
@@ -3319,4 +3325,846 @@ export interface CaseBatchLink {
   claimPeriodEndDate: string | null
 
   addedAt: string
+}
+
+/* ── v3.5 Auction stage (docs/FEATv3.md §5.3–5.5) ────────────────────────── */
+
+export type Classification = "scrap" | "roadworthy"
+
+export type RtoBatchStatus = "draft" | "forwarded" | "completed"
+
+export type ProposalStatus = "draft" | "submitted" | "cp_approved" | "cp_rejected"
+
+export type SaleEventStatus = "draft" | "scheduled" | "closed"
+
+export type SaleLotStatus = "open" | "sold" | "unsold" | "withdrawn"
+
+export type AuctionRequestType = "carry_forward" | "withdrawal" | "reserve_change"
+
+export type AuctionRequestStatus = "pending" | "approved" | "rejected" | "cancelled"
+
+/** Vehicle columns shared by the auction-stage lists */
+
+export interface AuctionCaseRow {
+  caseId: string
+
+  collectionNumber: string
+
+  status: CaseStatus
+
+  sourceDepartment: CaseSource
+
+  storageLocation: string | null
+
+  stationId: string
+
+  stationName: string
+
+  registrationNumber: string | null
+
+  trNumber: string | null
+
+  chassisNumber: string
+
+  engineNumber: string | null
+
+  vehicleType: VehicleTypeCode
+
+  make: string
+
+  model: string | null
+
+  color: string
+
+  year: number | null
+}
+
+export interface RtoBatchRow {
+  id: string
+
+  batchNumber: string
+
+  status: RtoBatchStatus
+
+  rtoOffice: string
+
+  inspectorId: string | null
+
+  inspectorName: string | null
+
+  forwardedAt: string | null
+
+  completedAt: string | null
+
+  createdByName: string
+
+  createdAt: string
+
+  vehicleCount: number
+
+  classifiedCount: number
+
+  roadworthyCount: number
+
+  scrapCount: number
+
+  certificateMissing: number
+}
+
+export interface RtoBatchVehicle extends AuctionCaseRow {
+  classification: Classification | null
+
+  certificateNumber: string | null
+
+  certificateDate: string | null
+
+  inspectionDate: string | null
+
+  chassisMatches: boolean | null
+
+  remarks: string | null
+
+  certificateFileId: string | null
+
+  inspectedByName: string | null
+
+  inspectedAt: string | null
+
+  photoFileId: string | null
+}
+
+export interface RtoBatchDetail {
+  id: string
+
+  batchNumber: string
+
+  status: RtoBatchStatus
+
+  rtoOffice: string
+
+  inspectorId: string | null
+
+  inspectorName: string | null
+
+  forwardedAt: string | null
+
+  letterFileId: string | null
+
+  notes: string | null
+
+  createdByName: string
+
+  createdAt: string
+
+  completedAt: string | null
+
+  vehicles: RtoBatchVehicle[]
+
+  summary: {
+    vehicles: number
+    classified: number
+    roadworthy: number
+    scrap: number
+    certificateMissing: number
+  }
+
+  actions: { edit: boolean, forward: boolean, delete: boolean, classify: boolean }
+}
+
+export interface RtoInspectorOption {
+  id: string
+
+  name: string
+
+  employeeId: string
+
+  openVehicles: number
+}
+
+export interface ClassifyInput {
+  classification: Classification
+
+  inspectionDate: string
+
+  certificateNumber?: string
+
+  certificateDate?: string
+
+  chassisMatches?: boolean
+
+  remarks?: string
+
+  certificateFileId?: string
+
+  overrideReason?: string
+}
+
+export interface RtoSummary {
+  assigned: number
+
+  pending: number
+
+  inspected: number
+
+  roadworthy: number
+
+  scrap: number
+
+  inspectedToday: number
+
+  certificateMissing: number
+
+  pendingTrf: number
+
+  pendingLo: number
+}
+
+export interface InspectionRow extends AuctionCaseRow {
+  batchId: string
+
+  batchNumber: string
+
+  classification: Classification
+
+  certificateNumber: string | null
+
+  certificateDate: string | null
+
+  inspectionDate: string | null
+
+  certificateFileId: string | null
+
+  inspectedAt: string
+}
+
+export interface ProposalRow {
+  id: string
+
+  proposalNumber: string
+
+  status: ProposalStatus
+
+  notes: string | null
+
+  submittedAt: string | null
+
+  orderNumber: string | null
+
+  orderDate: string | null
+
+  createdByName: string
+
+  createdAt: string
+
+  vehicleCount: number
+
+  roadworthyCount: number
+
+  scrapCount: number
+
+  reserveTotal: string
+}
+
+export interface ProposalEligible extends AuctionCaseRow {
+  certificateNumber: string | null
+
+  lastReserve: string | null
+}
+
+export interface ProposalVehicle extends AuctionCaseRow {
+  category: Classification
+
+  reservePrice: string
+
+  certificateNumber: string | null
+}
+
+export interface ProposalDetail {
+  id: string
+
+  proposalNumber: string
+
+  status: ProposalStatus
+
+  notes: string | null
+
+  reportPdfFileId: string | null
+
+  reportXlsxFileId: string | null
+
+  submittedAt: string | null
+
+  submittedByName: string | null
+
+  cpOrderId: string | null
+
+  orderNumber: string | null
+
+  orderDate: string | null
+
+  createdByName: string
+
+  createdAt: string
+
+  vehicles: ProposalVehicle[]
+
+  summary: {
+    vehicles: number
+    roadworthy: number
+    scrap: number
+    reserveTotal: number
+    certificateMissing: number
+  }
+
+  actions: {
+    edit: boolean
+    submit: boolean
+    reopen: boolean
+    recordOrder: boolean
+    delete: boolean
+  }
+}
+
+export interface SaleEventRow {
+  id: string
+
+  eventNumber: string
+
+  title: string
+
+  venue: string
+
+  eventDate: string
+
+  status: SaleEventStatus
+
+  catalogPublished: boolean
+
+  paymentDays: number
+
+  closedAt: string | null
+
+  lotCount: number
+
+  openCount: number
+
+  soldCount: number
+
+  unsoldCount: number
+
+  soldTotal: string
+}
+
+export interface EventEligible extends AuctionCaseRow {
+  reservePrice: string | null
+
+  carriedFromLotId: string | null
+
+  previousLots: number
+}
+
+export interface LotPayment {
+  id: string
+
+  receiptNumber: string
+
+  amount: string
+
+  paidOn: string
+
+  mode: string
+
+  receiptFileId: string | null
+
+  recordedByName: string
+
+  verifiedByName: string | null
+
+  verifiedAt: string | null
+
+  handoverDate: string | null
+
+  handoverRef: string | null
+
+  handoverByName: string | null
+}
+
+export interface SaleLot extends AuctionCaseRow {
+  lotId: string
+
+  lotNo: number
+
+  lotStatus: SaleLotStatus
+
+  reservePrice: string
+
+  buyerName: string | null
+
+  buyerIdType: string | null
+
+  buyerIdLast4: string | null
+
+  buyerPhone: string | null
+
+  amount: string | null
+
+  resultRemarks: string | null
+
+  resultAt: string | null
+
+  resultByName: string | null
+
+  carriedForward: boolean
+
+  carriedFromLotId: string | null
+
+  carriedFromEvent: string | null
+
+  payment: LotPayment | null
+
+  pendingRequest: AuctionRequestType | null
+
+  actions: {
+    remove: boolean
+
+    result: boolean
+
+    pay: boolean
+
+    verify: boolean
+
+    handover: boolean
+
+    requestCarryForward: boolean
+
+    requestWithdrawal: boolean
+
+    requestReserveChange: boolean
+  }
+}
+
+export interface SaleEventDetail {
+  id: string
+
+  eventNumber: string
+
+  title: string
+
+  venue: string
+
+  eventDate: string
+
+  status: SaleEventStatus
+
+  catalogPublished: boolean
+
+  paymentDays: number
+
+  notes: string | null
+
+  createdByName: string
+
+  closedAt: string | null
+
+  paymentDueBy: string
+
+  lots: SaleLot[]
+
+  summary: {
+    lots: number
+
+    open: number
+
+    sold: number
+
+    unsold: number
+
+    withdrawn: number
+
+    soldTotal: number
+
+    reserveTotal: number
+
+    paymentsPending: number
+
+    handoversPending: number
+  }
+
+  actions: {
+    edit: boolean
+
+    addLots: boolean
+
+    schedule: boolean
+
+    publish: boolean
+
+    enterResults: boolean
+
+    close: boolean
+
+    delete: boolean
+  }
+}
+
+export interface SaleEventInput {
+  title: string
+
+  venue: string
+
+  eventDate: string
+
+  paymentDays: number
+
+  notes?: string
+}
+
+export interface LotResultInput {
+  result: "sold" | "unsold"
+
+  buyerName?: string
+
+  buyerIdType?: string
+
+  buyerIdNumber?: string
+
+  buyerPhone?: string
+
+  amount?: number
+
+  remarks?: string
+}
+
+export interface PaymentInput {
+  receiptNumber: string
+
+  amount: number
+
+  paidOn: string
+
+  mode: string
+
+  receiptFileId?: string
+}
+
+export type LotQueueView = "awaiting_results" | "payments_pending" | "to_verify" | "handover_pending" | "unsold"
+
+export interface LotQueueRow extends AuctionCaseRow {
+  eventId: string
+
+  eventNumber: string
+
+  eventDate: string
+
+  paymentDays: number
+
+  paymentDueBy: string
+
+  lotId: string
+
+  lotNo: number
+
+  lotStatus: SaleLotStatus
+
+  reservePrice: string
+
+  buyerName: string | null
+
+  amount: string | null
+
+  receiptNumber: string | null
+
+  paidOn: string | null
+
+  pendingRequest: AuctionRequestType | null
+}
+
+export interface AuctionRequestRow {
+  id: string
+
+  type: AuctionRequestType
+
+  lotId: string
+
+  caseId: string
+
+  reason: string
+
+  newReservePrice: string | null
+
+  status: AuctionRequestStatus
+
+  requestedBy: string
+
+  requestedByName: string
+
+  requestedAt: string
+
+  decidedByName: string | null
+
+  decidedAt: string | null
+
+  decisionNote: string | null
+
+  collectionNumber: string
+
+  eventId: string
+
+  eventNumber: string
+
+  eventDate: string
+
+  lotNo: number
+
+  lotStatus: SaleLotStatus
+
+  reservePrice: string
+
+  actions?: { decide: boolean, cancel: boolean }
+}
+
+export interface AuctionInbox {
+  requests: AuctionRequestRow[]
+
+  proposals: {
+    id: string
+    proposalNumber: string
+    submittedAt: string
+    vehicles: number
+  }[]
+
+  reclaims: {
+    id: string
+
+    claimNumber: string
+
+    claimantName: string
+
+    status: ClaimState
+
+    filedAt: string
+
+    caseId: string
+
+    collectionNumber: string
+  }[]
+}
+
+export interface AuctionDashboardData {
+  byStatus: {
+    status: CaseStatus
+    category: Classification | null
+    source: CaseSource
+    n: number
+  }[]
+
+  tasks: {
+    rtoInProgress: number
+
+    proposalsAwaitingOrder: number
+
+    requestsPending: number
+
+    eventsDraft: number
+
+    eventsToClose: number
+
+    lotsAwaitingResults: number
+
+    paymentsPending: number
+
+    paymentsOverdue: number
+
+    paymentsToVerify: number
+
+    handoversPending: number
+
+    reclaimsOpen: number
+
+    reclaimsToDecide: number
+  }
+
+  events: {
+    id: string
+    eventNumber: string
+    title: string
+    venue: string
+    eventDate: string
+    status: SaleEventStatus
+    lots: number
+  }[]
+
+  inspectors: { id: string, name: string, assigned: number, inspected: number }[]
+}
+
+export interface ScrapEligible extends AuctionCaseRow {
+  orderNumber: string | null
+
+  reservePrice: string | null
+}
+
+export interface ScrapDisposalRow extends AuctionCaseRow {
+  id: string
+
+  disposedOn: string
+
+  facility: string
+
+  receiptNumber: string
+
+  amount: string
+
+  certificateNumber: string | null
+
+  certificateFileId: string | null
+
+  remarks: string | null
+
+  recordedByName: string
+
+  recordedAt: string
+
+  actions: { edit: boolean }
+}
+
+export interface ScrapDisposalInput {
+  disposedOn: string
+
+  facility: string
+
+  receiptNumber: string
+
+  amount: number
+
+  certificateNumber?: string
+
+  certificateFileId?: string
+
+  remarks?: string
+}
+
+export interface CaseAuctionHistory {
+  inspections: {
+    batchId: string
+
+    batchNumber: string
+
+    batchStatus: RtoBatchStatus
+
+    rtoOffice: string
+
+    inspectorName: string | null
+
+    forwardedAt: string | null
+
+    classification: Classification | null
+
+    certificateNumber: string | null
+
+    certificateDate: string | null
+
+    inspectionDate: string | null
+
+    chassisMatches: boolean | null
+
+    remarks: string | null
+
+    certificateFileId: string | null
+  }[]
+
+  proposals: {
+    id: string
+
+    proposalNumber: string
+
+    status: ProposalStatus
+
+    category: Classification
+
+    reservePrice: string
+
+    orderNumber: string | null
+
+    orderDate: string | null
+  }[]
+
+  lots: {
+    id: string
+
+    eventId: string
+
+    eventNumber: string
+
+    eventDate: string
+
+    venue: string
+
+    eventStatus: SaleEventStatus
+
+    lotNo: number
+
+    status: SaleLotStatus
+
+    reservePrice: string
+
+    buyerName: string | null
+
+    buyerIdLast4: string | null
+
+    amount: string | null
+
+    carriedForward: boolean
+
+    carriedFromLotId: string | null
+
+    receiptNumber: string | null
+
+    paidOn: string | null
+
+    verifiedAt: string | null
+
+    handoverDate: string | null
+
+    handoverRef: string | null
+  }[]
+
+  scrapDisposal: {
+    id: string
+
+    disposedOn: string
+
+    facility: string
+
+    receiptNumber: string
+
+    amount: string
+
+    certificateNumber: string | null
+
+    certificateFileId: string | null
+
+    remarks: string | null
+
+    recordedByName: string
+  } | null
+
+  requests: {
+    id: string
+
+    type: AuctionRequestType
+
+    status: AuctionRequestStatus
+
+    reason: string
+
+    newReservePrice: string | null
+
+    requestedByName: string
+
+    requestedAt: string
+
+    decidedByName: string | null
+
+    decisionNote: string | null
+  }[]
 }

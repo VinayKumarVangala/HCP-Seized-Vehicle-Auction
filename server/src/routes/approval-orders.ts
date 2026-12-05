@@ -74,6 +74,18 @@ export const filesRouter = Router()
 const UPLOAD_PURPOSES: Record<string, Permission[]> = {
   approval_order: ["approval-order:record"],
 
+  // RTO certificates, payment receipts, handover and scrap disposal certificates (v3.5)
+
+  auction_document: [
+    "rto-batch:manage",
+
+    "rto:classify",
+
+    "payment:record",
+
+    "handover:record",
+  ],
+
   vehicle_document: [
     "vehicle:create",
 
@@ -103,7 +115,9 @@ function uploadPurpose(req: Request): string {
   if (!perms.some((p) => can(req.user!.role, p))) {
     throw new AppError(
       403,
+
       "FORBIDDEN",
+
       "You do not have permission for this action",
     )
   }
@@ -220,6 +234,17 @@ filesRouter.get("/:id", requireAuth, async (req, res) => {
     }
   }
 
+  if (
+    !allowed &&
+    (file.purpose === "auction_document" || file.purpose === "auction_export")
+  ) {
+    // Auction-stage documents and generated letters / reports: the auction side
+
+    allowed = ["AuctionAdmin", "AuctionIncharge", "RTOInspector"].includes(
+      req.user!.role,
+    )
+  }
+
   if (!allowed) {
     // Vehicle photos and documents: anyone who can see the vehicle
 
@@ -305,6 +330,10 @@ const LINKED_TYPES = [
   "vehicle",
 
   "proclamation_batch",
+
+  "rto_batch",
+
+  "disposal_proposal",
 
   "auction_event",
 

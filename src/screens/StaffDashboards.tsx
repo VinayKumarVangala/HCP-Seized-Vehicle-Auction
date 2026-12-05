@@ -1,8 +1,7 @@
 /**
- * SVAMS — Role dashboards (v3.1)
- * Every role lands on its own dashboard with its scope and its recent,
- * server-scoped activity. Work queues are added by the phase that builds them
- * (docs/FEATv3.md §5, §11).
+ * SVAMS — Super Admin dashboard (v3.1)
+ * Users, stations, failed sign-ins and all activity. The other roles have
+ * their own dashboards with their work queues (docs/FEATv3.md §5, §11).
  */
 
 import { useCallback, useEffect, useState } from "react"
@@ -11,9 +10,7 @@ import { Link } from "react-router-dom"
 
 import { useAuth } from "../contexts/AuthContext"
 
-import { useOrg } from "../contexts/OrgContext"
-
-import { ROLE_LABELS, ROLE_SHORT_LABELS } from "../nav"
+import { ROLE_SHORT_LABELS } from "../nav"
 
 import { errorMessage, staffApi } from "../api/service"
 
@@ -26,82 +23,15 @@ import type {
 
 import { ROLE_CODES } from "../api/types"
 
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  KPICard,
-  PageHeader,
-  Spinner,
-} from "../shared/ui"
+import { Alert, Button, Card, KPICard, PageHeader, Spinner } from "../shared/ui"
 
-import { formatDateTime, formatRelative, WING_LABELS } from "../shared/format"
+import { formatDateTime, formatRelative } from "../shared/format"
 
 /* ------------------------------------------------------------------ */
 
 /* Building blocks                                                    */
 
 /* ------------------------------------------------------------------ */
-
-const ScopeCard = () => {
-  const { user } = useAuth()
-
-  const { zoneScopeLabel, zones, loading } = useOrg()
-
-  if (!user) return null
-
-  let scope: React.ReactNode
-
-  if (user.role === "SHO") {
-    scope = (
-      <>
-        <p className="text-lg font-semibold text-police-text">
-          {user.policeStationName ?? "No station linked"}
-        </p>
-        <p className="text-sm text-police-muted">
-          {user.stationZoneName ?? ""}
-          {user.stationWing ? ` · ${WING_LABELS[user.stationWing]} wing` : ""}
-        </p>
-      </>
-    )
-  } else if (user.role === "PoliceAdmin" || user.role === "AuctionIncharge") {
-    scope = (
-      <>
-        <p className="text-lg font-semibold text-police-text">
-          {loading ? "Loading…" : zoneScopeLabel(user.zoneIds)}
-        </p>
-        <p className="text-sm text-police-muted">
-          {user.zoneIds.length === 0
-            ? "All zones of the Commissionerate"
-            : `${user.zoneIds.length} of ${zones.length} zones`}
-        </p>
-      </>
-    )
-  } else {
-    scope = (
-      <>
-        <p className="text-lg font-semibold text-police-text">City-wide</p>
-        <p className="text-sm text-police-muted">
-          Hyderabad City Police Commissionerate
-        </p>
-      </>
-    )
-  }
-
-  return (
-    <Card padding="lg">
-      <p className="text-xs font-semibold uppercase tracking-wider text-police-muted">
-        Your scope
-      </p>
-      <div className="mt-1">{scope}</div>
-      <div className="mt-3 flex flex-wrap gap-2 text-xs text-police-muted">
-        <Badge variant="primary">{ROLE_SHORT_LABELS[user.role]}</Badge>
-        <span>Last sign-in {formatDateTime(user.lastLoginAt)}</span>
-      </div>
-    </Card>
-  )
-}
 
 const RecentActivity = ({
   title = "Recent activity",
@@ -191,141 +121,6 @@ const RecentActivity = ({
         </ul>
       )}
     </Card>
-  )
-}
-
-const UpcomingWork = ({
-  items,
-}: {
-  items: { label: string, phase: string }[]
-}) => (
-  <Card
-    padding="lg"
-    header={
-      <h2 className="font-semibold text-police-text">Your work queues</h2>
-    }
-  >
-    <p className="mb-3 text-sm text-police-muted">
-      These queues open on this dashboard as each stage of the workflow goes
-      live.
-    </p>
-    <ul className="space-y-2">
-      {items.map((i) => (
-        <li
-          key={i.label}
-          className="flex items-center justify-between gap-3 rounded-md border border-police-border px-3 py-2"
-        >
-          <span className="text-sm text-police-text">{i.label}</span>
-          <Badge variant="default">{i.phase}</Badge>
-        </li>
-      ))}
-    </ul>
-  </Card>
-)
-
-const RoleDashboard = ({
-  queues,
-}: {
-  queues: { label: string, phase: string }[]
-}) => {
-  const { user } = useAuth()
-
-  if (!user) return null
-
-  return (
-    <div>
-      <PageHeader
-        title={`Welcome, ${user.name}`}
-        subtitle={ROLE_LABELS[user.role]}
-      />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-1">
-          <ScopeCard />
-          <UpcomingWork items={queues} />
-        </div>
-        <div className="lg:col-span-2">
-          <RecentActivity />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-
-/* Role dashboards                                                    */
-
-/* ------------------------------------------------------------------ */
-
-export const RTODashboard = () => (
-  <RoleDashboard
-    queues={[
-      { label: "Assigned inspection batches", phase: "Auction stage" },
-
-      { label: "Scrap / Roadworthy classification", phase: "Auction stage" },
-
-      { label: "Scrap and Roadworthy CSV imports", phase: "Auction stage" },
-    ]}
-  />
-)
-
-export const AuctionInchargeDashboard = () => (
-  <RoleDashboard
-    queues={[
-      { label: "Re-claims after proclamation", phase: "Auction stage" },
-
-      { label: "Lot results entry", phase: "Auction stage" },
-
-      { label: "Payments and handover", phase: "Auction stage" },
-
-      { label: "Scrap disposal", phase: "Auction stage" },
-    ]}
-  />
-)
-
-export const AuctionAdminDashboard = () => {
-  const { user } = useAuth()
-
-  if (!user) return null
-
-  return (
-    <div>
-      <PageHeader
-        title={`Welcome, ${user.name}`}
-        subtitle={ROLE_LABELS[user.role]}
-        actions={
-          <Link
-            to="/auction/users"
-            className="police-btn px-4 py-2 text-sm font-medium bg-police-green text-white hover:bg-police-green-hover"
-          >
-            Manage staff accounts
-          </Link>
-        }
-      />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4">
-          <ScopeCard />
-          <UpcomingWork
-            items={[
-              { label: "RTO forwarding batches", phase: "Auction stage" },
-
-              {
-                label: "Auction proposals and CP approval",
-
-                phase: "Auction stage",
-              },
-
-              { label: "Auction events and catalogue", phase: "Auction stage" },
-
-              { label: "Payment verification", phase: "Auction stage" },
-            ]}
-          />
-        </div>
-        <div className="lg:col-span-2">
-          <RecentActivity title="Activity (you, Auction Incharge and RTO Inspectors)" />
-        </div>
-      </div>
-    </div>
   )
 }
 

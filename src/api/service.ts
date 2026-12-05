@@ -5,6 +5,34 @@
  */
 
 import type {
+  AuctionCaseRow,
+  AuctionDashboardData,
+  AuctionInbox,
+  AuctionRequestRow,
+  AuctionRequestType,
+  ClassifyInput,
+  EventEligible,
+  InspectionRow,
+  LotQueueRow,
+  LotQueueView,
+  LotResultInput,
+  PaymentInput,
+  ProposalDetail,
+  ProposalEligible,
+  ProposalRow,
+  ProposalStatus,
+  RtoBatchDetail,
+  RtoBatchRow,
+  RtoBatchStatus,
+  RtoInspectorOption,
+  RtoSummary,
+  SaleEventDetail,
+  SaleEventInput,
+  SaleEventRow,
+  SaleEventStatus,
+  ScrapDisposalInput,
+  ScrapDisposalRow,
+  ScrapEligible,
   AuthSession,
   LoginCredentials,
   User,
@@ -2491,9 +2519,9 @@ export const staffApi = {
 
   importTypes: () => request<ImportTypeInfo[]>("/imports/types"),
 
-  importTemplate: (type: string) =>
+  importTemplate: (type: string, prefill: Record<string, string> = {}) =>
     requestFile(
-      `/imports/${encodeURIComponent(type)}/template`,
+      `/imports/${encodeURIComponent(type)}/template${toQuery(prefill)}`,
 
       `svams-${type}-template.csv`,
     ),
@@ -2544,7 +2572,7 @@ export const staffApi = {
   uploadFile: async (
     file: File,
 
-    purpose: "approval_order" | "vehicle_document" = "approval_order",
+    purpose: "approval_order" | "vehicle_document" | "auction_document" = "approval_order",
   ): Promise<StoredFileInfo> =>
     request<StoredFileInfo>(`/files?purpose=${purpose}`, {
       method: "POST",
@@ -2794,9 +2822,13 @@ export const staffApi = {
   batches: (
     filters: {
       q?: string
+
       status?: BatchStatus
+
       open?: "true"
+
       page?: number
+
       limit?: number
     } = {},
   ) =>
@@ -2815,6 +2847,7 @@ export const staffApi = {
   createBatch: (input: { notes?: string, caseIds?: string[] }) =>
     request<UvBatchDetail>("/proclamation-batches", {
       method: "POST",
+
       json: input,
     }),
 
@@ -2828,6 +2861,7 @@ export const staffApi = {
   deleteBatch: (id: string) =>
     request<{ deleted: boolean }>(
       `/proclamation-batches/${encodeURIComponent(id)}`,
+
       {
         method: "DELETE",
       },
@@ -2836,6 +2870,7 @@ export const staffApi = {
   addToBatch: (id: string, caseIds: string[]) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/vehicles`,
+
       {
         method: "POST",
 
@@ -2860,6 +2895,7 @@ export const staffApi = {
   submitBatch: (id: string) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/submit`,
+
       {
         method: "POST",
       },
@@ -2868,6 +2904,7 @@ export const staffApi = {
   reopenBatch: (id: string) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/reopen`,
+
       {
         method: "POST",
       },
@@ -2876,6 +2913,7 @@ export const staffApi = {
   recordBatchOrder: (id: string, approvalOrderId: string) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/cp-order`,
+
       {
         method: "POST",
 
@@ -2886,6 +2924,7 @@ export const staffApi = {
   publishBatch: (id: string, input: PublishBatchInput) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/publish`,
+
       {
         method: "POST",
 
@@ -2896,6 +2935,7 @@ export const staffApi = {
   setBatchPortal: (id: string, published: boolean) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/portal`,
+
       {
         method: "POST",
 
@@ -2906,6 +2946,7 @@ export const staffApi = {
   handOffBatch: (id: string) =>
     request<UvBatchDetail>(
       `/proclamation-batches/${encodeURIComponent(id)}/hand-off`,
+
       {
         method: "POST",
       },
@@ -2914,9 +2955,13 @@ export const staffApi = {
   courtHolds: (
     filters: {
       q?: string
+
       status?: "active" | "vacated"
+
       caseId?: string
+
       page?: number
+
       limit?: number
     } = {},
   ) => request<Paginated<CourtHoldRow>>(`/court-holds${toQuery(filters)}`),
@@ -2926,19 +2971,445 @@ export const staffApi = {
 
   updateCourtHold: (
     id: string,
+
     input: { nextHearingDate?: string, stayReason?: string },
   ) =>
     request<CourtHoldRow>(`/court-holds/${encodeURIComponent(id)}`, {
       method: "PATCH",
+
       json: input,
     }),
 
   liftCourtHold: (
     id: string,
+
     input: { reason: string, approvalOrderId?: string },
   ) =>
     request<CourtHoldRow>(`/court-holds/${encodeURIComponent(id)}/lift`, {
       method: "POST",
+
+      json: input,
+    }),
+
+  // Auction stage (FEATv3 §5.3–5.5)
+
+  rtoBatches: (
+    filters: {
+      q?: string
+      status?: RtoBatchStatus
+      page?: number
+      limit?: number
+    } = {},
+  ) => request<Paginated<RtoBatchRow>>(`/rto-batches${toQuery(filters)}`),
+
+  rtoEligible: (
+    filters: {
+      q?: string
+      source?: CaseSource
+      page?: number
+      limit?: number
+    } = {},
+  ) =>
+    request<Paginated<AuctionCaseRow>>(
+      `/rto-batches/eligible${toQuery(filters)}`,
+    ),
+
+  rtoInspectors: () => request<RtoInspectorOption[]>("/rto-batches/inspectors"),
+
+  rtoBatch: (id: string) =>
+    request<RtoBatchDetail>(`/rto-batches/${encodeURIComponent(id)}`),
+
+  createRtoBatch: (input: {
+    rtoOffice: string
+    notes?: string
+    caseIds: string[]
+  }) =>
+    request<RtoBatchDetail>("/rto-batches", { method: "POST", json: input }),
+
+  updateRtoBatch: (id: string, input: { rtoOffice?: string, notes?: string }) =>
+    request<RtoBatchDetail>(`/rto-batches/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+
+      json: input,
+    }),
+
+  deleteRtoBatch: async (id: string) => {
+    const res = await authFetch(`${V1}/rto-batches/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    })
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as ErrorBody
+
+      throw new ApiError(
+        res.status,
+        body.code ?? "HTTP_ERROR",
+        body.message ?? `Request failed (${res.status})`,
+        body.details,
+      )
+    }
+  },
+
+  addToRtoBatch: (id: string, caseIds: string[]) =>
+    request<RtoBatchDetail>(`/rto-batches/${encodeURIComponent(id)}/vehicles`, {
+      method: "POST",
+
+      json: { caseIds },
+    }),
+
+  removeFromRtoBatch: (id: string, caseIds: string[]) =>
+    request<RtoBatchDetail>(
+      `/rto-batches/${encodeURIComponent(id)}/vehicles/remove`,
+      {
+        method: "POST",
+
+        json: { caseIds },
+      },
+    ),
+
+  rtoLetter: (id: string) =>
+    requestFile(
+      `/rto-batches/${encodeURIComponent(id)}/letter`,
+      "rto-letter.pdf",
+    ),
+
+  forwardRtoBatch: (id: string, inspectorId: string) =>
+    request<RtoBatchDetail>(`/rto-batches/${encodeURIComponent(id)}/forward`, {
+      method: "POST",
+
+      json: { inspectorId },
+    }),
+
+  classifyVehicle: (batchId: string, caseId: string, input: ClassifyInput) =>
+    request<RtoBatchDetail>(
+      `/rto-batches/${encodeURIComponent(batchId)}/vehicles/${encodeURIComponent(caseId)}/classify`,
+
+      { method: "POST", json: input },
+    ),
+
+  rtoSummary: () => request<RtoSummary>("/rto-batches/mine/summary"),
+
+  myInspections: (filters: { q?: string, page?: number, limit?: number } = {}) =>
+    request<Paginated<InspectionRow>>(
+      `/rto-batches/mine/inspections${toQuery(filters)}`,
+    ),
+
+  proposals: (
+    filters: {
+      q?: string
+      status?: ProposalStatus
+      page?: number
+      limit?: number
+    } = {},
+  ) =>
+    request<Paginated<ProposalRow>>(`/disposal-proposals${toQuery(filters)}`),
+
+  proposalEligible: (
+    filters: {
+      q?: string
+      category?: "scrap" | "roadworthy"
+      page?: number
+      limit?: number
+    } = {},
+  ) =>
+    request<Paginated<ProposalEligible>>(
+      `/disposal-proposals/eligible${toQuery(filters)}`,
+    ),
+
+  proposal: (id: string) =>
+    request<ProposalDetail>(`/disposal-proposals/${encodeURIComponent(id)}`),
+
+  createProposal: (input: {
+    notes?: string
+    items: { caseId: string, reservePrice: number }[]
+  }) =>
+    request<ProposalDetail>("/disposal-proposals", {
+      method: "POST",
+      json: input,
+    }),
+
+  updateProposalNotes: (id: string, notes: string) =>
+    request<ProposalDetail>(`/disposal-proposals/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+
+      json: { notes },
+    }),
+
+  addToProposal: (
+    id: string,
+    items: { caseId: string, reservePrice: number }[],
+  ) =>
+    request<ProposalDetail>(
+      `/disposal-proposals/${encodeURIComponent(id)}/vehicles`,
+      {
+        method: "POST",
+
+        json: { items },
+      },
+    ),
+
+  setReservePrice: (id: string, caseId: string, reservePrice: number) =>
+    request<ProposalDetail>(
+      `/disposal-proposals/${encodeURIComponent(id)}/vehicles/${encodeURIComponent(caseId)}`,
+
+      { method: "PATCH", json: { reservePrice } },
+    ),
+
+  removeFromProposal: (id: string, caseIds: string[]) =>
+    request<ProposalDetail>(
+      `/disposal-proposals/${encodeURIComponent(id)}/vehicles/remove`,
+      {
+        method: "POST",
+
+        json: { caseIds },
+      },
+    ),
+
+  deleteProposal: async (id: string) => {
+    const res = await authFetch(
+      `${V1}/disposal-proposals/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      },
+    )
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as ErrorBody
+
+      throw new ApiError(
+        res.status,
+        body.code ?? "HTTP_ERROR",
+        body.message ?? `Request failed (${res.status})`,
+        body.details,
+      )
+    }
+  },
+
+  proposalReport: (id: string, format: "pdf" | "xlsx") =>
+    requestFile(
+      `/disposal-proposals/${encodeURIComponent(id)}/report?format=${format}`,
+
+      `proposal.${format}`,
+    ),
+
+  submitProposal: (id: string) =>
+    request<ProposalDetail>(
+      `/disposal-proposals/${encodeURIComponent(id)}/submit`,
+      {
+        method: "POST",
+      },
+    ),
+
+  reopenProposal: (id: string) =>
+    request<ProposalDetail>(
+      `/disposal-proposals/${encodeURIComponent(id)}/reopen`,
+      {
+        method: "POST",
+      },
+    ),
+
+  recordProposalOrder: (id: string, approvalOrderId: string) =>
+    request<ProposalDetail>(
+      `/disposal-proposals/${encodeURIComponent(id)}/cp-order`,
+      {
+        method: "POST",
+
+        json: { approvalOrderId },
+      },
+    ),
+
+  saleEvents: (
+    filters: {
+      q?: string
+      status?: SaleEventStatus
+      page?: number
+      limit?: number
+    } = {},
+  ) => request<Paginated<SaleEventRow>>(`/sale-events${toQuery(filters)}`),
+
+  eventEligible: (filters: { q?: string, page?: number, limit?: number } = {}) =>
+    request<Paginated<EventEligible>>(
+      `/sale-events/eligible${toQuery(filters)}`,
+    ),
+
+  saleEvent: (id: string) =>
+    request<SaleEventDetail>(`/sale-events/${encodeURIComponent(id)}`),
+
+  createSaleEvent: (input: SaleEventInput) =>
+    request<SaleEventDetail>("/sale-events", { method: "POST", json: input }),
+
+  updateSaleEvent: (id: string, input: Partial<SaleEventInput>) =>
+    request<SaleEventDetail>(`/sale-events/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+
+      json: input,
+    }),
+
+  deleteSaleEvent: async (id: string) => {
+    const res = await authFetch(`${V1}/sale-events/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    })
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as ErrorBody
+
+      throw new ApiError(
+        res.status,
+        body.code ?? "HTTP_ERROR",
+        body.message ?? `Request failed (${res.status})`,
+        body.details,
+      )
+    }
+  },
+
+  addLots: (id: string, items: { caseId: string, reservePrice?: number }[]) =>
+    request<SaleEventDetail>(`/sale-events/${encodeURIComponent(id)}/lots`, {
+      method: "POST",
+
+      json: { items },
+    }),
+
+  removeLot: (id: string, lotId: string) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/lots/${encodeURIComponent(lotId)}`,
+
+      { method: "DELETE" },
+    ),
+
+  scheduleEvent: (id: string) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/schedule`,
+      {
+        method: "POST",
+      },
+    ),
+
+  setCatalogue: (id: string, published: boolean) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/catalogue`,
+      {
+        method: "POST",
+
+        json: { published },
+      },
+    ),
+
+  closeEvent: (id: string) =>
+    request<SaleEventDetail>(`/sale-events/${encodeURIComponent(id)}/close`, {
+      method: "POST",
+    }),
+
+  recordLotResult: (id: string, lotId: string, input: LotResultInput) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/lots/${encodeURIComponent(lotId)}/result`,
+
+      { method: "PUT", json: input },
+    ),
+
+  recordPayment: (id: string, lotId: string, input: PaymentInput) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/lots/${encodeURIComponent(lotId)}/payment`,
+
+      { method: "PUT", json: input },
+    ),
+
+  verifyPayment: (id: string, lotId: string) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/lots/${encodeURIComponent(lotId)}/payment/verify`,
+
+      { method: "POST" },
+    ),
+
+  recordHandover: (
+    id: string,
+
+    lotId: string,
+
+    input: { handoverDate: string, handoverRef: string, notes?: string },
+  ) =>
+    request<SaleEventDetail>(
+      `/sale-events/${encodeURIComponent(id)}/lots/${encodeURIComponent(lotId)}/handover`,
+
+      { method: "POST", json: input },
+    ),
+
+  lotQueue: (view: LotQueueView, page = 1) =>
+    request<Paginated<LotQueueRow>>(
+      `/sale-events/lots/queue${toQuery({ view, page })}`,
+    ),
+
+  auctionRequests: (
+    filters: {
+      status?: string
+      type?: AuctionRequestType
+      page?: number
+      limit?: number
+    } = {},
+  ) =>
+    request<Paginated<AuctionRequestRow>>(
+      `/auction-requests${toQuery(filters)}`,
+    ),
+
+  raiseAuctionRequest: (input: {
+    type: AuctionRequestType
+
+    eventId: string
+
+    lotId: string
+
+    reason: string
+
+    newReservePrice?: number
+  }) =>
+    request<AuctionRequestRow>("/auction-requests", {
+      method: "POST",
+      json: input,
+    }),
+
+  decideAuctionRequest: (
+    id: string,
+    decision: "approve" | "reject",
+    note: string,
+  ) =>
+    request<AuctionRequestRow>(
+      `/auction-requests/${encodeURIComponent(id)}/decide`,
+      {
+        method: "POST",
+
+        json: { decision, note },
+      },
+    ),
+
+  cancelAuctionRequest: (id: string) =>
+    request<AuctionRequestRow>(
+      `/auction-requests/${encodeURIComponent(id)}/cancel`,
+      {
+        method: "POST",
+      },
+    ),
+
+  auctionDashboard: () =>
+    request<AuctionDashboardData>("/auction-requests/dashboard"),
+
+  auctionInbox: () => request<AuctionInbox>("/auction-requests/inbox"),
+
+  scrapEligible: (filters: { q?: string, page?: number } = {}) =>
+    request<Paginated<ScrapEligible>>(
+      `/scrap-disposals/eligible${toQuery(filters)}`,
+    ),
+
+  scrapDisposals: (filters: { q?: string, page?: number } = {}) =>
+    request<Paginated<ScrapDisposalRow>>(`/scrap-disposals${toQuery(filters)}`),
+
+  recordScrapDisposal: (input: ScrapDisposalInput & { caseId: string }) =>
+    request<ScrapDisposalRow>("/scrap-disposals", {
+      method: "POST",
+      json: input,
+    }),
+
+  updateScrapDisposal: (id: string, input: Partial<ScrapDisposalInput>) =>
+    request<ScrapDisposalRow>(`/scrap-disposals/${encodeURIComponent(id)}`, {
+      method: "PATCH",
 
       json: input,
     }),

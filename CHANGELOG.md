@@ -183,6 +183,37 @@ Plan changes: `docs/FEATv3.md` §11 Rev 2.4 note.
 
 Verified: server and web `tsc --noEmit`, `npm run build`, Docker rebuild; exit check on Docker — batch built in the UI, sheets stored, CP order recorded, publication recorded in the UI, claim period end moved into the past, API restarted → the sweep handed both vehicles off and unlisted the batch; Auction Admin can open the vehicle only after hand-off; CP rejection, court hold place / lift, scope and stage errors checked through the API.
 
+
+### v3.5 Auction stage — 2026-12-05
+Server
+- **RTO batches** (`/api/v1/rto-batches`, replaces the v2 `rto` route): Auction Admin builds a draft of handed-off vehicles (`claim_period_expired`), previews or downloads the **forwarding letter** (PDF) and forwards the batch to an RTO Inspector (letter stored with the batch, purpose `auction_export`) → vehicles `rto_forwarded`. Numbered `RTO/YYYY/NNN`. Forwarding is refused if a vehicle left `claim_period_expired` meanwhile (e.g. a re-claim). The RTO Inspector sees only batches forwarded to them.
+- **Classification**: the assigned inspector records roadworthy / scrap per vehicle (inspection date, certificate number / date / scan, chassis match, remarks) → vehicle `roadworthy` / `scrap`; the batch completes when every vehicle is classified. Changing a classification needs a reason. `GET /rto-batches/mine/summary` and `/mine/inspections` feed the RTO dashboard.
+- **Imports** `rto_scrap` and `rto_roadworthy` (D3 pattern): the template is **prefilled** with the batch's vehicles (`?batchId=`); rows match by vehicle id or registration + chassis last 5; per-row edit, rollback. The import template route now accepts prefill for any import type.
+- **Disposal proposals** (`/api/v1/disposal-proposals`, replaces `auction-proposals`): classified vehicles with a reserve price each (roadworthy > 0) → `proposal_pending`; report preview (PDF / XLSX); **Submit** stores both; reopen until the order; **CP order** from the auction-side order register: approved → `auction_approved` (category kept per vehicle), rejected → back to `roadworthy` / `scrap`. Numbered `DP/YYYY/NNN`.
+- **Auction events** (`/api/v1/sale-events`, replaces `auction-events`, `sale-confirmations`, `emd-refunds`): draft event → lots from CP-approved roadworthy vehicles (reserve defaults to the last lot or the proposal) → **schedule** (`in_auction`) → results from the auction date: **sold** (buyer name, phone, ID type; ID number stored encrypted, last 4 shown; amount ≥ reserve) or **unsold** → **payment** by the Auction Incharge (amount must equal the sale) → **verification** by the Auction Admin → **handover** by the Incharge (`handed_over`). Catalogue publish flag (`public:publish`). Close needs every lot decided. Numbered `AE/YYYY/NNN`. Queues: awaiting results, payment due (with due date / overdue), to verify, to hand over, unsold.
+- **Lot results import** `lot_results`: template prefilled with an event's open lots (`?eventId=`); only the last 4 of the buyer ID are imported.
+- **Incharge requests** (`/api/v1/auction-requests`): carry forward (unsold → `auction_approved`, the lot keeps its history and the next lot shows where it came from), withdrawal (scheduled lot → withdrawn) and reserve change; the Auction Admin approves or rejects with a note; the Incharge can cancel. `GET /dashboard` and `GET /inbox` (requests, proposals awaiting the order, auction-stage re-claims).
+- **Scrap disposal** (`/api/v1/scrap-disposals`): CP-approved scrap → disposal record (facility, receipt, amount, certificate) → `scrap_disposed`; corrections are logged.
+- **Re-claims after hand-off**: the Auction Incharge registers a claim on a vehicle at the auction stage (`on_hold_reclaim`, claim stage `auction`), releasing it from a draft proposal or draft event; the station verifies, the Auction Admin decides with an auction-side order. **Court holds** can be placed by the auction roles on auction-stage vehicles and are lifted by the Auction Admin. Both are refused while the vehicle is in a submitted proposal or a scheduled event.
+- Scope: auction roles see handed-off vehicles (and their holds); RTO Inspector only the vehicles of their batches. Vehicle detail adds an `auction` history (inspections, proposals, lots, scrap disposal, requests).
+- Export Builder: **RTO inspections**, **Auction sales** and **Scrap disposals** reports.
+- Upload purpose `auction_document` (certificates, receipts); auction files readable by the auction roles and RTO Inspector.
+- Migration `0004_v3_5_auction_stage`: `rto_batches`, `rto_batch_vehicles`, `disposal_proposals`, `disposal_proposal_vehicles`, `sale_events`, `sale_lots`, `sale_payments`, `scrap_disposals`, `auction_requests`; `ownership_claims.stage`.
+
+Web
+- **RTO Inspector**: dashboard (assigned / pending / inspected / today / certificate missing), RTO batches, **inspection cards** (keys R / S, ← →; save and next), prefilled CSV import cards per batch, My Inspections.
+- **Auction Admin**: dashboard (work tiles, vehicles-by-stage funnel with TRF / L&O split, events, inspector progress), Approvals Inbox, RTO batches (two-pane builder, letter, forward), Disposal proposals (picker with reserve prices, inline reserve edit, reports, submit / reopen, CP order), Auction events (edit, lots picker, schedule, catalogue, close, per-lot actions), Lots & Payments (verify), Scrap Disposal, Incharge Requests, Re-claims, Court Holds, Auction Register.
+- **Auction Incharge**: desk, Auction events (enter / correct results, results CSV for the event), Lots & Payments (results, payment with receipt, handover, carry-forward request), Scrap Disposal, My Requests, Re-claims, Court Holds, Result Imports.
+- Vehicle page: **Auction** tab with the full auction history; re-claim decision for the Auction Admin, withdraw for the Incharge.
+- Placeholder dashboards removed. Imports open to the RTO Inspector and Auction Incharge. Activity entries link to RTO batches, proposals and events. City / Auction Register accepts `?status=`.
+
+Docs: `SETUP.md` §4 lists the development and production sign-in accounts.
+
+Plan changes: `docs/FEATv3.md` §11 Rev 2.5 note.
+
+Verified: server and web `tsc --noEmit`, `npm run build`, Docker rebuild. Exit check on Docker:
+- through the API: a handed-off vehicle → RTO batch (forward first blocked by a re-claim, then restored) → classified by card and by both imports → proposal → CP order → one vehicle **scrap disposed**, one **sold → paid → verified → handed over**, one **unsold → carry-forward approved** into a new event with its earlier lot in its history;
+- in the UI: the carried-forward vehicle was rescheduled, sold (below-reserve error shown on the field), paid, verified and **handed over**, and its Auction tab shows both lots and the request. The RTO Inspector, Auction Admin and Auction Incharge screens were checked.
 ---
 
 ## [2.x] — `v2` branch

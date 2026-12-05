@@ -18,15 +18,15 @@ import claimsRouter from "./claims.js"
 
 import courtHoldsRouter from "./court-holds.js"
 
-import rtoRouter from "./rto.js"
+import rtoBatchesRouter from "./rto-batches.js"
 
-import auctionProposalsRouter from "./auction-proposals.js"
+import disposalProposalsRouter from "./disposal-proposals.js"
 
-import auctionEventsRouter from "./auction-events.js"
+import saleEventsRouter from "./sale-events.js"
 
-import saleConfirmationsRouter from "./sale-confirmations.js"
+import auctionRequestsRouter from "./auction-requests.js"
 
-import emdRefundsRouter from "./emd-refunds.js"
+import scrapDisposalsRouter from "./scrap-disposals.js"
 
 import activityLogsRouter from "./activity-logs.js"
 
@@ -90,14 +90,14 @@ router.use("/court-holds", courtHoldsRouter)
 
 router.use("/claims", claimsRouter)
 
-router.use("/rto", rtoRouter)
+router.use("/rto-batches", rtoBatchesRouter)
 
-router.use("/auction-proposals", auctionProposalsRouter)
+router.use("/disposal-proposals", disposalProposalsRouter)
 
-router.use("/auction-events", auctionEventsRouter)
+router.use("/sale-events", saleEventsRouter)
 
-router.use("/sale-confirmations", saleConfirmationsRouter)
+router.use("/auction-requests", auctionRequestsRouter)
 
-router.use("/emd-refunds", emdRefundsRouter)
+router.use("/scrap-disposals", scrapDisposalsRouter)
 
 export default router

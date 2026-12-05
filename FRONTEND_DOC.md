@@ -388,12 +388,33 @@ Routes are organized by role with guards:
 
 All in `src/screens/UVCell.tsx`; `BATCH_STATUS` and `BatchStatusBadge` are exported for reuse.
 
+### 8.7c Auction stage (v3.5)
+
+| Screen | Route | Roles | Description |
+|--------|-------|-------|-------------|
+| RtoDashboard | `/rto` | RTO Inspector | Inspection counts and batches waiting |
+| RtoBatchList | `/rto/batches`, `/auction/rto-batches` | RTO Inspector, Auction Admin | RTO batches with stage filter |
+| RtoBatchNew | `/auction/rto-batches/new` | Auction Admin | Creates a draft batch |
+| RtoBatchScreen | `/rto/batches/:id`, `/auction/rto-batches/:id` | RTO Inspector, Auction Admin | Admin: two-pane builder, letter, forward. Inspector: inspection cards (R / S / ← →) and prefilled CSV imports |
+| MyInspections | `/rto/inspections` | RTO Inspector | Classifications recorded by the inspector |
+| AuctionAdminDashboard | `/auction` | Auction Admin | Work tiles, vehicles-by-stage funnel (opens `/auction/vehicles?status=`), events, inspector progress |
+| AuctionInchargeDashboard | `/auction/desk` | Auction Incharge | Work tiles, events, funnel |
+| AuctionInboxScreen | `/auction/inbox` | Auction Admin | Incharge requests, proposals awaiting the CP order, auction-stage re-claims |
+| ProposalList / ProposalNew / ProposalScreen | `/auction/proposals[/new\|/:id]` | Auction Admin | Picker with reserve prices, inline reserve edit, reports, submit / reopen, CP order |
+| EventList / EventNew / EventScreen | `/auction/events[/new\|/:id]` | Auction Admin, Auction Incharge (no create) | Event details, lot picker, schedule, catalogue, close; per-lot result, payment, verify, handover, requests; results CSV |
+| LotQueues | `/auction/lots?view=` | Auction Admin, Auction Incharge | Awaiting results, payment due, to verify, to hand over, unsold |
+| ScrapDisposals | `/auction/scrap` | Auction Admin (read), Auction Incharge | To dispose / disposed; record and correct |
+| AuctionRequests | `/auction/requests` | Auction Admin, Auction Incharge | Requests with status filter; decide / cancel |
+| VehicleList, ClaimsScreen, CourtHolds | `/auction/vehicles`, `/auction/claims`, `/auction/court-holds` | Auction Admin, Auction Incharge | Reused police-stage screens, scoped by the API |
+
+RTO screens are in `src/screens/AuctionRto.tsx`, the rest in `src/screens/AuctionSales.tsx`. Shared pieces are in `src/components/AuctionStage.tsx`: status maps and `StatusChip`, `useLoad` / `useSave`, `inr`, `AuctionVehicleCell`, `DownloadButton`, `LotResultModal`, `PaymentModal`, `HandoverModal`, `RequestModal`, `DecideRequestModal`, `ScrapDisposalModal` and `AuctionHistoryPanel` (the vehicle page's Auction tab). `FilePicker` takes a `purpose` (`auction_document` for certificates and receipts). `ImportTypeCard` (exported from `Imports.tsx`) takes `prefill` for prefilled templates.
+
 ### 8.8 Shared staff tools (v3.2)
 
 | Screen | Route | Roles | Description |
 |--------|-------|-------|-------------|
-| ImportsHome | `/imports` | Super Admin, Auction Admin, SHO | Import types with template download and CSV upload; import history |
-| ImportJobScreen | `/imports/:id` | Super Admin, Auction Admin, SHO | Review, fix rows (Save & next), import, roll back; links to created records |
+| ImportsHome | `/imports` | Super Admin, SHO, Auction Admin, Auction Incharge, RTO Inspector | Import types with template download and CSV upload; import history |
+| ImportJobScreen | `/imports/:id` | Super Admin, SHO, Auction Admin, Auction Incharge, RTO Inspector | Review, fix rows (Save & next), import, roll back; links to created records |
 | ActivityLog | `/activity` | All staff | Scoped activity with filters, before/after detail and edit links |
 | ApprovalOrders | `/orders` | Police Admin, Auction Admin, Super Admin (read) | Approval order register; `?open=<id>` deep link |
 | ExportBuilder | `/exports` | All staff | Report, columns, filters, preview; CSV / XLSX / PDF download |
@@ -503,17 +524,7 @@ notificationService.notifySeizureCreated(seizureId, regNo, 'SHO');
 
 ## 12. Demo Credentials
 
-| Role | User ID | Password |
-|------|---------|----------|
-| PS | TS-PS-0312 | any |
-| SHO | TS-SHO-0087 | any |
-| Legal | TS-LEG-0024 | any |
-| AuctionCell | TS-AUC-0011 | any |
-| Finance | TS-FIN-0033 | any |
-| Admin | TS-ADM-0001 | any |
-| Bidder | TS-BID-0247 | any |
-
-> Any password works in mock mode. Select role from dropdown on login screen.
+v3 has no mock login. Development (`SEED_DEMO=true`) and production sign-in accounts are listed in `SETUP.md` §4.
 
 ---
 

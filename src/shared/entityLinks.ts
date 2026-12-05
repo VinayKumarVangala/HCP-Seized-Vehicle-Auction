@@ -62,8 +62,7 @@ export const entityLink = (
         : { to: `/records/${enc(entityId)}`, label: "Open vehicle" }
 
     case "import_job":
-      return entityId &&
-        (role === "SuperAdmin" || role === "AuctionAdmin" || role === "SHO")
+      return entityId && role !== "PoliceAdmin"
         ? { to: `/imports/${enc(entityId)}`, label: "Open import" }
         : null
 
@@ -81,6 +80,29 @@ export const entityLink = (
     case "proclamation_batch":
       return entityId && role === "PoliceAdmin"
         ? { to: `/uv/batches/${enc(entityId)}`, label: "Open batch" }
+        : null
+
+    case "rto_batch":
+      if (!entityId) return null
+
+      if (role === "AuctionAdmin")
+        return {
+          to: `/auction/rto-batches/${enc(entityId)}`,
+          label: "Open batch",
+        }
+
+      return role === "RTOInspector"
+        ? { to: `/rto/batches/${enc(entityId)}`, label: "Open batch" }
+        : null
+
+    case "disposal_proposal":
+      return entityId && role === "AuctionAdmin"
+        ? { to: `/auction/proposals/${enc(entityId)}`, label: "Open proposal" }
+        : null
+
+    case "auction_event":
+      return entityId && (role === "AuctionAdmin" || role === "AuctionIncharge")
+        ? { to: `/auction/events/${enc(entityId)}`, label: "Open event" }
         : null
 
     default:
@@ -104,6 +126,14 @@ export const ENTITY_LABELS: Record<string, string> = {
   approval_order: "Approval order",
 
   export: "Export",
+
+  proclamation_batch: "Proclamation batch",
+
+  rto_batch: "RTO batch",
+
+  disposal_proposal: "Disposal proposal",
+
+  auction_event: "Auction event",
 
   session: "Sign-in",
 }

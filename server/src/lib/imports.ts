@@ -24,6 +24,10 @@ import { hashPassword, temporaryPassword } from "./password.js"
 
 import { noticeServiceImport, vehiclesImport } from "./vehicle-imports.js"
 
+import { rtoRoadworthyImport, rtoScrapImport } from "./rto.js"
+
+import { lotResultsImport } from "./sales.js"
+
 export interface ImportColumn {
   key: string
 
@@ -88,6 +92,10 @@ export interface ImportType {
   uniqueColumns: readonly string[]
 
   prepare(req: Request): Promise<PreparedImport>
+
+  /** Rows to pre-fill the template with (from query parameters); null = the example row */
+
+  prefill?(req: Request): Promise<Record<string, string>[] | null>
 
   /** Undoes one applied row; returns what was done. Throws (AppError) when the record must be kept. */
 
@@ -752,6 +760,12 @@ export const IMPORT_TYPES: Record<string, ImportType> = {
   [vehiclesImport.type]: vehiclesImport,
 
   [noticeServiceImport.type]: noticeServiceImport,
+
+  [rtoScrapImport.type]: rtoScrapImport,
+
+  [rtoRoadworthyImport.type]: rtoRoadworthyImport,
+
+  [lotResultsImport.type]: lotResultsImport,
 }
 
 export const MAX_IMPORT_ROWS = 2000

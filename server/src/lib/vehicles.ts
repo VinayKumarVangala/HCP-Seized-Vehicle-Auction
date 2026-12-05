@@ -9,8 +9,11 @@ import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm"
 import { db } from "../db/index.js"
 
 import {
+  courtStays,
   notices,
   policeStations,
+  rtoBatches,
+  rtoBatchVehicles,
   storedFiles,
   vehicleCollectionRecords,
   vehicleDocuments,
@@ -38,7 +41,9 @@ import {
 
 const AUCTION_SIDE = new Set([
   "AuctionIncharge",
+
   "AuctionAdmin",
+
   "RTOInspector",
 ])
 
@@ -55,8 +60,57 @@ export function vehicleScope(user: AuthUser): SQL | undefined {
 
   if (station) conditions.push(station)
 
-  if (AUCTION_SIDE.has(user.role))
-    conditions.push(inArray(vehicleCollectionRecords.status, [...HANDED_OFF]))
+  if (AUCTION_SIDE.has(user.role)) {
+    // A court hold placed during the auction stage keeps the vehicle on the auction side
+
+    const heldAfterHandOff = db
+
+      .select({ id: courtStays.collectionRecordId })
+
+      .from(courtStays)
+
+      .where(
+        and(
+          eq(courtStays.status, "active"),
+
+          inArray(courtStays.statusBefore, [...HANDED_OFF]),
+        ),
+      )
+
+    conditions.push(
+      or(
+        inArray(vehicleCollectionRecords.status, [...HANDED_OFF]),
+
+        and(
+          eq(vehicleCollectionRecords.status, "court_hold"),
+
+          inArray(vehicleCollectionRecords.id, heldAfterHandOff),
+        ),
+      )!,
+    )
+  }
+
+  // RTO Inspectors see the vehicles of batches forwarded to them
+
+  if (user.role === "RTOInspector") {
+    const assigned = db
+
+      .select({ id: rtoBatchVehicles.caseId })
+
+      .from(rtoBatchVehicles)
+
+      .innerJoin(rtoBatches, eq(rtoBatchVehicles.batchId, rtoBatches.id))
+
+      .where(
+        and(
+          eq(rtoBatches.inspectorId, user.sub),
+
+          inArray(rtoBatches.status, ["forwarded", "completed"]),
+        ),
+      )
+
+    conditions.push(inArray(vehicleCollectionRecords.id, assigned))
+  }
 
   return conditions.length ? and(...conditions) : undefined
 }
@@ -68,7 +122,9 @@ export async function loadCase(user: AuthUser, id: string) {
 
     .select({
       c: vehicleCollectionRecords,
+
       v: vehicles,
+
       station: policeStations,
     })
 
@@ -78,6 +134,7 @@ export async function loadCase(user: AuthUser, id: string) {
 
     .innerJoin(
       policeStations,
+
       eq(vehicleCollectionRecords.policeStationId, policeStations.id),
     )
 
@@ -100,13 +157,17 @@ export type CaseRow = Awaited<ReturnType<typeof loadCase>>
 
 export function assertStationOfficer(
   user: AuthUser,
+
   row: CaseRow,
+
   allowed: readonly VehicleStatus[],
 ) {
   if (user.role !== "SHO" || user.policeStationId !== row.c.policeStationId) {
     throw new AppError(
       403,
+
       "FORBIDDEN",
+
       "Only the SHO of this vehicle's police station can do this",
     )
   }
@@ -114,7 +175,9 @@ export function assertStationOfficer(
   if (!allowed.includes(row.c.status)) {
     throw new AppError(
       409,
+
       "WRONG_STAGE",
+
       "This action is not possible at the vehicle's current stage",
     )
   }
@@ -128,22 +191,35 @@ export const normId = (v: string) => v.toUpperCase().replace(/\s+/g, "")
 
 export const VEHICLE_TYPES = [
   "2W",
+
   "3W",
+
   "LMV",
+
   "LGV",
+
   "MMV",
+
   "HMV",
+
   "Farm",
+
   "Construction",
+
   "Special",
 ] as const
 
 const optText = (max: number) =>
   z.string()
+
     .trim()
+
     .max(max)
+
     .optional()
+
     .or(z.literal(""))
+
     .transform((v) => v || undefined)
 
 const phone = z
@@ -232,8 +308,11 @@ export const collectionSchema = z.object({
   firNumber: optText(40),
 
   firDate: isoDay
+
     .optional()
+
     .or(z.literal(""))
+
     .transform((v) => v || undefined),
 
   caseReference: optText(60),
@@ -242,13 +321,16 @@ export const collectionSchema = z.object({
 })
 
 export const registerSchema = vehicleDetailsSchema
+
   .merge(collectionSchema)
+
   .extend({
     documents: z
 
       .array(
         z.object({
           fileId: z.string().uuid(),
+
           category: z.enum(VEHICLE_DOCUMENT_CATEGORIES),
         }),
       )
@@ -293,7 +375,9 @@ export interface DuplicateHit {
 export async function findDuplicates(
   ids: {
     registrationNumber?: string | undefined
+
     chassisNumber?: string | undefined
+
     engineNumber?: string | undefined
   },
 
@@ -336,11 +420,13 @@ export async function findDuplicates(
 
     .innerJoin(
       vehicleCollectionRecords,
+
       eq(vehicleCollectionRecords.vehicleId, vehicles.id),
     )
 
     .innerJoin(
       policeStations,
+
       eq(vehicleCollectionRecords.policeStationId, policeStations.id),
     )
 
@@ -355,7 +441,9 @@ export async function findDuplicates(
 
     const base = {
       caseId: r.caseId,
+
       collectionNumber: r.collectionNumber,
+
       stationName: r.stationName,
     }
 
@@ -385,8 +473,11 @@ export function duplicateError(hits: DuplicateHit[]): AppError {
 
   return new AppError(
     409,
+
     "DUPLICATE",
+
     "This vehicle is already registered",
+
     details,
   )
 }
@@ -404,7 +495,9 @@ export async function assertFilesUsable(user: AuthUser, fileIds: string[]) {
 
     .select({
       id: storedFiles.id,
+
       uploadedBy: storedFiles.uploadedBy,
+
       purpose: storedFiles.purpose,
     })
 
@@ -413,8 +506,11 @@ export async function assertFilesUsable(user: AuthUser, fileIds: string[]) {
     .where(inArray(storedFiles.id, unique))
 
   const used = await db
+
     .select({ fileId: vehicleDocuments.fileId })
+
     .from(vehicleDocuments)
+
     .where(inArray(vehicleDocuments.fileId, unique))
 
   if (
@@ -442,9 +538,13 @@ export async function attachDocuments(
   await db.insert(vehicleDocuments).values(
     docs.map((d) => ({
       collectionRecordId: caseId,
+
       fileId: d.fileId,
+
       category: d.category,
+
       addedBy: user.sub,
+
       addedByName: user.name,
     })),
   )
@@ -462,6 +562,7 @@ const isUniqueViolation = (e: unknown) =>
 
 async function nextCollectionNumber(
   stationId: string,
+
   stationCode: string,
 ): Promise<string> {
   const year = new Date(Date.now() + 330 * 60_000).getUTCFullYear()
@@ -481,6 +582,7 @@ async function nextCollectionNumber(
     .where(
       and(
         eq(vehicleCollectionRecords.policeStationId, stationId),
+
         sql`${vehicleCollectionRecords.collectionNumber} like ${`${prefix}%`}`,
       ),
     )
@@ -496,7 +598,9 @@ export async function registerVehicle(user: AuthUser, input: RegisterInput) {
   if (user.role !== "SHO" || !user.policeStationId) {
     throw new AppError(
       403,
+
       "FORBIDDEN",
+
       "Only an SHO can register vehicles, at their own police station",
     )
   }
@@ -506,15 +610,21 @@ export async function registerVehicle(user: AuthUser, input: RegisterInput) {
   assertDate("firDate", input.firDate)
 
   const [station] = await db
+
     .select()
+
     .from(policeStations)
+
     .where(eq(policeStations.id, user.policeStationId))
+
     .limit(1)
 
   if (!station || !station.isActive)
     throw new AppError(
       409,
+
       "STATION_INACTIVE",
+
       "Your police station is inactive",
     )
 
@@ -524,12 +634,14 @@ export async function registerVehicle(user: AuthUser, input: RegisterInput) {
 
   await assertFilesUsable(
     user,
+
     input.documents.map((d) => d.fileId),
   )
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const collectionNumber = await nextCollectionNumber(
       station.id,
+
       station.stationCode,
     )
 
@@ -644,7 +756,9 @@ export async function registerVehicle(user: AuthUser, input: RegisterInput) {
 
   throw new AppError(
     503,
+
     "BUSY",
+
     "Could not allocate a vehicle number. Try again.",
   )
 }
@@ -669,15 +783,22 @@ export type ServiceInput = z.infer<typeof serviceSchema>
 
 export async function recordNoticeService(
   user: AuthUser,
+
   row: CaseRow,
+
   sequence: number,
+
   input: ServiceInput,
 ) {
   assertStationOfficer(user, row, [
     "notice_1",
+
     "notice_2",
+
     "notice_3",
+
     "notices_complete",
+
     "claim_under_review",
   ])
 
@@ -692,6 +813,7 @@ export async function recordNoticeService(
     .where(
       and(
         eq(notices.collectionRecordId, row.c.id),
+
         eq(notices.noticeSequence, sequence),
       ),
     )
@@ -701,14 +823,18 @@ export async function recordNoticeService(
   if (!notice)
     throw new AppError(
       404,
+
       "NOT_FOUND",
+
       `Notice ${sequence} has not been issued`,
     )
 
   if ((SERVICE_OUTCOMES as readonly string[]).includes(notice.serviceStatus)) {
     throw new AppError(
       409,
+
       "ALREADY_RECORDED",
+
       `Service of notice ${sequence} is already recorded`,
     )
   }
@@ -757,6 +883,7 @@ export async function recordNoticeService(
     await attachDocuments(user, row.c.id, [
       {
         fileId: input.acknowledgmentFileId,
+
         category: "notice_acknowledgement",
       },
     ])
@@ -770,9 +897,13 @@ export async function recordNoticeService(
 export async function caseNotices(caseId: string, status: VehicleStatus) {
   const [list, settings] = await Promise.all([
     db
+
       .select()
+
       .from(notices)
+
       .where(eq(notices.collectionRecordId, caseId))
+
       .orderBy(notices.noticeSequence),
 
     noticeSettings(),
@@ -780,7 +911,9 @@ export async function caseNotices(caseId: string, status: VehicleStatus) {
 
   return {
     notices: list,
+
     schedule: noticeSchedule(status, list, settings),
+
     settings,
   }
 }

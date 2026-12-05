@@ -103,7 +103,22 @@ const isOpen = (r: ImportRow) =>
 
 /* ------------------------------------------------------------------ */
 
-const ImportTypeCard = ({ type }: { type: ImportTypeInfo }) => {
+/** One import type: columns, template download and CSV upload. `prefill`
+ *  asks the server for a template already listing the rows to fill in. */
+
+export const ImportTypeCard = ({
+  type,
+
+  prefill,
+
+  templateLabel = "Download template",
+}: {
+  type: ImportTypeInfo
+
+  prefill?: Record<string, string>
+
+  templateLabel?: string
+}) => {
   const navigate = useNavigate()
 
   const fileRef = useRef<HTMLInputElement>(null)
@@ -118,7 +133,7 @@ const ImportTypeCard = ({ type }: { type: ImportTypeInfo }) => {
     setError(null)
 
     try {
-      const file = await staffApi.importTemplate(type.type)
+      const file = await staffApi.importTemplate(type.type, prefill)
 
       saveBlob(file.blob, file.fileName)
     } catch (e) {
@@ -208,7 +223,7 @@ const ImportTypeCard = ({ type }: { type: ImportTypeInfo }) => {
           className="gap-2"
         >
           <Download size={16} />
-          Download template
+          {templateLabel}
         </Button>
         <Button
           onClick={() => fileRef.current?.click()}

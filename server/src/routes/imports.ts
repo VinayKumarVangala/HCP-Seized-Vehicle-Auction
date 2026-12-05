@@ -50,7 +50,9 @@ function rowErrors(e: unknown): ImportMessage[] {
     const fields = Object.entries(details).flatMap(([k, msgs]) =>
       msgs.map((m) => ({
         field: k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+
         level: "error" as const,
+
         message: m,
       })),
     )
@@ -63,7 +65,9 @@ function rowErrors(e: unknown): ImportMessage[] {
   return [
     {
       field: null,
+
       level: "error",
+
       message: "Could not save this row. Check the values and try again.",
     },
   ]
@@ -110,16 +114,24 @@ router.get("/types", (req, res) => {
   )
 })
 
-router.get("/:type/template", (req, res) => {
+router.get("/:type/template", async (req, res) => {
   const type = importType(req, String(req.params.type))
 
   const header = type.columns.map((c) => c.key)
 
-  const example = header.map((k) => exampleRow(type)[k] ?? "")
+  // Some types pre-fill the template with the user's own records (e.g. an RTO batch's vehicles)
+
+  const prefilled = type.prefill ? await type.prefill(req) : null
+
+  const body = prefilled?.length
+    ? prefilled.map((r) => header.map((k) => r[k] ?? ""))
+    : [header.map((k) => exampleRow(type)[k] ?? "")]
 
   const notes = [
     [
-      "# Instructions: keep the first line as it is. Replace the example row with your data. Lines starting with # are ignored.",
+      prefilled?.length
+        ? "# Instructions: keep the first line as it is. Fill in the rows below and delete rows you are not importing. Lines starting with # are ignored."
+        : "# Instructions: keep the first line as it is. Replace the example row with your data. Lines starting with # are ignored.",
     ],
 
     ...type.columns.map((c) => [
@@ -137,7 +149,7 @@ router.get("/:type/template", (req, res) => {
     `attachment; filename="svams-${type.type}-template.csv"`,
   )
 
-  res.send(toCsv([header, example, ...notes]))
+  res.send(toCsv([header, ...body, ...notes]))
 })
 
 /* ── Validation of a whole job ───────────────────────────────────────────── */

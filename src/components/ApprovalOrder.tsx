@@ -7,7 +7,9 @@
  */
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react"
+
 import { ApiError, errorMessage, staffApi } from "../api/service"
+
 import type {
   ApprovalLinkedType,
   ApprovalOrder,
@@ -16,6 +18,7 @@ import type {
   ApprovalOutcome,
   StoredFileInfo,
 } from "../api/types"
+
 import {
   Alert,
   Badge,
@@ -26,39 +29,61 @@ import {
   Textarea,
   Upload,
 } from "../shared/ui"
+
 import { formatDate, formatDateTime } from "../shared/format"
+
 import { formatBytes, saveBlob } from "../shared/download"
 
 export const ORDER_TYPE_LABELS: Record<ApprovalOrderType, string> = {
   dcp_approval: "DCP approval",
+
   proclamation: "Proclamation order",
+
   committee_proceeding: "Committee proceeding",
+
   sale_confirmation: "Sale confirmation",
+
   court_order: "Court order",
+
   other: "Other order",
 }
 
 export const OUTCOME_LABELS: Record<ApprovalOutcome, {
   label: string
+
   variant: "success" | "warning" | "danger" | "info"
 }> = {
   approved: { label: "Approved", variant: "success" },
+
   partially_approved: { label: "Partly approved", variant: "warning" },
+
   rejected: { label: "Rejected", variant: "danger" },
+
   noted: { label: "Noted", variant: "info" },
 }
 
 const LINKED_LABELS: Record<ApprovalLinkedType, string> = {
   vehicle: "Vehicle",
+
   proclamation_batch: "Proclamation batch",
+
+  rto_batch: "RTO forwarding batch",
+
+  disposal_proposal: "Disposal proposal",
+
   auction_event: "Auction event",
+
   auction_lot: "Auction lot",
+
   ownership_claim: "Ownership claim",
+
   import_job: "Bulk import",
+
   other: "Other",
 }
 
 const MAX_BYTES = 5 * 1024 * 1024
+
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
 
 const todayIst = () =>
@@ -67,14 +92,20 @@ const todayIst = () =>
 type FieldErrors = Partial<Record<keyof ApprovalOrderInput | "form", string>>
 
 /** Downloads the scanned copy through the authorised file endpoint */
+
 export const ScannedCopyButton = ({ file }: { file: StoredFileInfo }) => {
   const [busy, setBusy] = useState(false)
+
   const [error, setError] = useState<string | null>(null)
+
   const open = async () => {
     setBusy(true)
+
     setError(null)
+
     try {
       const res = await staffApi.downloadFile(file.id, file.fileName)
+
       saveBlob(res.blob, res.fileName)
     } catch (e) {
       setError(errorMessage(e))
@@ -82,6 +113,7 @@ export const ScannedCopyButton = ({ file }: { file: StoredFileInfo }) => {
       setBusy(false)
     }
   }
+
   return (
     <span className="inline-flex flex-col">
       <Button
@@ -103,36 +135,55 @@ export const ScannedCopyButton = ({ file }: { file: StoredFileInfo }) => {
 
 export const ApprovalOrderForm = ({
   editing,
+
   defaults,
+
   onSaved,
+
   onCancel,
+
   /** Pre-filled values, e.g. the linked record when opened from a decision screen */
 }: {
   editing?: ApprovalOrder | null
+
   defaults?: Partial<ApprovalOrderInput>
+
   onSaved: (order: ApprovalOrder) => void
+
   onCancel: () => void
 }) => {
   const fileRef = useRef<HTMLInputElement>(null)
+
   const [form, setForm] = useState({
     orderType:
       editing?.orderType ??
       defaults?.orderType ??
       "dcp_approval" as ApprovalOrderType,
+
     referenceNo: editing?.referenceNo ?? defaults?.referenceNo ?? "",
+
     orderDate: editing?.orderDate ?? defaults?.orderDate ?? "",
+
     authority: editing?.authority ?? defaults?.authority ?? "",
+
     outcome:
       editing?.outcome ?? defaults?.outcome ?? "approved" as ApprovalOutcome,
+
     remarks: editing?.remarks ?? defaults?.remarks ?? "",
+
     linkedType: (editing?.linkedType ??
       defaults?.linkedType ??
       "") as ApprovalLinkedType | "",
+
     linkedId: editing?.linkedId ?? defaults?.linkedId ?? "",
   })
+
   const [file, setFile] = useState<StoredFileInfo | null>(editing?.file ?? null)
+
   const [uploading, setUploading] = useState(false)
+
   const [saving, setSaving] = useState(false)
+
   const [errors, setErrors] = useState<FieldErrors>({})
 
   const set = <K extends keyof typeof form>(key: K, value: typeof form[K]) =>
@@ -140,14 +191,21 @@ export const ApprovalOrderForm = ({
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0]
+
     e.target.value = ""
+
     if (!picked) return
+
     if (picked.size > MAX_BYTES) {
       setErrors((x) => ({ ...x, fileId: "Files must be 5 MB or smaller" }))
+
       return
     }
+
     setUploading(true)
+
     setErrors((x) => ({ ...x, fileId: undefined }))
+
     try {
       setFile(await staffApi.uploadFile(picked))
     } catch (err) {
@@ -159,42 +217,64 @@ export const ApprovalOrderForm = ({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+
     const next: FieldErrors = {}
+
     if (form.referenceNo.trim().length < 2)
       next.referenceNo = "Enter the order's reference number"
+
     if (!form.orderDate) next.orderDate = "Enter the date on the order"
     else if (form.orderDate > todayIst())
       next.orderDate = "The order date cannot be in the future"
+
     if (form.authority.trim().length < 2)
       next.authority = "Enter who issued the order"
+
     if (!file) next.fileId = "Attach the scanned copy of the order"
+
     setErrors(next)
+
     if (Object.keys(next).length || !file) return
 
     const input: ApprovalOrderInput = {
       orderType: form.orderType,
+
       referenceNo: form.referenceNo.trim(),
+
       orderDate: form.orderDate,
+
       authority: form.authority.trim(),
+
       outcome: form.outcome,
+
       remarks: form.remarks.trim(),
+
       fileId: file.id,
+
       linkedType: form.linkedType || null,
+
       linkedId: form.linkedType ? form.linkedId.trim() || null : null,
     }
+
     setSaving(true)
+
     try {
       const saved = editing
         ? await staffApi.updateApprovalOrder(editing.id, input)
         : await staffApi.createApprovalOrder(input)
+
       onSaved(saved)
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.details).length) {
         setErrors({
           referenceNo: err.field("referenceNo"),
+
           orderDate: err.field("orderDate"),
+
           authority: err.field("authority"),
+
           fileId: err.field("fileId"),
+
           form: err.message,
         })
       } else setErrors({ form: errorMessage(err) })
@@ -218,6 +298,7 @@ export const ApprovalOrderForm = ({
           value={form.orderType}
           options={Object.entries(ORDER_TYPE_LABELS).map(([value, label]) => ({
             value,
+
             label,
           }))}
           onChange={(e) =>
@@ -231,6 +312,7 @@ export const ApprovalOrderForm = ({
           value={form.outcome}
           options={Object.entries(OUTCOME_LABELS).map(([value, o]) => ({
             value,
+
             label: o.label,
           }))}
           onChange={(e) => set("outcome", e.target.value as ApprovalOutcome)}
@@ -268,8 +350,10 @@ export const ApprovalOrderForm = ({
           value={form.linkedType}
           options={[
             { value: "", label: "Not linked to a record" },
+
             ...Object.entries(LINKED_LABELS).map(([value, label]) => ({
               value,
+
               label,
             })),
           ]}
@@ -350,9 +434,11 @@ export const ApprovalOrderForm = ({
 
 export const ApprovalOrderCard = ({
   order,
+
   onEdit,
 }: {
   order: ApprovalOrder
+
   onEdit?: () => void
 }) => (
   <div className="space-y-3 text-sm">

@@ -17,6 +17,7 @@ import { useSourceFilter } from "../contexts/SourceFilterContext"
 import { errorMessage, staffApi, type Paginated } from "../api/service"
 
 import type {
+  CaseStatus,
   CaseStatusGroup,
   ClaimRecord,
   CollectionNature,
@@ -45,6 +46,7 @@ import {
 import { formatDate } from "../shared/format"
 
 import {
+  CASE_STATUS_LABELS,
   CLAIM_STATE_LABELS,
   CLAIM_TYPE_LABELS,
   CaseStatusBadge,
@@ -392,6 +394,10 @@ export const VehicleList = () => {
 
   const stationId = params.get("stationId") ?? ""
 
+  // Set by the auction dashboard's stage funnel
+
+  const status = (params.get("status") ?? "") as CaseStatus | ""
+
   const page = Number(params.get("page") ?? "1") || 1
 
   const [result, setResult] = useState<Paginated<VehicleCaseRow> | null>(null)
@@ -431,6 +437,8 @@ export const VehicleList = () => {
 
         stationId: stationId || undefined,
 
+        status: status || undefined,
+
         page,
 
         limit: 25,
@@ -445,7 +453,7 @@ export const VehicleList = () => {
     return () => {
       cancelled = true
     }
-  }, [params, group, nature, source, stationId, page])
+  }, [params, group, nature, source, stationId, status, page])
 
   const isSho = user?.role === "SHO"
 
@@ -567,6 +575,19 @@ export const VehicleList = () => {
             onChange={(e) => setParam("nature", e.target.value)}
           />
         </form>
+        {status && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <Badge variant="info">Stage: {CASE_STATUS_LABELS[status]}</Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setParam("status", "")}
+            >
+              Show all stages
+            </Button>
+          </div>
+        )}
         {stationId && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <Badge variant="info">
@@ -1253,6 +1274,14 @@ export const ClaimsScreen = () => {
 
   const isPa = user?.role === "PoliceAdmin"
 
+  const isAa = user?.role === "AuctionAdmin"
+
+  const isAi = user?.role === "AuctionIncharge"
+
+  // Re-claims raised on the auction side are decided by the Auction Admin
+
+  const decides = (r: ClaimRecord) => (r.stage === "auction" ? isAa : isPa)
+
   const done = (text: string) => {
     setMessage(text)
 
@@ -1274,7 +1303,9 @@ export const ClaimsScreen = () => {
         subtitle={
           isPa
             ? "Claims verified by the stations wait for your decision, recorded with the order."
-            : "Register claims on a vehicle's page. Verify the documents here; the Police Admin decides, then you hand the vehicle over."
+            : isAa || isAi
+              ? "Re-claims on vehicles at the auction stage. The station verifies the documents, the Auction Admin decides with the CP order, and the station hands the vehicle over."
+              : "Register claims on a vehicle's page. Verify the documents here; the Police Admin decides, then you hand the vehicle over."
         }
       />
       {error && (
@@ -1405,7 +1436,7 @@ export const ClaimsScreen = () => {
                       Hand over
                     </Button>
                   )}
-                  {isPa &&
+                  {decides(r) &&
                     [
                       "verified",
 
@@ -1419,7 +1450,7 @@ export const ClaimsScreen = () => {
                         Record decision
                       </Button>
                     )}
-                  {(isSho || isPa) &&
+                  {(isSho || isPa || (isAi && r.stage === "auction")) &&
                     [
                       "registered",
 

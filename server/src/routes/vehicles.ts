@@ -25,7 +25,16 @@ import { db } from "../db/index.js"
 
 import {
   activityLogs,
+  auctionRequests,
   courtStays,
+  disposalProposals,
+  disposalProposalVehicles,
+  rtoBatches,
+  rtoBatchVehicles,
+  saleEvents,
+  saleLots,
+  salePayments,
+  scrapDisposals,
   divisions,
   notices,
   ownershipClaims,
@@ -61,9 +70,12 @@ import { stationScope } from "../lib/scope.js"
 
 import { OPEN_BATCH } from "../lib/proclamations.js"
 
+import { AUCTION_HOLDABLE } from "../lib/auction-stage.js"
+
 import {
   CLAIMABLE,
   CLOSED,
+  HANDED_OFF,
   POLICE_EDITABLE,
   STATUS_GROUPS,
   STATUS_LABELS,
@@ -602,6 +614,7 @@ router.get("/heatmap", async (req, res) => {
 
       .groupBy(
         vehicleCollectionRecords.policeStationId,
+
         vehicleCollectionRecords.status,
       ),
 
@@ -626,10 +639,15 @@ router.get("/heatmap", async (req, res) => {
 
       {
         ...st,
+
         groups: empty(),
+
         total: 0,
+
         tgpauOverdue: 0,
+
         noticeActions: 0,
+
         lag: 0,
       },
     ]),
@@ -679,7 +697,9 @@ router.get("/uv-summary", async (req, res) => {
   if (!can(user.role, "proclamation:manage") && user.role !== "SuperAdmin")
     throw new AppError(
       403,
+
       "FORBIDDEN",
+
       "You do not have permission for this action",
     )
 
@@ -695,6 +715,7 @@ router.get("/uv-summary", async (req, res) => {
 
     .innerJoin(
       proclamationBatches,
+
       eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
     )
 
@@ -709,6 +730,7 @@ router.get("/uv-summary", async (req, res) => {
 
       .innerJoin(
         proclamationBatchVehicles,
+
         eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
       )
 
@@ -717,6 +739,7 @@ router.get("/uv-summary", async (req, res) => {
 
         eq(
           proclamationBatchVehicles.collectionRecordId,
+
           vehicleCollectionRecords.id,
         ),
       )
@@ -725,12 +748,19 @@ router.get("/uv-summary", async (req, res) => {
 
   const [
     [unbatched],
+
     [draft],
+
     [awaitingOrder],
+
     [toPublish],
+
     [ending],
+
     [expiredDue],
+
     [held],
+
     [claimsPending],
   ] = await Promise.all([
     db
@@ -766,12 +796,14 @@ router.get("/uv-summary", async (req, res) => {
 
         eq(
           proclamationBatchVehicles.collectionRecordId,
+
           vehicleCollectionRecords.id,
         ),
       )
 
       .innerJoin(
         proclamationBatches,
+
         eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
       )
 
@@ -783,6 +815,7 @@ router.get("/uv-summary", async (req, res) => {
 
           inArray(vehicleCollectionRecords.status, [
             "claim_period_active",
+
             "claim_under_review",
           ]),
 
@@ -1011,6 +1044,8 @@ function allowedActions(
   schedule: ReturnType<typeof noticeSchedule>,
 
   openClaim: boolean,
+
+  auctionHold: boolean,
 ) {
   const status = row.c.status
 
@@ -1044,15 +1079,182 @@ function allowedActions(
 
     registerClaim:
       can(user.role, "claim:register") &&
-      CLAIMABLE.includes(status) &&
+      (user.role === "AuctionIncharge" ? AUCTION_HOLDABLE : CLAIMABLE).includes(
+        status,
+      ) &&
       !openClaim,
 
     placeCourtHold:
-      (isSho || user.role === "PoliceAdmin") &&
       can(user.role, "court-hold:place") &&
-      CLAIMABLE.includes(status),
+      (isSho || user.role === "PoliceAdmin"
+        ? CLAIMABLE.includes(status)
+        : (user.role === "AuctionIncharge" || user.role === "AuctionAdmin") &&
+          AUCTION_HOLDABLE.includes(status)),
 
-    liftCourtHold: status === "court_hold" && can(user.role, "court-hold:lift"),
+    // Police-stage holds are lifted by the Police Admin, auction-stage holds by the Auction Admin
+
+    liftCourtHold:
+      status === "court_hold" &&
+      can(user.role, "court-hold:lift") &&
+      (user.role === "AuctionAdmin") === auctionHold,
+  }
+}
+
+/** RTO inspections, proposals, lots, payments, scrap disposal and requests of one vehicle */
+
+async function auctionHistory(caseId: string) {
+  const [inspections, proposals, lots, disposal, requests] = await Promise.all([
+    db
+
+      .select({
+        batchId: rtoBatches.id,
+
+        batchNumber: rtoBatches.batchNumber,
+
+        batchStatus: rtoBatches.status,
+
+        rtoOffice: rtoBatches.rtoOffice,
+
+        inspectorName: rtoBatches.inspectorName,
+
+        forwardedAt: rtoBatches.forwardedAt,
+
+        classification: rtoBatchVehicles.classification,
+
+        certificateNumber: rtoBatchVehicles.certificateNumber,
+
+        certificateDate: rtoBatchVehicles.certificateDate,
+
+        inspectionDate: rtoBatchVehicles.inspectionDate,
+
+        chassisMatches: rtoBatchVehicles.chassisMatches,
+
+        remarks: rtoBatchVehicles.remarks,
+
+        certificateFileId: rtoBatchVehicles.certificateFileId,
+      })
+
+      .from(rtoBatchVehicles)
+
+      .innerJoin(rtoBatches, eq(rtoBatchVehicles.batchId, rtoBatches.id))
+
+      .where(eq(rtoBatchVehicles.caseId, caseId))
+
+      .orderBy(desc(rtoBatchVehicles.addedAt)),
+
+    db
+
+      .select({
+        id: disposalProposals.id,
+
+        proposalNumber: disposalProposals.proposalNumber,
+
+        status: disposalProposals.status,
+
+        category: disposalProposalVehicles.category,
+
+        reservePrice: disposalProposalVehicles.reservePrice,
+
+        orderNumber: disposalProposals.orderNumber,
+
+        orderDate: disposalProposals.orderDate,
+      })
+
+      .from(disposalProposalVehicles)
+
+      .innerJoin(
+        disposalProposals,
+
+        eq(disposalProposalVehicles.proposalId, disposalProposals.id),
+      )
+
+      .where(eq(disposalProposalVehicles.caseId, caseId))
+
+      .orderBy(desc(disposalProposalVehicles.addedAt)),
+
+    db
+
+      .select({
+        id: saleLots.id,
+
+        eventId: saleEvents.id,
+
+        eventNumber: saleEvents.eventNumber,
+
+        eventDate: saleEvents.eventDate,
+
+        venue: saleEvents.venue,
+
+        eventStatus: saleEvents.status,
+
+        lotNo: saleLots.lotNo,
+
+        status: saleLots.status,
+
+        reservePrice: saleLots.reservePrice,
+
+        buyerName: saleLots.buyerName,
+
+        buyerIdLast4: saleLots.buyerIdLast4,
+
+        amount: saleLots.amount,
+
+        carriedForward: saleLots.carriedForward,
+
+        carriedFromLotId: saleLots.carriedFromLotId,
+
+        receiptNumber: salePayments.receiptNumber,
+
+        paidOn: salePayments.paidOn,
+
+        verifiedAt: salePayments.verifiedAt,
+
+        handoverDate: salePayments.handoverDate,
+
+        handoverRef: salePayments.handoverRef,
+      })
+
+      .from(saleLots)
+
+      .innerJoin(saleEvents, eq(saleLots.eventId, saleEvents.id))
+
+      .leftJoin(salePayments, eq(salePayments.lotId, saleLots.id))
+
+      .where(eq(saleLots.caseId, caseId))
+
+      .orderBy(desc(saleLots.createdAt)),
+
+    db
+
+      .select()
+
+      .from(scrapDisposals)
+
+      .where(eq(scrapDisposals.caseId, caseId))
+
+      .limit(1),
+
+    db
+
+      .select()
+
+      .from(auctionRequests)
+
+      .where(eq(auctionRequests.caseId, caseId))
+
+      .orderBy(desc(auctionRequests.requestedAt)),
+  ])
+
+  return {
+    inspections,
+
+    proposals,
+
+    lots,
+
+    scrapDisposal: disposal[0] ?? null,
+
+    requests,
   }
 }
 
@@ -1136,6 +1338,7 @@ router.get("/:id", async (req, res) => {
 
       .innerJoin(
         proclamationBatches,
+
         eq(proclamationBatchVehicles.batchId, proclamationBatches.id),
       )
 
@@ -1147,6 +1350,14 @@ router.get("/:id", async (req, res) => {
   const openClaim = claims.some((c) =>
     (OPEN_CLAIM as readonly string[]).includes(c.status),
   )
+
+  const activeHold = holds.find((h) => h.status === "active")
+
+  const auctionHold = HANDED_OFF.includes(
+    (activeHold?.statusBefore ?? "unclaimed") as VehicleStatus,
+  )
+
+  const auction = await auctionHistory(row.c.id)
 
   const s = row.station
 
@@ -1215,7 +1426,19 @@ router.get("/:id", async (req, res) => {
 
     batches,
 
-    actions: allowedActions(user, row, noticeInfo.schedule, openClaim),
+    auction,
+
+    actions: allowedActions(
+      user,
+
+      row,
+
+      noticeInfo.schedule,
+
+      openClaim,
+
+      auctionHold,
+    ),
   })
 })
 

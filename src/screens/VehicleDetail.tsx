@@ -75,6 +75,11 @@ import {
   vehicleTitle,
 } from "../components/VehicleCase"
 
+import {
+  AuctionHistoryPanel,
+  hasAuctionHistory,
+} from "../components/AuctionStage"
+
 const TABS = [
   { id: "overview", label: "Overview" },
 
@@ -85,6 +90,8 @@ const TABS = [
   { id: "notices", label: "Notices" },
 
   { id: "claims", label: "Claims" },
+
+  { id: "auction", label: "Auction" },
 
   { id: "history", label: "History" },
 ]
@@ -610,6 +617,10 @@ export const VehicleDetail = () => {
 
   const isPa = user.role === "PoliceAdmin"
 
+  const isAa = user.role === "AuctionAdmin"
+
+  const isAi = user.role === "AuctionIncharge"
+
   return (
     <div>
       <PageHeader
@@ -770,7 +781,9 @@ export const VehicleDetail = () => {
       ) : (
         <>
           <Tabs
-            tabs={TABS.map((t) =>
+            tabs={TABS.filter(
+              (t) => t.id !== "auction" || hasAuctionHistory(d.auction),
+            ).map((t) =>
               t.id === "claims" && d.claims.length
                 ? { ...t, label: `Claims (${d.claims.length})` }
                 : t,
@@ -1137,7 +1150,7 @@ export const VehicleDetail = () => {
                                 Verify documents
                               </Button>
                             )}
-                          {isPa &&
+                          {(cl.stage === "auction" ? isAa : isPa) &&
                             [
                               "verified",
 
@@ -1166,7 +1179,9 @@ export const VehicleDetail = () => {
                               Hand over vehicle
                             </Button>
                           )}
-                          {(stationSho || isPa) &&
+                          {(stationSho ||
+                            isPa ||
+                            (isAi && cl.stage === "auction")) &&
                             [
                               "registered",
 
@@ -1187,7 +1202,7 @@ export const VehicleDetail = () => {
                               </Button>
                             )}
                           {cl.decisionOrderId &&
-                            (isPa || user.role === "SuperAdmin") && (
+                            (isPa || isAa || user.role === "SuperAdmin") && (
                               <Link
                                 to={`/orders?open=${encodeURIComponent(cl.decisionOrderId)}`}
                                 className="text-police-green hover:underline"
@@ -1229,6 +1244,8 @@ export const VehicleDetail = () => {
               )}
             </Card>
           )}
+
+          {tab === "auction" && <AuctionHistoryPanel history={d.auction} />}
 
           {tab === "history" && (
             <Card padding="md">

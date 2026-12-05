@@ -21,6 +21,11 @@ import {
   ClockIcon,
   Gavel,
   Download,
+  CalendarIcon,
+  ClipboardIcon,
+  Package,
+  ReceiptIcon,
+  TruckIcon,
   FileCheckIcon,
   LayoutDashboard,
   Settings,
@@ -203,50 +208,71 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 
     {
       label: "Vehicles",
+
       route: "sho/vehicles",
+
       icon: Car,
+
       section: "Vehicles",
     },
 
     {
       label: "Register Vehicle",
+
       route: "sho/register",
+
       icon: PlusCircle,
+
       section: "Vehicles",
     },
 
     {
       label: "TGPAU Checks",
+
       route: "sho/tgpau",
+
       icon: ShieldCheck,
+
       section: "Work",
     },
 
     {
       label: "Notice Board",
+
       route: "sho/notices",
+
       icon: FileText,
+
       section: "Work",
     },
 
     {
       label: "Unclaimed",
+
       route: "sho/unclaimed",
+
       icon: ArchiveIcon,
+
       section: "Work",
     },
 
     {
       label: "Claims",
+
       route: "sho/claims",
+
       icon: CheckCircle,
+
       section: "Work",
     },
 
     {
       label: "Court Holds",
+
       route: "sho/court-holds",
+
       icon: Gavel,
+
       section: "Work",
     },
 
@@ -262,36 +288,51 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
 
     {
       label: "City Register",
+
       route: "uv/vehicles",
+
       icon: Car,
+
       section: "Vehicles",
     },
 
     {
       label: "Proclamation Batches",
+
       route: "uv/batches",
+
       icon: FileText,
+
       section: "Proclamation",
     },
 
     {
       label: "Claim Period & Portal",
+
       route: "uv/claim-period",
+
       icon: ClockIcon,
+
       section: "Proclamation",
     },
 
     {
       label: "Claims & Decisions",
+
       route: "uv/claims",
+
       icon: CheckCircle,
+
       section: "Proclamation",
     },
 
     {
       label: "Court Holds",
+
       route: "uv/court-holds",
+
       icon: Gavel,
+
       section: "Proclamation",
     },
 
@@ -302,12 +343,161 @@ const ROLE_MENUS: Record<RoleCode, NavItem[]> = {
     exportsItem,
   ],
 
-  RTOInspector: [dashboard("rto"), activity, exportsItem],
+  RTOInspector: [
+    dashboard("rto"),
 
-  AuctionIncharge: [dashboard("auction/desk"), activity, exportsItem],
+    {
+      label: "RTO Batches",
+      route: "rto/batches",
+      icon: TruckIcon,
+      section: "Inspection",
+    },
+
+    {
+      label: "My Inspections",
+      route: "rto/inspections",
+      icon: ClipboardIcon,
+      section: "Inspection",
+    },
+
+    { ...imports, label: "Inspection Imports", section: "Records" },
+
+    activity,
+
+    exportsItem,
+  ],
+
+  AuctionIncharge: [
+    dashboard("auction/desk"),
+
+    {
+      label: "Auction Register",
+      route: "auction/vehicles",
+      icon: Car,
+      section: "Vehicles",
+    },
+
+    {
+      label: "Auction Events",
+      route: "auction/events",
+      icon: CalendarIcon,
+      section: "Auction",
+    },
+
+    {
+      label: "Lots & Payments",
+      route: "auction/lots",
+      icon: ReceiptIcon,
+      section: "Auction",
+    },
+
+    {
+      label: "Scrap Disposal",
+      route: "auction/scrap",
+      icon: Package,
+      section: "Auction",
+    },
+
+    {
+      label: "My Requests",
+      route: "auction/requests",
+      icon: ClockIcon,
+      section: "Auction",
+    },
+
+    {
+      label: "Re-claims",
+      route: "auction/claims",
+      icon: CheckCircle,
+      section: "Holds",
+    },
+
+    {
+      label: "Court Holds",
+      route: "auction/court-holds",
+      icon: Gavel,
+      section: "Holds",
+    },
+
+    { ...imports, label: "Result Imports", section: "Records" },
+
+    activity,
+
+    exportsItem,
+  ],
 
   AuctionAdmin: [
     dashboard("auction"),
+
+    {
+      label: "Approvals Inbox",
+      route: "auction/inbox",
+      icon: CheckCircle,
+      section: "Work",
+    },
+
+    {
+      label: "Auction Register",
+      route: "auction/vehicles",
+      icon: Car,
+      section: "Vehicles",
+    },
+
+    {
+      label: "RTO Batches",
+      route: "auction/rto-batches",
+      icon: TruckIcon,
+      section: "Disposal",
+    },
+
+    {
+      label: "Disposal Proposals",
+      route: "auction/proposals",
+      icon: FileText,
+      section: "Disposal",
+    },
+
+    {
+      label: "Auction Events",
+      route: "auction/events",
+      icon: CalendarIcon,
+      section: "Auction",
+    },
+
+    {
+      label: "Lots & Payments",
+      route: "auction/lots",
+      icon: ReceiptIcon,
+      section: "Auction",
+    },
+
+    {
+      label: "Scrap Disposal",
+      route: "auction/scrap",
+      icon: Package,
+      section: "Auction",
+    },
+
+    {
+      label: "Incharge Requests",
+      route: "auction/requests",
+      icon: ClockIcon,
+      section: "Auction",
+    },
+
+    {
+      label: "Re-claims",
+      route: "auction/claims",
+      icon: ShieldCheck,
+      section: "Holds",
+    },
+
+    {
+      label: "Court Holds",
+      route: "auction/court-holds",
+      icon: Gavel,
+      section: "Holds",
+    },
 
     {
       label: "Staff Accounts",
@@ -392,15 +582,18 @@ const readCollapsed = (): boolean => {
 export const NavProvider = ({ children }: { children: React.ReactNode }) => {
   const [sidebarCollapsed, setCollapsedState] = useState(readCollapsed)
 
-  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
-    setCollapsedState(collapsed)
+  const setSidebarCollapsed = useCallback(
+    (collapsed: boolean) => {
+      setCollapsedState(collapsed)
 
-    try {
-      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
-    } catch {
-      // storage unavailable (private mode) — preference is session-only
-    }
-  }, [])
+      try {
+        localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0")
+      } catch {
+        // storage unavailable (private mode) — preference is session-only
+      }
+    },
+    [],
+  )
 
   const getMenu = useCallback((role: RoleCode) => getMenuForRole(role), [])
 

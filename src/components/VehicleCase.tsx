@@ -496,10 +496,16 @@ export const FilePicker = ({
   disabled,
 
   size = "sm",
+
+  purpose = "vehicle_document",
+
+  /** Upload purpose; auction-stage documents use "auction_document" */
 }: {
   label: string
 
   photo?: boolean
+
+  purpose?: "vehicle_document" | "auction_document"
 
   onUploaded: (file: StoredFileInfo) => void
 
@@ -527,7 +533,7 @@ export const FilePicker = ({
     setError(null)
 
     try {
-      onUploaded(await staffApi.uploadFile(f, "vehicle_document"))
+      onUploaded(await staffApi.uploadFile(f, purpose))
     } catch (e) {
       setError(errorMessage(e))
     } finally {

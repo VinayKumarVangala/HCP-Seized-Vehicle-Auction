@@ -831,6 +831,15 @@ Each phase ends with: `npx tsc --noEmit` (web and server), `npm run build`, `doc
 - **Public portal publish/unpublish** is a flag on the batch, set from the batch page and the Claim Period monitor (one sidebar item "Claim Period & Portal" instead of two); the portal shows these batches from v3.6. The flag is cleared at expiry.
 - **Heatmap "lagging"** = TGPAU checks older than 15 days + notice steps that are due (next notice, service to record, ready to classify).
 
+**Rev 2.5 note (v3.5 delivery):**
+- **Vehicle stages on the auction side:** `claim_period_expired` → `rto_forwarded` → `roadworthy` / `scrap` → `proposal_pending` → `auction_approved` (category from the approved proposal) → roadworthy: `in_auction` → `sold` → `handed_over`, or `unsold` → (carry forward) `auction_approved`; scrap: `scrap_disposed`. Scrap does not get a separate "approved for scrap" status; it stays `auction_approved` with category scrap until disposed.
+- **Numbering:** `RTO/YYYY/NNN`, `DP/YYYY/NNN`, `AE/YYYY/NNN`. The v2 routes `rto`, `auction-proposals`, `auction-events`, `sale-confirmations` and `emd-refunds` are removed (no EMD, live bidding or finance desk in v3).
+- **Who:** Auction Admin builds RTO batches, proposals and events, records the CP order, verifies payments, decides Incharge requests and auction-stage re-claims, lifts auction-side court holds. Auction Incharge enters results (the Admin may too), records payments, hands over, records scrap disposal, raises requests, registers re-claims. RTO Inspector classifies only the vehicles forwarded to them.
+- **Re-claims after hand-off** are registered by the Auction Incharge (also the queue for portal reclaim requests in v3.6), verified by the SHO of the station and **decided by the Auction Admin** with an auction-side order (not the Police Admin). A re-claim or court hold takes a vehicle out of a draft proposal or draft event automatically, but is refused while the vehicle is in a submitted proposal or a scheduled event (withdraw the lot first).
+- **Buyer identity:** the full ID number is stored encrypted; screens and exports show the last 4 only. The lot-results import carries only the last 4 by design (no full IDs in spreadsheets).
+- **Payment rule:** one payment per sold lot, equal to the sale amount, within the event's payment days (shown as overdue, not blocked); handover only after the Auction Admin verifies.
+- **Scope trims (not built in v3.5):** offline card mode for the RTO Inspector, a custody-movement screen and a consolidated certificate PDF from the classification import. Inspections are entered online one by one or by CSV.
+
 **Database note:** v3 replaces the hand-written SQL migrations with Drizzle-generated migrations applied by the API at start-up. Existing v2 development databases must be recreated once (`docker compose down -v`). There is no production data yet, so no data migration is needed.
 
 | Phase | Name | Scope | Exit check |

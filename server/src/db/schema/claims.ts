@@ -73,6 +73,12 @@ export const ownershipClaims = pgTable("ownership_claims", {
 
   channel: text("channel").notNull().default("station"),
 
+  // v3.5: police (before the hand-off, decided by the Police Admin) | auction (re-claim after
+
+  // the hand-off: vehicle on hold, decided by the Auction Admin)
+
+  stage: text("stage").notNull().default("police"),
+
   // Vehicle status to restore if the claim is rejected or withdrawn
 
   vehicleStatusBefore: text("vehicle_status_before").notNull(),
