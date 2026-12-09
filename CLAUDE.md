@@ -9,7 +9,8 @@ See also `AGENTS.md` for the project overview and tech stack.
 ## Working context
 
 - Repository: `D:\PROJECTS\HCP\Police Seized Vehicle Auction`
-- Built frontend (React 19 + Vite + Tailwind v4 + TypeScript 5.7) — no backend yet (mock-first)
+- Frontend (React 19 + Vite + Tailwind v4 + TypeScript 5.7) and API (`server/`: Express 5 + Drizzle + PostgreSQL 16), run with Docker Compose
+- Plan and change notes: `docs/FEATv3.md`; changes: `CHANGELOG.md`
 - Docs: README.md, PRD.md, FRONTEND_DOC.md, RULES_AND_CONSTRAINTS.md, SETUP.md, AGENTS.md
 
 ---
@@ -19,11 +20,11 @@ See also `AGENTS.md` for the project overview and tech stack.
 1. Read `RULES_AND_CONSTRAINTS.md` — mandatory rules are enforced in code review.
 2. Read `AGENTS.md` — folder conventions and entry points.
 3. Check `src/api/types.ts` before creating new types — reuse existing interfaces.
-4. All API calls go through `src/api/service.ts` (mock/real swappable). No direct `fetch` in components.
+4. All API calls go through `src/api/service.ts` (`staffApi` for staff, `publicApi` for the citizen portal). No direct `fetch` in components.
 5. New UI components → `src/shared/ui/` + export from `src/shared/ui/index.ts`.
-6. New screens → `src/screens/` + route in `src/App.tsx` ROUTES + nav item in `AppShell.tsx`.
-7. Use `useAuth()` for session/role; `hasPermission(role, action)` for RBAC.
-8. Run `npx tsc --noEmit` and `npm run build` before considering a task done.
+6. New screens → `src/screens/` + route in `PROTECTED_ROUTES` in `src/App.tsx` + nav item in `src/nav.tsx`.
+7. Use `useAuth()` for session/role; `can(permission)` for RBAC (the server re-checks every request).
+8. Run `npx tsc --noEmit` (root and `server/`) and `npm run build` before considering a task done; `node scripts/smoke.mjs --workflow` on the Docker stack for workflow changes.
 
 ---
 
@@ -31,33 +32,26 @@ See also `AGENTS.md` for the project overview and tech stack.
 
 ### Screen component
 ```tsx
-import { useState } from 'react';
-import { Card, PageHeader, Button, Input } from '../shared/ui';
-import { apiService } from '../api/service';
+import { Alert, Card, PageHeader, Table } from '../shared/ui';
+import { staffApi } from '../api/service';
+import { Loading, useLoad, useSave } from '../components/AuctionStage';
 import { useAuth } from '../contexts/AuthContext';
 
 export const MyScreen = () => {
-  const { user, hasPermission } = useAuth();
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { can } = useAuth();
+  // loading (R-008) and error (R-007) state for the load
+  const { data, loading, error, reload } = useLoad(() => staffApi.valuations({ page: 1 }), []);
+  // saving, form error and field errors for actions
+  const s = useSave();
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const res = await apiService.getVehicles();
-      setData(res.data);
-    } catch (e) {
-      // error handling required (R-007)
-    } finally {
-      setLoading(false); // loading state required (R-008)
-    }
-  };
+  if (loading && !data) return <Loading />;
 
   return (
     <div>
       <PageHeader title="My Screen" subtitle="Description" />
-      <Card padding="md">
-        {loading ? <div>Loading…</div> : <Table columns={[]} data={data} />}
+      {(error ?? s.error) && <Alert type="danger">{error ?? s.error}</Alert>}
+      <Card padding="none">
+        <Table columns={[]} data={data?.data ?? []} loading={loading} />
       </Card>
     </div>
   );
@@ -66,7 +60,7 @@ export const MyScreen = () => {
 
 ### Role guard in App.tsx
 ```tsx
-{ path: '/auc-create-lot', element: <AUCCreateLot />, roles: ['AuctionCell'] },
+{ path: '/auction/valuations', element: <Valuations />, roles: ['AuctionAdmin', 'AuctionIncharge'] },
 ```
 
 ### Icon usage

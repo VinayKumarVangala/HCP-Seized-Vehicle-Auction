@@ -1,0 +1,22 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@shared/*": [
+        "../src/api/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "../src/api/types.ts",
+    "../src/api/permissions.ts"
+  ]
+}

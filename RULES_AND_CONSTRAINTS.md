@@ -1,9 +1,9 @@
 # SVAMS — Rules & Constraints
 
 **Document ID:** SVAMS-RC-2026-001  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Approved  
-**Date:** November 6, 2026  
+**Date:** November 8, 2026  
 **Project:** Seized Vehicle Auction Management System  
 **Owner:** Telangana Police — IT Division  
 **Applies To:** All developers, testers, and stakeholders working on SVAMS
@@ -55,10 +55,11 @@ This document defines the mandatory rules, constraints, and standards that must 
 
 | Rule ID | Rule | Description | Enforcement |
 |---------|------|-------------|-------------|
-| R-019 | Mock-First | All features must work with mock API first (`VITE_ENABLE_MOCK_API=true`) | Build success |
+| R-019 | API-Backed | Every feature works against the real API (`server/`); there is no mock API since v3.7. The server re-checks every permission, scope and stage rule | Code review |
 | R-020 | Service Layer | All API calls must go through `src/api/service.ts`; no direct `fetch` in components | Code review |
 | R-021 | Type Safety | All API responses must match TypeScript interfaces in `src/api/types.ts` | Build failure |
-| R-022 | WebSocket Fallback | All WebSocket-dependent features must have fallback polling | Code review |
+| R-022 | Proofs Before Auction | Uploaded proofs are optional when recorded and flagged with a badge; finalising a proposal, CP order or event shows a caution (`409 PROOF_MISSING`, `acknowledgeMissingProof`), and scheduling an auction is refused without each lot's classification certificate and, for roadworthy vehicles, the valuation report | Server + code review |
+| R-023 | Print Styles | Screens with printable content must use a `ProtectedPrintLayout` route (no AppShell) and define `@media print` styles in `src/index.css`; layout chrome (sidebar, topbar) must be hidden on print; A4 page formatting enforced with `@page { size: A4; margin: 0 }` | Code review |
 
 ---
 
@@ -109,10 +110,10 @@ This document defines the mandatory rules, constraints, and standards that must 
 
 | Constraint ID | Constraint | Description | Impact |
 |---------------|------------|-------------|--------|
-| C-007 | 7 Roles | Exactly 7 roles: PS, SHO, Legal, AuctionCell, Finance, Admin, Bidder | High |
+| C-007 | 6 Staff Roles | Super Admin, SHO, Police Admin (UV Cell), Auction Inspector (code `RTOInspector`), Auction Incharge, Auction Admin; citizens use the public portal without an account | High |
 | C-008 | 3-Notice Rule | Minimum 3 notices required before vehicle can be auctioned | High |
-| C-009 | Mock-First | Mock API must be fully functional before real backend integration | High |
-| C-010 | Demo Credentials | All 7 roles must have working demo credentials | Medium |
+| C-009 | Docker Deployable | `docker compose` (development) and the production overlay must start and pass `scripts/smoke.mjs` | High |
+| C-010 | Demo Credentials | Development (`SEED_DEMO=true`) has one account per role with its own password (`SETUP.md` §4.1); production has none | Medium |
 
 ### 4.3 Integration Constraints
 
@@ -129,15 +130,16 @@ This document defines the mandatory rules, constraints, and standards that must 
 
 ### 5.1 Role Hierarchy
 
-| Role | Code | Can Approve | Can Create | Can Delete | Can View All |
-|------|------|-------------|------------|------------|--------------|
-| Admin | Admin | All | All | All | Yes |
-| AuctionCell | AuctionCell | Auction lots | Lots, bids | Own lots | Auction-related |
-| Finance | Finance | Payments | Payment records | Refunds | Financial data |
-| Legal | Legal | Legal clearance | Legal documents | None | Legal cases |
-| SHO | SHO | Seizures | None | None | Station seizures |
-| PS | PS | None | Seizures, notices, docs | Own drafts | Station vehicles |
-| Bidder | Bidder | None | Bids | Own bids | Public lots |
+| Role | Code | Works on | Scope |
+|------|------|----------|-------|
+| Super Admin | SuperAdmin | Users, masters, settings; reads everything | All |
+| SHO | SHO | Registration, TGPAU, notices, unclaimed, claims | Own station |
+| Police Admin | PoliceAdmin | Proclamations, CP orders, claim period, hand-off, court holds | City or assigned zones |
+| Auction Inspector | RTOInspector | Classification (scrap / roadworthy) and certificate proof | Batches forwarded to them |
+| Auction Incharge | AuctionIncharge | Valuations, results, sale proof, bid evaluation, payments, handover, scrap disposal | Auction stage |
+| Auction Admin | AuctionAdmin | RTO batches, proposals, CP orders, events, approvals | Auction stage |
+
+The matrix is `server/src/lib/permissions.ts` (mirrored in `src/api/permissions.ts`). Super Admin, Police Admin and Auction Admin see the activity log of their scope; other users see their own.
 
 ### 5.2 Permission Checks
 
@@ -150,25 +152,14 @@ This document defines the mandatory rules, constraints, and standards that must 
 
 ---
 
-## 6. Real-Time Rules
-
-### 6.1 WebSocket Rules
+## 6. Activity and Proof Rules
 
 | Rule ID | Rule | Description |
 |---------|------|-------------|
-| RT-001 | Auto-Reconnect | WebSocket must auto-reconnect with exponential backoff (max 10 attempts) |
-| RT-002 | Heartbeat | Ping/pong heartbeat every 30 seconds |
-| RT-003 | Message Queue | Messages must be queued during reconnection and sent on reconnect |
-| RT-004 | Fallback Polling | If WebSocket fails, poll API every 30 seconds for updates |
-| RT-005 | Bid Propagation | Bid updates must propagate to all connected clients within 2 seconds |
-
-### 6.2 Notification Rules
-
-| Rule ID | Rule | Description |
-|---------|------|-------------|
-| NT-001 | Cross-Role | Notifications must be routed to the correct role (e.g., seizure created → SHO) |
-| NT-002 | Real-Time | Notifications must be delivered via WebSocket, not polling |
-| NT-003 | Persistence | Notifications must be stored in-memory for session duration |
+| AL-001 | Activity Log | Every change, import and upload is logged with before / after values (`logActivity`) |
+| AL-002 | Scoped View | Users see their own activity; Super Admin, Police Admin and Auction Admin see their scope |
+| PR-001 | Own Uploads | A proof file must be an `auction_document` uploaded by the same user (`assertAuctionFile`) |
+| PR-002 | Who Uploads | Certificates: the inspector assigned to the batch. Valuation report, sale proof, bid evaluation: the Auction Incharge |
 
 ---
 
@@ -182,13 +173,13 @@ This document defines the mandatory rules, constraints, and standards that must 
 | T-002 | No Console Errors | No uncaught console errors in browser |
 | T-003 | Role Testing | Each role must be tested with demo credentials |
 | T-004 | Responsive Testing | All screens must be tested on mobile and desktop |
-| T-005 | Offline Handling | Application must handle WebSocket disconnection gracefully |
+| T-005 | Smoke Test | `node scripts/smoke.mjs --workflow` passes on a development stack; `node scripts/smoke.mjs <url>` passes on production |
 
 ### 7.2 Test Data Rules
 
 | Rule ID | Rule | Description |
 |---------|------|-------------|
-| T-006 | Mock Data | Use mock store data for development; no real PII |
+| T-006 | Test Data | Use the demo accounts and test vehicles in development; no real PII |
 | T-007 | Demo Credentials | Use provided demo credentials for role testing |
 | T-008 | No Production Data | Never use production data in development |
 
@@ -201,13 +192,15 @@ This document defines the mandatory rules, constraints, and standards that must 
 | Rule ID | Rule | Description |
 |---------|------|-------------|
 | D-001 | Build Success | `npm run build` must complete without errors |
-| D-002 | Environment Variables | Production `.env` must be configured with real API keys |
-| D-003 | Mock Disabled | `VITE_ENABLE_MOCK_API` must be `false` in production |
-| D-004 | HTTPS | Production must use HTTPS with valid SSL certificate |
-| D-005 | CSP Headers | Content Security Policy must be configured |
-| D-006 | WebSocket Server | WebSocket server must be running and accessible |
-| D-007 | Database | PostgreSQL database must be provisioned |
-| D-008 | Redis | Redis must be provisioned for session storage |
+| D-002 | Secrets | `POSTGRES_PASSWORD`, `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, `SUPERADMIN_EMPLOYEE_ID`, `SUPERADMIN_PASSWORD` set in the production `.env` (the overlay refuses to start without them) |
+| D-003 | No Demo Data | `SEED_DEMO=false`, `NODE_ENV=production` (forced by `docker-compose.prod.yml`) |
+| D-004 | HTTPS | TLS terminated in front of the web container; `TRUST_PROXY` matches the number of proxies |
+| D-005 | CSP Headers | nginx sends CSP, X-Frame-Options, nosniff and Referrer-Policy (checked by the smoke test) |
+| D-006 | Backups | The `backup` service writes a nightly `pg_dump` to `./backups`; copy it off the host and test a restore |
+| D-007 | Database | PostgreSQL 16 in the `db` container, never published on a host port in production |
+| D-008 | Smoke Test | `node scripts/smoke.mjs https://<host>` passes after every deployment |
+
+See `docs/DEPLOYMENT.md`.
 
 ### 8.2 Deployment Blockers
 
@@ -215,7 +208,7 @@ This document defines the mandatory rules, constraints, and standards that must 
 |---------|-------------|------------|
 | Build Failure | `npm run build` fails | Fix all TypeScript and lint errors |
 | Missing Env Vars | Required `.env` variables missing | Configure all production variables |
-| WebSocket Down | WebSocket server not running | Start WebSocket service before deployment |
+| API Unhealthy | `/api/v1/health` not `ok` | Check `docker compose logs api` (secrets, database) |
 | SSL Certificate | Invalid or missing SSL | Obtain and install valid certificate |
 
 ---

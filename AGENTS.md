@@ -6,9 +6,9 @@ Project overview and guidance for AI agents working on the SVAMS codebase.
 
 ## 1. Project purpose
 
-SVAMS (Seized Vehicle Auction Management System) is a multi-role, real-time web application for Telangana Police to manage the complete lifecycle of seized vehicles — from seizure entry through notice compliance, legal clearance, auction lot creation, live bidding, to sale confirmation and payment reconciliation.
+SVAMS (Seized Vehicle Auction Management System) is a web application for Hyderabad City Police to manage unclaimed and seized vehicles from registration through notices, proclamation and the claim period, then RTO inspection, disposal proposal, auction and handover or scrap disposal. A public citizen portal lists vehicles and takes online reclaim requests. Plan: `docs/FEATv3.md`.
 
-**7 roles:** PS, SHO, Legal, AuctionCell, Finance, Admin, Bidder
+**6 staff roles:** Super Admin, SHO, Police Admin (UV Cell), Auction Inspector (code `RTOInspector`), Auction Incharge, Auction Admin. Citizens need no account.
 
 ---
 
@@ -24,7 +24,8 @@ SVAMS (Seized Vehicle Auction Management System) is a multi-role, real-time web 
 | Forms | Shared components (no library) | — | R-013: use `Field` wrapper |
 | Routing | react-router-dom | 7+ | Role guards required |
 | HTTP | Fetch API (via service layer) | — | R-020: no direct fetch in components |
-| Real-time | WebSocket (native) | — | R-022: fallback polling |
+| Backend | Express 5, Drizzle ORM, PostgreSQL 16 | — | `server/`; every rule re-checked on the server |
+| Deployment | Docker Compose (+ `docker-compose.prod.yml`) | — | `docs/DEPLOYMENT.md` |
 
 ---
 
@@ -44,27 +45,29 @@ SVAMS (Seized Vehicle Auction Management System) is a multi-role, real-time web 
 - **R-013** Use shared `Field` for all form inputs
 - **R-014** No prop drilling deeper than 3 levels
 - **R-017** Mobile-responsive (`sm:`, `md:`, `lg:`)
-- **R-019** Mock-first: features must work with `VITE_ENABLE_MOCK_API=true`
+- **R-019** API-backed: no mock API; the server checks permissions, scope and stage rules
 - **R-020** All API calls via `src/api/service.ts`
 - **R-021** API responses match `src/api/types.ts` interfaces
-- **R-022** WebSocket features need fallback polling
+- **R-022** Proofs are optional when recorded but flagged; finalising shows a caution; scheduling an auction needs them
 
-Security: S-001..S-011. RBAC: RBAC-001..RBAC-004. Real-time: RT-001..RT-005, NT-001..NT-003.
+Security: S-001..S-011. RBAC: RBAC-001..RBAC-004. Activity and proofs: AL-001..AL-002, PR-001..PR-002.
 
 ---
 
 ## 4. Folder conventions
 
 ```
-src/api/          — types.ts, mockStore.ts, service.ts, websocket.ts, notifications.ts
-src/components/   — AppShell.tsx (layout only)
-src/contexts/     — AuthContext.tsx
-src/routes/       — AppRoutes.tsx (role guards)
-src/screens/      — one file per screen, named <Role><Screen>.tsx
+src/api/          — types.ts, service.ts (staffApi, publicApi), permissions.ts
+src/components/   — AppShell, PublicLayout, PublicI18n, VehicleCase, AuctionStage, ApprovalOrder
+src/contexts/     — AuthContext, OrgContext, SourceFilterContext
+src/routes/       — AppRoutes.tsx (RouteGuard, RequireAuth)
+src/screens/      — one file per area (PoliceStage, UVCell, AuctionRto, AuctionSales, …)
 src/shared/ui/    — Button, Inputs, DataDisplay, FormComponents, Icons + index.ts barrel
+server/src/       — routes/, lib/, db/schema/, middleware/; migrations in server/migrations
+scripts/smoke.mjs — smoke test
 ```
 
-New component → `src/shared/ui/`. New screen → `src/screens/`. New route → add to `App.tsx` ROUTES + `AppRoutes.tsx` guard.
+New component → `src/shared/ui/`. New screen → `src/screens/`. New route → add to `PROTECTED_ROUTES` in `App.tsx` with its `roles`, and a menu item in `src/nav.tsx`.
 
 ---
 
@@ -72,12 +75,11 @@ New component → `src/shared/ui/`. New screen → `src/screens/`. New route →
 
 - `src/main.tsx` — React root
 - `src/App.tsx` — route table (ROUTES array) + AuthProvider + AppShell
-- `src/contexts/AuthContext.tsx` — `useAuth()` hook; `login`, `logout`, `hasPermission(role, action)`
-- `src/nav.tsx` — `getMenuForRole(role)`, `NavProvider`
-- `src/api/service.ts` — `apiService` singleton; mock/real via `VITE_ENABLE_MOCK_API`
-- `src/api/mockStore.ts` — `mockStore` singleton (seed data)
-- `src/api/websocket.ts` — `wsService` (connect/subscribe/send/disconnect)
-- `src/api/notifications.ts` — `notificationService` (notifySeizureCreated, notifyBidPlaced, etc.)
+- `src/contexts/AuthContext.tsx` — `useAuth()`: `user`, `login`, `logout`, `can(permission)`
+- `src/nav.tsx` — role menus, home routes, role labels
+- `src/api/service.ts` — `staffApi` (staff, token + refresh) and `publicApi` (portal, no token)
+- `src/components/AuctionStage.tsx` — `useLoad`, `useSave`, `ProofBadges`, `useProofCaution`
+- `server/src/routes/index.ts` — API route table; `server/src/lib/permissions.ts` — permission matrix
 
 ---
 
@@ -85,7 +87,7 @@ New component → `src/shared/ui/`. New screen → `src/screens/`. New route →
 
 1. Create `src/screens/RoleScreenName.tsx`
 2. Add route to `ROUTES` array in `src/App.tsx` with `roles` allowed
-3. Add nav item to `ROLE_MENU_ITEMS` in `src/components/AppShell.tsx` (and `NAV_ITEMS` in `src/nav.tsx`)
+3. Add the nav item to the role's menu in `src/nav.tsx`
 4. Import UI components from `src/shared/ui`
 5. Run `npm run build` to verify type safety
 6. Update `FRONTEND_DOC.md` screen catalog (R-007 documentation trigger)
@@ -112,13 +114,13 @@ Use `police-btn`, `police-input` CSS utilities where applicable.
 
 ---
 
-## 9. Demo login flow
+## 9. Sign-in flow
 
-1. User lands on `/login`
-2. Selects role from dropdown (any password works in mock)
-3. `AuthContext.login()` → mockStore validates → token stored in localStorage
-4. Redirect to role's default dashboard
-5. Route guards (`RequireAuth`, `RouteGuard`) enforce role access
+1. Staff open `/login` (the public portal is `/`)
+2. Employee ID + password are checked by the API (`/api/v1/auth/login`); lock-out and rate limits apply
+3. The access token stays in memory; an httpOnly refresh cookie renews it
+4. Redirect to the role's home; `RequireAuth` / `RouteGuard` enforce role access
+5. Development accounts and passwords: `SETUP.md` §4.1
 
 ---
 
@@ -130,6 +132,8 @@ Use `police-btn`, `police-input` CSS utilities where applicable.
 | `npm run build` | `tsc && vite build` (type-check + bundle) |
 | `npm run preview` | Preview production build |
 | `npm run format` | oxfmt formatter |
+| `docker compose up -d --build` | Full stack on :8080 |
+| `node scripts/smoke.mjs --workflow` | Smoke test (dev stack) |
 
 ---
 

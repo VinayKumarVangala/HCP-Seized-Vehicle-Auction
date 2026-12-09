@@ -1,0 +1,96 @@
+{
+  "expo": {
+    "name": "SVAMS Field",
+    "slug": "svams-field",
+    "scheme": "svamsfield",
+    "version": "0.1.1",
+    "orientation": "portrait",
+    "icon": "./assets/brand/svams-field-icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f6f7f5",
+    "android": {
+      "package": "in.gov.hyderabadpolice.svams.field",
+      "versionCode": 2,
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#145a43",
+        "foregroundImage": "./assets/brand/svams-field-adaptive-foreground.png",
+        "monochromeImage": "./assets/brand/svams-field-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.USE_BIOMETRIC"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SVAMS Field uses the camera to photograph vehicles and documents as evidence.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SVAMS Field records where a photo was taken, as supporting information."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock SVAMS Field."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/svams-field-adaptive-foreground.png",
+          "imageWidth": 220,
+          "backgroundColor": "#145a43"
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      [
+        "./plugins/withAndroidToolchain",
+        {
+          "ndkVersion": "28.2.13676358",
+          "buildToolsVersion": "36.0.0"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "defaultServerUrl": "http://localhost:8080/api"
+    }
+  }
+}

@@ -1,0 +1,154 @@
+// Printable owner notice (docs/FEATv3.md §5.1 notice board). One A4 page per notice.
+import { existsSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import PDFDocument from "pdfkit"
+
+const LOGO_LEFT = fileURLToPath(
+  new URL("../../assets/logos/hyd-city-police.png", import.meta.url),
+)
+const LOGO_RIGHT = fileURLToPath(
+  new URL("../../assets/logos/ts-logo.jpeg", import.meta.url),
+)
+
+export interface NoticeLetter {
+  noticeNumber: string
+  sequence: number
+  issueDate: Date
+  replyBy: Date
+  addresseeName: string
+  addresseeAddress: string
+  deliveryMethod: string
+  station: { name: string, address: string | null, phone: string | null }
+  vehicle: {
+    registrationNumber: string | null
+    chassisNumber: string
+    engineNumber: string | null
+    make: string
+    model: string | null
+    color: string
+    vehicleType: string
+  }
+  collectionNumber: string
+  collectionDate: Date
+  collectionLocation: string
+  issuedBy: string
+}
+
+const day = (d: Date) =>
+  new Date(d.getTime() + 330 * 60_000)
+    .toISOString()
+    .slice(0, 10)
+    .split("-")
+    .reverse()
+    .join("-")
+
+const ORDINAL = ["", "First", "Second", "Third"]
+
+export function writeNoticeLetter(n: NoticeLetter): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: "A4",
+      margin: 56,
+      info: { Title: `Notice ${n.noticeNumber}` },
+    })
+    const chunks: Buffer[] = []
+    doc.on("data", (c: Buffer) => chunks.push(c))
+    doc.on("end", () => resolve(Buffer.concat(chunks)))
+    doc.on("error", reject)
+
+    const left = doc.page.margins.left
+    const width = doc.page.width - left - doc.page.margins.right
+
+    if (existsSync(LOGO_LEFT)) doc.image(LOGO_LEFT, left, 40, { height: 50 })
+    if (existsSync(LOGO_RIGHT))
+      doc.image(LOGO_RIGHT, left + width - 50, 40, { height: 50 })
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(14)
+      .text("Hyderabad City Police", left, 46, { width, align: "center" })
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .text(n.station.name, { width, align: "center" })
+    if (n.station.address)
+      doc
+        .fontSize(8)
+        .fillColor("#555555")
+        .text(n.station.address, { width, align: "center" })
+    doc.fillColor("#000000").moveDown(1.6)
+
+    doc.font("Helvetica").fontSize(10)
+    doc.text(`No. ${n.noticeNumber}`, left, doc.y, { continued: true })
+    doc.text(`Date: ${day(n.issueDate)}`, { align: "right" })
+    doc.moveDown(1)
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(12)
+      .text(
+        `${ORDINAL[n.sequence] ?? ""} Notice to the Owner of a Vehicle in Police Custody`.trim(),
+        { width, align: "center", underline: true },
+      )
+    doc.moveDown(1)
+
+    doc.font("Helvetica").fontSize(10).text("To,")
+    doc.text(n.addresseeName)
+    doc.text(n.addresseeAddress, { width: width * 0.6 })
+    doc.moveDown(1)
+
+    const v = n.vehicle
+    const desc = [v.make, v.model, v.color].filter(Boolean).join(", ")
+    doc.text(
+      `The vehicle described below was taken into the custody of ${n.station.name} on ${day(n.collectionDate)} at ${n.collectionLocation} (record ${n.collectionNumber}). It has not been claimed so far.`,
+      { width, align: "justify" },
+    )
+    doc.moveDown(0.8)
+
+    const rows: [string, string][] = [
+      ["Registration number", v.registrationNumber ?? "Not available"],
+      ["Chassis number", v.chassisNumber],
+      ["Engine number", v.engineNumber ?? "Not available"],
+      ["Vehicle", `${v.vehicleType} · ${desc}`],
+    ]
+    for (const [k, val] of rows) {
+      const y = doc.y
+      doc.font("Helvetica-Bold").text(k, left + 20, y, { width: 150 })
+      doc.font("Helvetica").text(val, left + 180, y, { width: width - 180 })
+      doc.moveDown(0.3)
+    }
+    doc.moveDown(0.8)
+
+    doc.text(
+      `If you are the owner of this vehicle or have a lawful interest in it, appear at ${n.station.name} with proof of ownership (registration certificate, identity proof and any other supporting documents) on or before ${day(n.replyBy)}.`,
+      left,
+      doc.y,
+      { width, align: "justify" },
+    )
+    doc.moveDown(0.6)
+    doc.text(
+      "If no one claims the vehicle after the notices, it will be treated as unclaimed and dealt with according to law, which may include its disposal by public auction.",
+      { width, align: "justify" },
+    )
+    if (n.station.phone) {
+      doc.moveDown(0.6)
+      doc.text(`For enquiries, contact the station on ${n.station.phone}.`)
+    }
+    doc.moveDown(3)
+    doc
+      .font("Helvetica-Bold")
+      .text("Station House Officer", { width, align: "right" })
+    doc.font("Helvetica").text(n.station.name, { width, align: "right" })
+
+    doc.fontSize(7).fillColor("#777777")
+    const bottom = doc.page.margins.bottom
+    doc.page.margins.bottom = 0
+    doc.text(
+      `Sent by ${n.deliveryMethod.replace(/_/g, " ")} · issued by ${n.issuedBy} · generated by SVAMS`,
+      left,
+      doc.page.height - 40,
+      { width, align: "center" },
+    )
+    doc.page.margins.bottom = bottom
+    doc.end()
+  })
+}
