@@ -8,6 +8,7 @@ import type { Capture } from "@/lib/media"
 import { useOutbox } from "@/lib/outbox"
 import { Alert, Button, Choice, Field, Gap, Muted, Screen, Title } from "@/ui"
 import { EvidenceSlot } from "@/ui/EvidenceSlot"
+import { useSensitiveScreen } from "@/lib/secure"
 
 const OUTCOMES: readonly { value: ServiceOutcome, label: string }[] = [
   { value: "service_confirmed", label: "Served" },
@@ -16,6 +17,7 @@ const OUTCOMES: readonly { value: ServiceOutcome, label: string }[] = [
 ]
 
 export default function NoticeService() {
+  useSensitiveScreen("notice")
   const { id, seq, plate } = useLocalSearchParams<{ id: string, seq: string, plate?: string }>()
   const { add } = useOutbox()
   const [outcome, setOutcome] = useState<ServiceOutcome | "">("")

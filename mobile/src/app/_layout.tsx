@@ -1,19 +1,9 @@
 import { Stack } from "expo-router"
-import { usePreventScreenCapture } from "expo-screen-capture"
 import { StatusBar } from "expo-status-bar"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import { AuthProvider, useAuth } from "@/lib/auth"
 import { OutboxProvider } from "@/lib/outbox"
 import { colors, Loading, Screen } from "@/ui"
-
-/** Release builds block screenshots and screen recording (FEAT_MOBILE §6). Test builds set
- *  EXPO_PUBLIC_ALLOW_SCREENSHOTS=1 so the app can be captured for the manual and QA. */
-const ALLOW_SCREENSHOTS = process.env.EXPO_PUBLIC_ALLOW_SCREENSHOTS === "1"
-
-function SecureScreen() {
-  usePreventScreenCapture()
-  return null
-}
 
 function Routes() {
   const { phase, user } = useAuth()
@@ -62,7 +52,6 @@ function Routes() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      {ALLOW_SCREENSHOTS ? null : <SecureScreen />}
       <StatusBar style="light" />
       <AuthProvider>
         <OutboxProvider>

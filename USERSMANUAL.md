@@ -1177,7 +1177,7 @@ Use these to confirm a new user can work alone. The trainer ticks each item afte
 
 **SVAMS Field** is the phone app for work done at the vehicle, the yard or the owner's address. It uses the same accounts, rules and records as the web app: whatever you save on the phone appears on the web, and the server checks every action again. Desk work (batches, orders, events, payments, approvals, accounts) stays on the web app.
 
-> Screenshots below are from a test phone (Samsung Galaxy A23) with test data. In the field build, Android blocks screenshots and screen recording inside the app.
+> Screenshots below are from a test phone (Samsung Galaxy A23) with test data. In the field build, screenshots and screen recording are blocked on screens with owner details or evidence (vehicle page, registration, photos and scans, notice service, TGPAU, inspection card, camera). Task lists, search, Outbox and Me can be captured.
 
 | Role | What the phone does |
 |---|---|

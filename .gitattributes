@@ -1,0 +1,2 @@
+# Patches must keep LF line endings or patch-package cannot apply them on Windows clones
+*.patch text eol=lf

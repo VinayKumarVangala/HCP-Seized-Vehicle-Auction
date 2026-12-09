@@ -8,6 +8,7 @@ import type { Capture } from "@/lib/media"
 import { useOutbox } from "@/lib/outbox"
 import { Alert, Button, Choice, Field, Gap, Muted, Screen, Title } from "@/ui"
 import { EvidenceSlot } from "@/ui/EvidenceSlot"
+import { useSensitiveScreen } from "@/lib/secure"
 
 const RESULTS: readonly { value: TgpauResult, label: string }[] = [
   { value: "clear", label: "Clear" },
@@ -17,6 +18,7 @@ const RESULTS: readonly { value: TgpauResult, label: string }[] = [
 ]
 
 export default function Tgpau() {
+  useSensitiveScreen("tgpau")
   const { id, plate } = useLocalSearchParams<{ id: string, plate?: string }>()
   const { add } = useOutbox()
   const [result, setResult] = useState<TgpauResult | "">("")

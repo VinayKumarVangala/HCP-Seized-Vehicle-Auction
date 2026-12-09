@@ -1,4 +1,10 @@
-SVAMS Field 0.1.0 is the first build of the field app, for a pilot only.
+SVAMS Field 0.1.1, pilot build of the field app.
+
+**New in 0.1.1**
+- Screenshots and screen recording are blocked only on screens with owner details or evidence (vehicle page, registration, photos and scans, notice service, TGPAU, inspection card, camera). Task lists, search, Outbox and Me can be captured. 0.1.0 blocked the whole app.
+- Installs over 0.1.0; sign-in and unsent work are kept.
+
+**About the app**
 
 It talks to the existing SVAMS API. The server still checks every permission, scope and stage.
 
@@ -26,7 +32,7 @@ Under **Server settings** on the sign-in screen, paste the address you are given
 - Auction Incharge and Admin field tasks, Telugu, QR tags and custody movements come later.
 
 **Install**
-1. Download `svams-field-0.1.0.apk` below on the phone.
+1. Download `svams-field-0.1.1.apk` below on the phone.
 2. Allow installing apps from the browser or file manager when Android asks.
 3. Open the downloaded file.
 

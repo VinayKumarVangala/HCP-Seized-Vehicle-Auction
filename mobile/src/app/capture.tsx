@@ -12,8 +12,10 @@ import { resolvePhoto } from "@/lib/capture-request"
 import { errorText } from "@/lib/hooks"
 import { processPhoto, type Capture } from "@/lib/media"
 import { Alert, Button, colors, font, space } from "@/ui"
+import { useSensitiveScreen } from "@/lib/secure"
 
 export default function CaptureScreen() {
+  useSensitiveScreen("capture")
   const { label = "photo", title = "Photo", hint = "" } = useLocalSearchParams<{ label: string, title: string, hint: string }>()
   const [perm, requestPerm] = useCameraPermissions()
   const cam = useRef<CameraView>(null)

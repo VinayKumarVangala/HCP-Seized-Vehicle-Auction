@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SVAMS Flow Mind Map</title>
+<meta name="claude:search" content="A mind map of the Seized Vehicle Auction Management System, from sign-in to auction and scrap disposal, covering the web app, the public citizen portal and the SVAMS Field Android app. Each action sits under a numbered stage with small chips naming special features such as OTP, masked plates, offline outbox and screenshot blocking. A walk-through mode steps through the stages one at a time for presenting.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Sans+Telugu:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a pitch walkthrough shown to officers and evaluators
+   IDEA the case file's route map: one vehicle travelling station → UV Cell → auction, every desk a branch
+   PICTURE the two-sided mind map itself, root in the middle, stages numbered in order of the vehicle's life
+   COLOUR SVAMS green #145a43 dominant, gold #d4a017 for special-feature chips, white ground; night green-black
+   TYPE Noto Sans 800 + Noto Sans (with Telugu), as the bilingual portal
+   LAYOUT laptop: stages 1-4 left, 5-9 right, root centre; phone: root then stages stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1411);--ink:light-dark(#10201a,#e6efe9);--muted:light-dark(#4d5f57,#9fb3a9);--green:light-dark(#145a43,#2f9a74);--deep:light-dark(#0e4433,#0f2a21);--card:light-dark(#f2f7f4,#12211b);--line:light-dark(#b7cec3,#2c4a3e);--gold:#d4a017;--goldink:#2a2003;--chip:light-dark(#fbefc8,#3b3110);--chipink:light-dark(#5a4300,#f3d77a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans","Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--deep);color:#fff;padding:22px max(4vw,16px) 18px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(28px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.top p{margin:6px 0 0;color:#cfe3d9;max-width:62ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #6fa892;background:transparent;color:#fff;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#fff;color:var(--deep);border-color:#fff}
+.ctl button.play{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+.ctl button:focus-visible,.br:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.legend{font-size:13px;color:#cfe3d9;display:flex;gap:14px;flex-wrap:wrap;width:100%}
+.legend b{font-weight:600;color:#fff}
+.tour{position:sticky;top:0;z-index:5;background:var(--gold);color:var(--goldink);padding:10px max(4vw,16px);display:none;gap:12px;align-items:center;flex-wrap:wrap}
+.tour.on{display:flex}
+.tour .t{flex:1 1 320px;font-weight:600}
+.tour .t span{font-weight:400}
+.tour button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--goldink);background:transparent;color:var(--goldink);font:600 15px/1 inherit;font-family:inherit;cursor:pointer}
+.map{position:relative;max-width:1400px;margin:0 auto;padding:28px max(2vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);gap:0 64px;align-items:start}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.side{display:flex;flex-direction:column;gap:22px;position:relative;z-index:1}
+.root{position:sticky;top:calc(50vh - 95px);z-index:1;align-self:start;margin-top:120px;background:var(--green);color:#fff;border-radius:50%;aspect-ratio:1;display:grid;place-content:center;text-align:center;padding:18px;box-shadow:0 0 0 8px color-mix(in srgb,var(--green) 22%,transparent)}
+.root b{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.root span{font-size:13px;color:#d9ece3;margin-top:6px}
+.stage{display:flex;gap:14px;align-items:center;transition:opacity .25s}
+.L .stage{flex-direction:row-reverse}
+.br{flex:none;width:176px;border:0;text-align:left;font-family:inherit;cursor:pointer;background:var(--green);color:#fff;border-radius:14px;padding:12px 14px;position:relative}
+.br .n{display:inline-grid;place-content:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--goldink);font-weight:800;font-size:14px;margin-bottom:6px}
+.br .h{display:block;font-weight:800;font-size:16px;line-height:1.2}
+.br .w{display:block;font-size:13px;color:#d4e8de;margin-top:3px}
+.br .x{position:absolute;top:10px;right:12px;font-size:13px;color:#d4e8de}
+.leaves{display:flex;flex-direction:column;gap:7px;flex:1}
+.stage.closed .leaves{display:none}
+.leaf{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;transition:opacity .2s}
+.leaf .a{font-weight:600;font-size:14.5px;line-height:1.3}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ch{font-size:12px;line-height:1;padding:4px 7px;border-radius:9px;border:1px solid var(--line);color:var(--muted);font-weight:600;white-space:nowrap}
+.ft{font-size:12.5px;line-height:1.15;padding:4px 8px;border-radius:9px;background:var(--chip);color:var(--chipink);font-weight:600}
+.leaf.dim{opacity:.22}
+.map.touring .stage{opacity:.18}
+.map.touring .stage.cur{opacity:1}
+.map.touring .stage.cur .br{box-shadow:0 0 0 4px var(--gold)}
+svg path{fill:none;stroke:var(--line);stroke-width:2}
+svg path.b{stroke:var(--green);stroke-width:3}
+svg path.hot{stroke:var(--gold);stroke-width:3.5}
+.foot{max-width:1400px;margin:0 auto;padding:0 max(2vw,16px) 36px;color:var(--muted);font-size:13px}
+@media(max-width:1000px){
+.map{grid-template-columns:minmax(0,1fr);gap:22px}
+.map>svg{display:none}
+.root{order:-1;width:170px;justify-self:center;position:relative;top:auto;margin-top:0}
+.side{gap:18px}
+.stage,.L .stage{flex-direction:column;align-items:stretch;gap:8px}
+.br{width:100%}
+.leaves{border-left:3px solid var(--green);padding-left:12px;margin-left:12px}
+}
+@media(prefers-reduced-motion:reduce){.stage,.leaf{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>SVAMS from seizure to sale</h1>
+    <p>Every action in the web app, the citizen portal and the SVAMS Field phone app, in the order a vehicle moves. Gold chips name the special features.</p>
+  </div>
+  <div class="ctl" role="group" aria-label="Show">
+    <button type="button" class="play" id="play">Walk through</button>
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="Web" aria-pressed="false">Web</button>
+    <button type="button" data-f="Phone" aria-pressed="false">Phone</button>
+    <button type="button" data-f="Public" aria-pressed="false">Public</button>
+    <button type="button" id="fold" aria-pressed="false">Fold all</button>
+  </div>
+  <div class="legend"><span><b>Web</b> staff web app</span><span><b>Phone</b> SVAMS Field (Android)</span><span><b>Public</b> citizen portal, no login</span><span>Click a stage to fold or open it</span></div>
+</header>
+<div class="tour" id="tour" role="status" aria-live="polite">
+  <div class="t" id="tourText"></div>
+  <button type="button" id="prev">Previous</button>
+  <button type="button" id="next">Next</button>
+  <button type="button" id="stop">End</button>
+</div>
+<main class="map" id="map">
+  <svg id="wires" aria-hidden="true"></svg>
+  <div class="side L" id="left"></div>
+  <div class="root"><b>SVAMS</b><span>Seized Vehicle Auction Management · Hyderabad City Police</span></div>
+  <div class="side R" id="right"></div>
+</main>
+<p class="foot">Built from the SVAMS user manual (v3.7) and SVAMS Field 0.1.1. The server enforces every stage rule, scope and permission; the screens only show what the server allows.</p>
+<script>
+{
+const S=[
+{h:"Sign in & security",w:"All staff",say:"Every user signs in with an Employee ID. The server, not the screen, decides what each role and scope may see.",a:[
+["Sign in with Employee ID & password","Web Phone",["5 wrong tries → 15-min lock","8-hour session"]],
+["Change the temporary password","Web Phone",["Forced at first sign-in"]],
+["See only your scope: station, zones or city","Web Phone",["Server checks every request"]],
+["Unlock the phone app","Phone",["Fingerprint / face / PIN","Auto-lock after 2 min"]],
+["Super Admin kept off the phone","Phone",["Web-only role"]]]},
+{h:"Police stage",w:"SHO",say:"The station registers the vehicle, clears it with TGPAU and serves three notices, with evidence captured on the spot from the phone.",a:[
+["Register a vehicle","Web Phone",["City-wide duplicate check","Draft auto-restored","Guided camera frames"]],
+["Scan the seizure memo","Phone",["ML Kit scan, edge-detect → PDF","GPS + SHA-256 on evidence"]],
+["Register many at once","Web",["CSV import, fix row by row","Roll back within 24 h"]],
+["Record the TGPAU result","Web Phone",["Match blocks auction"]],
+["Issue notices 1-3 and record service","Web Phone",["7-day gap enforced","Acknowledgement photo"]],
+["Recommend as unclaimed","Web",[]],
+["Verify claim documents, hand back to owner","Web",[]],
+["Place a court hold","Web Phone",["Freezes the vehicle"]]]},
+{h:"UV Cell",w:"Police Admin",say:"The UV Cell batches unclaimed vehicles, records the Commissioner's order and runs the public claim period.",a:[
+["Build a proclamation batch","Web",[]],
+["Record the CP order","Web",["Scanned order kept"]],
+["Publish and open the claim period","Web",["180 days by default"]],
+["Decide ownership claims","Web",["Decision recorded, never automated"]],
+["Hand off to the auction cell","Web",[]],
+["Lift court holds","Web",[]],
+["Check UV Cell work on the move","Phone",["Live counters"]]]},
+{h:"Citizen portal",w:"Public, no login",say:"Owners find their vehicle, send a reclaim request verified by OTP and track it, in English or Telugu.",a:[
+["Search for my vehicle","Public",["English / తెలుగు","Masked plates"]],
+["Open a vehicle page","Public",["Watermarked photos","Share on WhatsApp"]],
+["Send a reclaim request","Public",["Reg. no. + chassis last-5 must match","Mobile OTP"]],
+["Track my request","Public",["OTP-protected timeline"]],
+["Browse the auction catalogue","Public",["Reserve shown only if enabled"]],
+["Read how to claim","Public",["Never-pay warning"]]]},
+{h:"RTO inspection",w:"Auction Admin · Inspector",say:"After hand-off the Motor Vehicle Inspector classifies each vehicle as roadworthy or scrap, often from the yard on the phone.",a:[
+["Create and forward an RTO batch","Web",[]],
+["Inspect vehicle by vehicle","Web Phone",["Yard run, card after card","Chassis match check"]],
+["Classify Roadworthy or Scrap","Web Phone",["Change needs a reason","Pre-filled CSV import"]],
+["Upload the certificate","Web Phone",["Certificate mode on phone"]]]},
+{h:"Disposal approval",w:"Auction Admin · Incharge",say:"Valuations and a disposal proposal with reserve prices go to the Commissioner for approval, with missing proofs flagged.",a:[
+["Record valuation reports","Web",[]],
+["Send a disposal proposal with reserve prices","Web",["Missing-proof caution dialog"]],
+["Record the CP order","Web",["Override is logged"]],
+["Decide Incharge requests in the inbox","Web",[]]]},
+{h:"Auction & disposal",w:"Auction Admin · Incharge",say:"Roadworthy vehicles are sold in events; payment is verified before handover. Scrap goes to a facility with a certificate.",a:[
+["Create an event, add lots, publish, schedule","Web",["Blocked while proofs missing"]],
+["Record lot results","Web",["Sale ≥ reserve enforced","Results CSV import"]],
+["Record the buyer's payment","Web",["15-day deadline, overdue flagged"]],
+["Verify payment","Web",["Required before handover"]],
+["Hand over to the buyer","Web",[]],
+["Unsold: carry forward, withdraw, change reserve","Web",["Admin approval"]],
+["Record scrap disposal","Web",["Disposal certificate"]],
+["Handle a re-claim","Web",["Vehicle put on hold"]],
+["See auction work and events","Phone",["Live counters"]]]},
+{h:"SVAMS Field app",w:"Phone, all field roles",say:"The phone app works without network and protects evidence: camera only, encrypted queue, screenshots blocked where data is sensitive.",a:[
+["Save work offline to the Outbox","Phone",["Encrypted (SQLCipher)","Sends when online"]],
+["Resend after a lost answer","Phone",["Server checked first, no duplicates"]],
+["Keep evidence safe","Phone",["Camera only, no gallery","Deleted after upload"]],
+["Screen protection","Phone",["Screenshots blocked on sensitive screens"]],
+["Sign out","Phone",["Blocked while work is unsent"]],
+["Connect to any server","Phone",["Paste a tunnel address","Test connection"]],
+["Install and update","Phone",["Signed APK on GitHub releases"]]]},
+{h:"Oversight",w:"Super Admin · everyone",say:"Accounts, stations and rules are managed centrally, and every action is logged with before-and-after values.",a:[
+["Create, reset, unlock, deactivate accounts","Web",["One-time temp password"]],
+["Manage police stations","Web",["Range → Zone → Division → PS"]],
+["Change workflow settings","Web",["Every change logged"]],
+["Read the activity log","Web",["Before / after on every edit","Nothing is deleted"]],
+["Export reports","Web",["XLSX / CSV / PDF","Every download logged"]],
+["Watch failed sign-ins","Web",["Live dashboard"]]]}];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const card=(s,i)=>`<section class="stage" id="st${i}" data-i="${i}">
+<button type="button" class="br" aria-expanded="true" aria-controls="lv${i}"><span class="n">${i+1}</span><span class="x">−</span><span class="h">${esc(s.h)}</span><span class="w">${esc(s.w)}</span></button>
+<div class="leaves" id="lv${i}">${s.a.map(([t,c,f])=>`<div class="leaf" data-c="${esc(c)}"><div class="a">${esc(t)}</div><div class="tags">${c.split(" ").map(x=>`<span class="ch">${esc(x)}</span>`).join("")}${f.map(x=>`<span class="ft">${esc(x)}</span>`).join("")}</div></div>`).join("")}</div></section>`;
+const L=document.getElementById("left"),R=document.getElementById("right"),map=document.getElementById("map"),svg=document.getElementById("wires");
+L.innerHTML=S.slice(0,4).map((s,i)=>card(s,i)).join("");
+R.innerHTML=S.slice(4).map((s,i)=>card(s,i+4)).join("");
+const root=map.querySelector(".root");
+let cur=-1;
+const draw=()=>{
+  if(getComputedStyle(svg).display==="none")return;
+  const m=map.getBoundingClientRect(),r=root.getBoundingClientRect();
+  const rx=r.left-m.left,ry=r.top-m.top+r.height/2;
+  let out="";
+  map.querySelectorAll(".stage").forEach(st=>{
+    const left=st.parentElement===L,b=st.querySelector(".br").getBoundingClientRect(),i=+st.dataset.i;
+    const bx=(left?b.right:b.left)-m.left,by=b.top-m.top+b.height/2;
+    const sx=left?rx:rx+r.width,mx=(sx+bx)/2;
+    out+=`<path class="b${i===cur?" hot":""}" d="M${sx},${ry} C${mx},${ry} ${mx},${by} ${bx},${by}"/>`;
+    if(st.classList.contains("closed"))return;
+    const ox=(left?b.left:b.right)-m.left;
+    st.querySelectorAll(".leaf").forEach(lf=>{
+      const q=lf.getBoundingClientRect(),lx=(left?q.right:q.left)-m.left,ly=q.top-m.top+q.height/2,cx=(ox+lx)/2;
+      out+=`<path class="${i===cur?"hot":""}" d="M${ox},${by} C${cx},${by} ${cx},${ly} ${lx},${ly}"/>`;
+    });
+  });
+  svg.innerHTML=out;
+};
+const ro=new ResizeObserver(draw);ro.observe(map);
+let raf=0;window.addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});},{passive:true});
+const toggle=(st,open)=>{const o=open??st.classList.contains("closed");st.classList.toggle("closed",!o);const b=st.querySelector(".br");b.setAttribute("aria-expanded",String(o));b.querySelector(".x").textContent=o?"−":"+";};
+map.addEventListener("click",e=>{const b=e.target.closest(".br");if(!b)return;toggle(b.closest(".stage"));draw();});
+const fold=document.getElementById("fold");
+fold.addEventListener("click",()=>{const f=fold.getAttribute("aria-pressed")!=="true";fold.setAttribute("aria-pressed",String(f));fold.textContent=f?"Open all":"Fold all";map.querySelectorAll(".stage").forEach(st=>toggle(st,!f));draw();});
+document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x===btn)));
+  const f=btn.dataset.f;
+  map.querySelectorAll(".leaf").forEach(lf=>lf.classList.toggle("dim",f!=="all"&&!lf.dataset.c.split(" ").includes(f)));
+}));
+const tour=document.getElementById("tour"),tt=document.getElementById("tourText");
+const go=i=>{
+  cur=Math.max(0,Math.min(S.length-1,i));
+  map.classList.add("touring");tour.classList.add("on");
+  map.querySelectorAll(".stage").forEach(st=>st.classList.toggle("cur",+st.dataset.i===cur));
+  const st=document.getElementById("st"+cur);toggle(st,true);
+  tt.innerHTML=`Step ${cur+1} of ${S.length}: ${esc(S[cur].h)} · <span>${esc(S[cur].say)}</span>`;
+  draw();
+  st.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+};
+const end=()=>{cur=-1;map.classList.remove("touring");tour.classList.remove("on");map.querySelectorAll(".stage").forEach(st=>st.classList.remove("cur"));draw();};
+document.getElementById("play").addEventListener("click",()=>go(0));
+document.getElementById("next").addEventListener("click",()=>cur>=S.length-1?end():go(cur+1));
+document.getElementById("prev").addEventListener("click",()=>go(cur-1));
+document.getElementById("stop").addEventListener("click",end);
+document.addEventListener("keydown",e=>{if(cur<0)return;if(e.key==="ArrowRight"){e.preventDefault();cur>=S.length-1?end():go(cur+1);}else if(e.key==="ArrowLeft"){e.preventDefault();go(cur-1);}else if(e.key==="Escape")end();});
+if(document.fonts)document.fonts.ready.then(draw);
+draw();
+}
+</script>
+</body>
+</html>

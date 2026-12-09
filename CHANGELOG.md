@@ -280,6 +280,12 @@ Verified: web and server `tsc --noEmit`, `npm run build` (web and server), Docke
 
 Verified: `tsc --noEmit` (web and server), `npm run build`; Register vehicle at desktop and phone width, vehicle page lifecycle strip, reclaim request strip (screenshots in the manual).
 
+### Mobile 0.1.1 SVAMS Field — 2026-12-09
+- **Changed** screenshot and screen-recording block limited to screens with owner details or evidence (vehicle page, register, attach, notice service, TGPAU, inspection card, camera) via `useSensitiveScreen` (`mobile/src/lib/secure.ts`), applied while the screen is in focus. Task lists, search, Outbox and Me can be captured. Version 0.1.1 (versionCode 2).
+- **Added** `.gitattributes`: `*.patch` kept with LF endings so `patch-package` applies `mobile/patches/` on Windows clones.
+- **Added** `docs/pitch/svams-flow-mindmap.html`: one-page mind map of the whole flow (web, citizen portal, SVAMS Field), nine numbered stages with every action, Web / Phone / Public tags and special-feature chips, filters and a step-by-step walkthrough for pitching. Opens offline in any browser.
+- **Verified** on SM-A235F (signed release, same key as 0.1.0, installs over it): vehicle page and Register cannot be captured; sign-in, My Tasks, Find, Outbox and Me can, and Find is capturable again after leaving a vehicle page. APK SHA-256 `02ef460b1be36305385f902a0f35b5cf7dc830d54dab48a927b1bf220b88fb7c`.
+
 ### Mobile 0.1.0 SVAMS Field (pilot) — 2026-12-08
 Plan: `mobile/FEAT_MOBILE.md`. No web or API code changed; the app uses existing endpoints only.
 - **Added** `mobile/`: SVAMS Field, an internal Android app (Expo SDK 58, React Native 0.88, TypeScript strict). API types and the permission list are imported from `src/api/` (`@shared/*`), not copied.

@@ -6,8 +6,10 @@ import { useLoad } from "@/lib/hooks"
 import { useOutbox } from "@/lib/outbox"
 import { day, makeModel, plate, statusTone, typeLabel, when } from "@/lib/labels"
 import { Alert, Badge, Button, Card, colors, font, Gap, KeyValue, Loading, Muted, space } from "@/ui"
+import { useSensitiveScreen } from "@/lib/secure"
 
 export default function VehicleScreen() {
+  useSensitiveScreen("vehicle")
   const { id } = useLocalSearchParams<{ id: string }>()
   const { lastSync } = useOutbox()
   const d = useLoad(() => api.vehicle(id), [id, lastSync])

@@ -72,7 +72,7 @@ Gap: an uploaded file whose action is later discarded stays as an unattached fil
 - Photos are taken in the app only. The app has no gallery permission; `READ_MEDIA_*`, storage and `RECORD_AUDIO` are removed from the manifest.
 - Files live in the app's private folder, excluded from cloud backup (`allowBackup=false`).
 - Each capture records device time, SHA-256, GPS and accuracy when available, and whether Android reports a mock location. These stay in the Outbox record on the phone: the server has no `media_capture` table yet, and the server strips EXIF (`stripJpegMetadata`), so they are not sent. REVIEW §3 item 5.
-- Release builds block screenshots and screen recording (`FLAG_SECURE`). A **QA build** (`--qa`) allows them, for the manual and testing only.
+- Release builds block screenshots and screen recording (`FLAG_SECURE`) only while a screen with owner details or evidence is in focus: vehicle page, register, attach, notice service, TGPAU, inspection card and camera (`useSensitiveScreen`, `src/lib/secure.ts`). Task lists, search, Outbox and Me can be captured, so officers can share a list or report a problem. (0.1.0 blocked the whole app.) A **QA build** (`--qa`) allows every screen, for the manual and testing only.
 
 ## D7. Network
 

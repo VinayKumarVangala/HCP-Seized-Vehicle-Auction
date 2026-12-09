@@ -3,14 +3,14 @@
     "name": "SVAMS Field",
     "slug": "svams-field",
     "scheme": "svamsfield",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "icon": "./assets/brand/svams-field-icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#f6f7f5",
     "android": {
       "package": "in.gov.hyderabadpolice.svams.field",
-      "versionCode": 1,
+      "versionCode": 2,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#145a43",

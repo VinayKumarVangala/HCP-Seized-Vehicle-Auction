@@ -15,6 +15,7 @@ import type { Capture } from "@/lib/media"
 import { useOutbox, type OutboxFile } from "@/lib/outbox"
 import { Alert, Button, Card, Choice, colors, Field, font, Gap, Muted, Screen, space } from "@/ui"
 import { EvidenceSlot } from "@/ui/EvidenceSlot"
+import { useSensitiveScreen } from "@/lib/secure"
 
 const SHOTS: readonly { category: VehicleDocumentCategory, title: string, hint: string, mode: "photo" | "scan" }[] = [
   { category: "photo_front", title: "Front", hint: "Whole vehicle from the front, number plate readable", mode: "photo" },
@@ -27,6 +28,7 @@ const SHOTS: readonly { category: VehicleDocumentCategory, title: string, hint: 
 type Shots = Partial<Record<VehicleDocumentCategory, Capture>>
 
 export default function Register() {
+  useSensitiveScreen("register")
   const { can } = useAuth()
   const { add, online } = useOutbox()
   const [shots, setShots] = useState<Shots>({})

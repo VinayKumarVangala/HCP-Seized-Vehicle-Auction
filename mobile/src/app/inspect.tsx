@@ -13,6 +13,7 @@ import type { Capture } from "@/lib/media"
 import { useOutbox } from "@/lib/outbox"
 import { Alert, Button, Card, Choice, colors, Field, font, Gap, KeyValue, Loading, Muted, Screen, space } from "@/ui"
 import { EvidenceSlot } from "@/ui/EvidenceSlot"
+import { useSensitiveScreen } from "@/lib/secure"
 
 const YES_NO = [
   { value: "yes", label: "Matches" },
@@ -31,6 +32,7 @@ const CLASSES: readonly { value: Classification, label: string }[] = [
 ]
 
 export default function Inspect() {
+  useSensitiveScreen("inspect")
   const { batchId, caseId, run } = useLocalSearchParams<{ batchId: string, caseId: string, run?: string }>()
   const b = useLoad(() => api.rtoBatch(batchId), [batchId])
   const { add, items } = useOutbox()

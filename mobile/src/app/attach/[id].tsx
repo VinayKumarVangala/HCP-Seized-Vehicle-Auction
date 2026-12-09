@@ -6,6 +6,7 @@ import type { Capture } from "@/lib/media"
 import { useOutbox, type OutboxFile } from "@/lib/outbox"
 import { Alert, Button, Gap, Muted, Screen } from "@/ui"
 import { EvidenceSlot } from "@/ui/EvidenceSlot"
+import { useSensitiveScreen } from "@/lib/secure"
 
 const SLOTS: readonly { key: string, category: VehicleDocumentCategory, title: string, hint: string, mode: "photo" | "scan" }[] = [
   { key: "f", category: "photo_front", title: "Front", hint: "Number plate readable", mode: "photo" },
@@ -19,6 +20,7 @@ const SLOTS: readonly { key: string, category: VehicleDocumentCategory, title: s
 ]
 
 export default function Attach() {
+  useSensitiveScreen("attach")
   const { id, plate } = useLocalSearchParams<{ id: string, plate?: string }>()
   const { add } = useOutbox()
   const [shots, setShots] = useState<Record<string, Capture>>({})
