@@ -45,6 +45,7 @@ This manual is for knowledge transfer. It explains every role, what each role is
 - [Part L — Troubleshooting and FAQ](#part-l--troubleshooting-and-faq)
 - [Part M — Glossary](#part-m--glossary)
 - [Part N — Knowledge-transfer checklists](#part-n--knowledge-transfer-checklists)
+- [Part O — SVAMS Field (Android app)](#part-o--svams-field-android-app)
 - [Appendix 1 — Who can do what](#appendix-1--who-can-do-what)
 - [Appendix 2 — Screen index](#appendix-2--screen-index)
 
@@ -1169,6 +1170,122 @@ Use these to confirm a new user can work alone. The trainer ticks each item afte
 - [ ] Add a Traffic police station (form and CSV)
 - [ ] Change a workflow setting and find the change in the activity log
 - [ ] Review failed sign-ins and the full activity log
+
+---
+
+# Part O — SVAMS Field (Android app)
+
+**SVAMS Field** is the phone app for work done at the vehicle, the yard or the owner's address. It uses the same accounts, rules and records as the web app: whatever you save on the phone appears on the web, and the server checks every action again. Desk work (batches, orders, events, payments, approvals, accounts) stays on the web app.
+
+> Screenshots below are from a test phone (Samsung Galaxy A23) with test data. In the field build, Android blocks screenshots and screen recording inside the app.
+
+| Role | What the phone does |
+|---|---|
+| SHO | Register a vehicle with guided photos and a scanned seizure memo; add photos or documents; record notice service with the acknowledgement; record the TGPAU result; look up vehicles; record a court hold |
+| Auction Inspector | See assigned batches; inspect vehicle by vehicle (yard run); classify Scrap / Roadworthy; scan the certificate, including for vehicles already classified |
+| Police Admin (UV Cell) | See the UV Cell work waiting on the web; look up vehicles; record a court hold |
+| Auction Incharge, Auction Admin | See the auction work and events waiting on the web; look up auction-stage vehicles; record a court hold |
+| Super Admin | Not allowed on the phone. Use the web app. |
+
+### O1. Installing the app
+
+1. Your administrator gives you the APK file (from the project's GitHub release `mobile-v…`).
+2. Open it on the phone. Android asks to allow installs from that source the first time: allow it, then **Install**.
+3. To update, install the newer APK over the old one. Your sign-in and any unsent work are kept.
+
+The phone must have a screen lock (PIN, pattern, fingerprint or face). SVAMS Field uses it to lock itself.
+
+### O2. Server address and signing in
+
+<img src="docs/manual/images/mobile-login.png" width="230" alt="Sign-in screen"> <img src="docs/manual/images/mobile-server.png" width="230" alt="Server settings with a tunnel address"> <img src="docs/manual/images/mobile-server-ok.png" width="230" alt="Server address connected">
+
+- Sign in with your **Employee ID** and **password**, the same as on the web. A temporary password must be changed first, on the phone.
+- **Server settings** (first time, or when the address changes): paste the address your administrator gives you. For a demo over a Cloudflare quick tunnel, that is the `https://….trycloudflare.com` address printed by `quick-tunnel.bat`. You can paste it as it is: the app adds `https://` and `/api` and shows the address it will use. Tap **Test connection**. "Connected. Address saved." means you can sign in.
+- A quick-tunnel address changes every time the tunnel restarts. When the app says it cannot reach the server, get the new address and enter it again.
+- The app never offers to save your password in Samsung Pass or Google autofill.
+
+### O3. App lock
+
+<img src="docs/manual/images/mobile-lock.png" width="230" alt="App lock screen">
+
+The app locks when it starts and after 2 minutes in the background. Unlock with your fingerprint, face or phone PIN. **Sign out** on the lock screen is there for handing the phone to another officer (blocked while your Outbox has unsent work).
+
+### O4. The four tabs
+
+- **My Tasks**: your work list for your role (below).
+- **Find**: search by registration, chassis (last 5 characters) or vehicle number. Only vehicles in your scope appear.
+- **Outbox**: everything you saved on the phone, and whether the server has accepted it (O7).
+- **Me**: your account, the server address, the app version and **Sign out**.
+
+<img src="docs/manual/images/mobile-me.png" width="230" alt="Me tab">
+
+### O5. SHO
+
+<img src="docs/manual/images/mobile-sho-tasks.png" width="230" alt="SHO My Tasks"> <img src="docs/manual/images/mobile-register.png" width="230" alt="Register a vehicle — photos"> <img src="docs/manual/images/mobile-notice.png" width="230" alt="Record notice service">
+
+**My Tasks** shows the station counters (as on the web dashboard) and the list of notices whose service is still to be recorded. Pull down to refresh. The list also refreshes by itself when the Outbox delivers something.
+
+**Register a vehicle**
+
+1. Take the guided photos: **Front**, **Rear**, **Chassis number**, **Odometer**. The camera shows a frame; fill it, check the photo is sharp, then **Use photo**. Photos are taken in the app only: the app cannot use the gallery.
+2. **Scan** the seizure memo / panchanama. The scanner finds the page edges; add a page for each sheet. All pages are saved as one PDF.
+3. Fill the identity, vehicle and collection details. The app checks the chassis and registration number for duplicates when you are online.
+4. Missing a proof? The app warns you, as the web does. **Save anyway** only when you will add it later.
+5. Tap **Save to Outbox and send**. The vehicle number (`PS-…/2026/…`) appears in the Outbox when the server accepts it.
+
+**Record notice service**: tap a vehicle under *Notice service to record*. Choose **Served**, **Could not serve** or **Returned undelivered**, the date and the postal / acknowledgement number. Then take a photo of the signed acknowledgement or the notice fixed at the address, or scan a paper slip.
+
+From a vehicle's page you can also **Add photos or documents**, **Record TGPAU result** (with the scanned reply) and **Record court hold**.
+
+### O6. Vehicle page
+
+<img src="docs/manual/images/mobile-find.png" width="230" alt="Find a vehicle"> <img src="docs/manual/images/mobile-vehicle.png" width="230" alt="Vehicle page">
+
+Shows the stage, the vehicle number, the buttons your role may use now (the server decides them), photos, collection details, notices, owner details (tap to show) and history. **Record court hold** needs a connection: it is saved straight away, and the page shows the new stage when you come back to it. The signed stay order is still uploaded on the web app.
+
+### O7. Outbox: working without network
+
+<img src="docs/manual/images/mobile-outbox.png" width="230" alt="Outbox with accepted items"> <img src="docs/manual/images/mobile-outbox-attention.png" width="230" alt="Outbox item that needs attention">
+
+Everything you save goes to the Outbox first, encrypted on the phone, and is sent when there is a connection. You can keep working in a basement yard or on the road.
+
+| Status | Meaning | What to do |
+|---|---|---|
+| Waiting | No connection yet, or the server is busy | Nothing. It sends by itself; **Send now** tries at once. |
+| Sending | Uploading the photos and the record | Wait. |
+| Accepted | The server saved it. The result is shown (for example the new vehicle number). | Nothing. The photos are now deleted from the phone. **Clear accepted** tidies the list. |
+| Needs attention | The server refused it and gives the reason in red | Read the reason. **Try again** after fixing the cause (for example a later date), or **Discard** if it no longer applies. |
+
+- You cannot sign out while you have unsent items, so no evidence is lost.
+- On a shared phone each officer sees only their own Outbox.
+- If the answer from the server is lost (network drops mid-send), the app checks the server before sending again, so the same record is not created twice.
+
+### O8. Auction Inspector
+
+<img src="docs/manual/images/mobile-rto-tasks.png" width="230" alt="Inspector My Tasks"> <img src="docs/manual/images/mobile-rto-batch.png" width="230" alt="Inspection batch"> <img src="docs/manual/images/mobile-rto-card.png" width="230" alt="Inspection card in certificate mode">
+
+- **My Tasks** shows *Pending*, *Inspected today* and *Certificate missing*, and your assigned batches.
+- Open a batch and tap **Start yard run** to go through the vehicles not yet inspected, one card after another.
+- On each card check the chassis number on the vehicle against the record (**Matches** / **Does not match**), choose **Roadworthy** or **Scrap**, set the inspection date, and scan the certificate if you have it. **Save and next vehicle**.
+- A vehicle already classified opens in **certificate mode**: it shows the earlier result (for example "Inspected on 2026-12-05: Scrap. Certificate missing") and only asks for the certificate scan, number and date. While the vehicle is still at inspection you can **Change the inspection card** (a different classification needs a reason). After it has moved on to the auction stage, only the certificate can be added.
+- The app stops dates the server would refuse: an inspection before the batch was forwarded, or a certificate dated before the inspection.
+
+### O9. Police Admin, Auction Incharge and Auction Admin
+
+<img src="docs/manual/images/mobile-pa-tasks.png" width="230" alt="Police Admin My Tasks"> <img src="docs/manual/images/mobile-ai-tasks.png" width="230" alt="Auction Incharge My Tasks">
+
+My Tasks lists the work waiting for you **on the web app** (only lines with something waiting), and for the auction roles the open auction events. Use it to plan the day; do the work on the web. **Find a vehicle** and **Record court hold** work as for the SHO.
+
+### O10. Phone FAQ
+
+| Problem | Answer |
+|---|---|
+| "Cannot reach this address" | The tunnel or server is down, or the address changed. Ask for the current address; enter it under **Server settings** on the sign-in screen. |
+| An item stays *Waiting* | No connection. It sends by itself when the phone is online and the app is open. |
+| *Needs attention* | The server refused it; the red text says why. Fix and **Try again**, or **Discard**. |
+| Cannot sign out | You have unsent items. Send them (or discard ones refused) first. |
+| "Super Admin accounts work on the web app" | Correct: the Super Admin cannot use the phone. |
+| Photo looks sideways | Hold the phone upright when you take it; a phone lying flat cannot tell which way is up. |
 
 ---
 

@@ -280,6 +280,36 @@ Verified: web and server `tsc --noEmit`, `npm run build` (web and server), Docke
 
 Verified: `tsc --noEmit` (web and server), `npm run build`; Register vehicle at desktop and phone width, vehicle page lifecycle strip, reclaim request strip (screenshots in the manual).
 
+### Mobile 0.1.0 SVAMS Field (pilot) — 2026-12-08
+Plan: `mobile/FEAT_MOBILE.md`. No web or API code changed; the app uses existing endpoints only.
+- **Added** `mobile/`: SVAMS Field, an internal Android app (Expo SDK 58, React Native 0.88, TypeScript strict). API types and the permission list are imported from `src/api/` (`@shared/*`), not copied.
+- **Added** sign-in, forced temporary-password change, app lock with biometric or phone PIN (on start and after 2 min in the background); Super Admin refused on the phone.
+- **Added** SHO field work: register a vehicle with guided photos and a scanned seizure memo, duplicate check, add photos or documents, record notice service with acknowledgement photo, record TGPAU result with scan.
+- **Added** Auction Inspector: assigned batches, yard run card by card, inspection card with chassis match, Scrap / Roadworthy and certificate scan.
+- **Added** vehicle look-up (status, photos, history) and court hold (online only) for every field role. Buttons come from the server's `actions`.
+- **Added** Outbox: encrypted queue (SQLCipher) that sends when online, shows Waiting / Sending / Accepted / Needs attention with the server's reason, checks the server before re-sending after a lost answer, keeps evidence until accepted, and blocks sign-out while items are unsent.
+- **Added** on-phone controls: no gallery or audio permissions, no backup, screenshots blocked in release builds, files hashed (SHA-256) with capture time and GPS kept locally.
+- **Added** release signing with a key kept outside the repository (`mobile/plugins/withReleaseSigning.js`, `mobile/scripts/build-apk.mjs`); APKs published as GitHub releases `mobile-v<version>`.
+- **Added** `docs/mobile/REVIEW.md` (plan corrections, risks, proposed server work), `DECISIONS.md`, `BUILD.md`, `RELEASE_NOTES.md`; `mobile/README.md`.
+- **Added** server address made tunnel-friendly: paste a bare host such as a Cloudflare quick-tunnel address (the app adds `https://` and `/api`), with **Test connection** against `/v1/health` before saving.
+- **Added** Police Admin, Auction Incharge and Auction Admin: My Tasks shows the work waiting on the web app (`/vehicles/uv-summary`, `/auction-requests/dashboard`) and the open auction events.
+- **Added** Auction Inspector certificate mode: a classified vehicle opens with its earlier result and takes only the certificate (Outbox kind `certificate`, `PUT …/certificate`), so certificates can be added after the vehicle has moved to the auction stage.
+- **Fixed** (device testing on a Galaxy A23): the document scanner offered **Import from gallery**. expo-camera is patched (`mobile/patches/`, applied by `patch-package`, built from source) to turn it off.
+- **Fixed** the Outbox showed other officers' items on a shared phone; each officer now sees and clears only their own.
+- **Fixed** My Tasks and the vehicle page kept old counts and stages after the Outbox sent work or a court hold was recorded; they now reload.
+- **Fixed** the inspection card ignored the saved inspection date and remarks. Date mistakes the server would refuse (inspection before the batch was forwarded, certificate before the inspection) are now caught on the phone.
+- **Fixed** camera photos were 1440×1080 (the camera's default); the largest size is used, then scaled to 2048 px.
+- **Fixed** layout: status bar icons on the sign-in and lock screens, tab bar under the gesture bar, raw ISO dates, double spaces when the model is unknown, vehicle type codes, plate missing on notice / TGPAU / court-hold screens and their Outbox items, cramped events list, repeated role name, Find tab label.
+- **Changed** sign-out asks for confirmation; password fields are excluded from Samsung Pass / Google autofill.
+- **Added** `USERSMANUAL.md` Part O (SVAMS Field) with phone screenshots (`docs/manual/images/mobile-*.png`); `docs/mobile/BUILD.md` covers the CMake / ninja setup, the scanner patch and the quick-tunnel demo.
+- **Verified** on a Samsung Galaxy A23 (SM-A235F) with the Docker stack:
+  - SHO register, offline Outbox and resend, notice service, station scope;
+  - Inspector certificate mode;
+  - Police Admin court hold;
+  - the Auction Incharge and Auction Admin summaries.
+  The release APK `svams-field-0.1.0.apk` is signed with the department key (certificate SHA-256 `32:51:AD:20…D6:3E`) and blocks screenshots on the phone (`FLAG_SECURE`).
+  The Super Admin refusal and the yard run with pending vehicles were reviewed in code only.
+
 ---
 
 ## [2.x] — `v2` branch

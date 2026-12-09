@@ -141,6 +141,7 @@ Secrets, TLS, backups and restore, upgrades and troubleshooting: [`docs/DEPLOYME
 | File | Description |
 |---|---|
 | [`USERSMANUAL.md`](USERSMANUAL.md) | User manual for every role, with screenshots (knowledge transfer) |
+| [`mobile/README.md`](mobile/README.md) | SVAMS Field Android app: plan, review, decisions, build and release |
 | [`SETUP.md`](SETUP.md) | Setup, development accounts, Docker |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production deployment |
 | [`docs/FEATv3.md`](docs/FEATv3.md) | v3 plan, rules and change notes |

@@ -1,0 +1,1 @@
+Read docs/FEAT_MOBILE.md and follow its section 0. Start with phase M0 only: inspect the code on feat/v3, challenge the plan, and write docs/mobile/REVIEW.md with corrections, risks and your own improvements (benefit, cost, affected rules). Do not write application code yet. Stop and wait for my approval.

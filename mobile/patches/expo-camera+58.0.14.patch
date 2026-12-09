@@ -1,0 +1,11 @@
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+@@ -561,6 +561,7 @@ class CameraViewModule : Module() {
+   private fun buildDocumentScannerOptions(options: DocumentScannerOptions?): GmsDocumentScannerOptions {
+     val builder = GmsDocumentScannerOptions.Builder()
+       .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
++      .setGalleryImportAllowed(false)
+     if (options?.requestPdf == true) {
+       builder.setResultFormats(
+         GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
